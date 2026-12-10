@@ -47,6 +47,10 @@ void AShooterProjectile::BeginPlay()
 	
 	// ignore the pawn that shot this projectile
 	CollisionComponent->IgnoreActorWhenMoving(GetInstigator(), true);
+
+	// identify as a projectile, and fly through other projectiles (live or spent)
+	CollisionComponent->SetCollisionObjectType(ECC_GameTraceChannel1);
+	CollisionComponent->SetCollisionResponseToChannel(ECC_GameTraceChannel1, ECR_Ignore);
 }
 
 void AShooterProjectile::EndPlay(EEndPlayReason::Type EndPlayReason)
@@ -72,6 +76,15 @@ void AShooterProjectile::NotifyHit(class UPrimitiveComponent* MyComp, AActor* Ot
 
 	// pass control to BP for any extra effects (runs on every machine)
 	BP_OnProjectileHit(Hit);
+
+	// spent projectiles (e.g. dropped foam darts) must not block later shots or players
+	TArray<UPrimitiveComponent*> Prims;
+	GetComponents<UPrimitiveComponent>(Prims);
+	for (UPrimitiveComponent* Prim : Prims)
+	{
+		Prim->SetCollisionResponseToChannel(ECC_GameTraceChannel1, ECR_Ignore);
+		Prim->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+	}
 
 	// gameplay effects of the hit only happen on the server
 	if (!HasAuthority())

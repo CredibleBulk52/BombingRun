@@ -78,6 +78,9 @@ void ABRBall::BeginPlay()
 
 	HomeTransform = GetActorTransform();
 
+	// don't rest on ragdolls or loose physics props (a dead carrier's body would hold the ball up)
+	Collision->SetCollisionResponseToChannel(ECC_PhysicsBody, ECR_Ignore);
+
 	if (HasAuthority())
 	{
 		Collision->OnComponentBeginOverlap.AddDynamic(this, &ABRBall::OnBallOverlap);
