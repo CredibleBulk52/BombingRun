@@ -53,6 +53,10 @@ protected:
 	UPROPERTY(Replicated, BlueprintReadOnly, Category="Score")
 	uint8 WinningTeam = BRTeam::None;
 
+	/** Names of the mutators running this match */
+	UPROPERTY(Replicated, BlueprintReadOnly, Category="Rules")
+	TArray<FString> ActiveMutators;
+
 	/** Latest centre-screen message */
 	UPROPERTY(Replicated, BlueprintReadOnly, Category="HUD")
 	FBRAnnouncement Announcement;
@@ -77,6 +81,9 @@ public:
 
 	ABRBall* GetBall() const { return Ball; }
 	void SetBall(ABRBall* NewBall) { Ball = NewBall; }
+
+	const TArray<FString>& GetActiveMutators() const { return ActiveMutators; }
+	void SetActiveMutators(const TArray<FString>& Names) { ActiveMutators = Names; }
 
 	uint8 GetWinningTeam() const { return WinningTeam; }
 	void SetWinningTeam(uint8 Team) { WinningTeam = Team; }

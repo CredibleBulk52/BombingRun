@@ -135,7 +135,7 @@ protected:
 	/** Server-side firing logic. Subclasses can override (e.g. to throw a ball instead) */
 	virtual void HandleStartFiring();
 	virtual void HandleStopFiring();
-	void HandleSwitchWeapon();
+	virtual void HandleSwitchWeapon();
 
 	UFUNCTION()
 	void OnRep_CurrentHP();

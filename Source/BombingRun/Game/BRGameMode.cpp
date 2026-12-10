@@ -4,6 +4,8 @@
 #include "BRGameState.h"
 #include "BRGoal.h"
 #include "BRHUD.h"
+#include "BRMutator.h"
+#include "ShooterWeapon.h"
 #include "BRPlayerController.h"
 #include "BRPlayerState.h"
 #include "EngineUtils.h"
@@ -34,6 +36,13 @@ void ABRGameMode::InitGame(const FString& MapName, const FString& Options, FStri
 	Rules.ThrowInPoints = FMath::Max(0, UGameplayStatics::GetIntOption(Options, TEXT("ThrowInPoints"), Rules.ThrowInPoints));
 	Rules.MaxPlayersPerTeam = FMath::Clamp(UGameplayStatics::GetIntOption(Options, TEXT("TeamSize"), Rules.MaxPlayersPerTeam), 1, 4);
 
+	// mutators adjust the tuning first; explicit options below can still override
+	CreateMutators(Options);
+	for (const UBRMutator* Mutator : ActiveMutators)
+	{
+		Mutator->ModifyTuning(Tuning);
+	}
+
 	auto GetFloatOption = [&Options](const TCHAR* Key, float Default)
 	{
 		const FString Value = UGameplayStatics::ParseOption(Options, Key);
@@ -57,6 +66,60 @@ void ABRGameMode::InitGameState()
 	{
 		GS->SetRules(Rules);
 		GS->SetTuning(Tuning);
+
+		TArray<FString> Names;
+		for (const UBRMutator* Mutator : ActiveMutators)
+		{
+			Names.Add(Mutator->GetMutatorName());
+		}
+		GS->SetActiveMutators(Names);
+	}
+}
+
+TArray<TSubclassOf<UBRMutator>> ABRGameMode::GetMutatorRegistry()
+{
+	return {
+		UBRMutator_LowGravity::StaticClass(),
+		UBRMutator_QuadJump::StaticClass(),
+		UBRMutator_AirControl::StaticClass(),
+		UBRMutator_Instagib::StaticClass(),
+		UBRMutator_TeleportDisc::StaticClass(),
+	};
+}
+
+void ABRGameMode::CreateMutators(const FString& Options)
+{
+	TArray<FString> Wanted = DefaultMutators;
+
+	TArray<FString> FromOptions;
+	UGameplayStatics::ParseOption(Options, TEXT("Mutators")).ParseIntoArray(FromOptions, TEXT(","), true);
+	Wanted.Append(FromOptions);
+
+	ActiveMutators.Reset();
+	for (const TSubclassOf<UBRMutator>& MutatorClass : GetMutatorRegistry())
+	{
+		const UBRMutator* CDO = MutatorClass->GetDefaultObject<UBRMutator>();
+		const FString Name = CDO->GetMutatorName();
+
+		if (Wanted.ContainsByPredicate([&Name](const FString& W) { return W.TrimStartAndEnd().Equals(Name, ESearchCase::IgnoreCase); }))
+		{
+			ActiveMutators.Add(NewObject<UBRMutator>(this, MutatorClass));
+			UE_LOG(LogBombingRun, Log, TEXT("Mutator on: %s"), *Name);
+		}
+	}
+}
+
+void ABRGameMode::GetStartingWeapons(TArray<TSubclassOf<AShooterWeapon>>& OutWeapons) const
+{
+	OutWeapons.Reset();
+	if (DefaultWeaponClass)
+	{
+		OutWeapons.Add(DefaultWeaponClass);
+	}
+
+	for (const UBRMutator* Mutator : ActiveMutators)
+	{
+		Mutator->ModifyStartingWeapons(this, OutWeapons);
 	}
 }
 

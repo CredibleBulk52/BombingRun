@@ -18,6 +18,7 @@ void ABRGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(ABRGameState, Ball);
 	DOREPLIFETIME(ABRGameState, WinningTeam);
 	DOREPLIFETIME(ABRGameState, Announcement);
+	DOREPLIFETIME(ABRGameState, ActiveMutators);
 }
 
 void ABRGameState::AddTeamScore(uint8 Team, int32 Points)

@@ -176,6 +176,12 @@ void AShooterProjectile::ProcessHit(AActor* HitActor, UPrimitiveComponent* HitCo
 			UGameplayStatics::ApplyDamage(HitCharacter, HitDamage, InstigatorController, this, HitDamageType);
 		}
 	}
+	else if (HitActor && HitActor != GetOwner() && HitActor->CanBeDamaged())
+	{
+		// other damageable things (e.g. a teleport disc)
+		AController* InstigatorController = GetInstigator() ? GetInstigator()->GetController() : nullptr;
+		UGameplayStatics::ApplyDamage(HitActor, HitDamage, InstigatorController, this, HitDamageType);
+	}
 
 	// have we hit a physics object?
 	if (HitComp && HitComp->IsSimulatingPhysics())

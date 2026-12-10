@@ -22,9 +22,17 @@ class BOMBINGRUN_API ABRCharacter : public AShooterCharacter
 
 protected:
 
-	/** Weapon every player spawns with */
+	/** Weapon every player spawns with if the game mode doesn't say otherwise */
 	UPROPERTY(EditAnywhere, Category="Bombing Run")
 	TSubclassOf<AShooterWeapon> DefaultWeaponClass;
+
+	/** The ball launcher shown while carrying the ball (server spawns it on first pickup) */
+	UPROPERTY()
+	TObjectPtr<AShooterWeapon> BallLauncher;
+
+	/** Weapon to go back to after letting go of the ball (server) */
+	UPROPERTY()
+	TObjectPtr<AShooterWeapon> WeaponBeforeBall;
 
 	/** The ball this character is holding, if any */
 	UPROPERTY(ReplicatedUsing=OnRep_CarriedBall, BlueprintReadOnly, Category="Bombing Run")
@@ -49,6 +57,12 @@ protected:
 
 	/** While carrying the ball, the fire button throws instead of shooting */
 	virtual void HandleStartFiring() override;
+
+	/** No weapon switching while carrying the ball */
+	virtual void HandleSwitchWeapon() override;
+
+	/** Server: make this weapon the one in hand */
+	void EquipWeapon(AShooterWeapon* Weapon);
 
 	/** Drop the ball when killed */
 	virtual void Die() override;

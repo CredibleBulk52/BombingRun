@@ -42,10 +42,29 @@ void ABRCharacter::BeginPlay()
 		ApplyTuning(GS->GetTuning());
 	}
 
-	// everyone starts armed
-	if (HasAuthority() && DefaultWeaponClass)
+	// everyone starts armed; mutators may change the loadout
+	if (HasAuthority())
 	{
-		AddWeaponClass(DefaultWeaponClass);
+		TArray<TSubclassOf<AShooterWeapon>> Loadout;
+		if (ABRGameMode* GM = GetWorld()->GetAuthGameMode<ABRGameMode>())
+		{
+			GM->GetStartingWeapons(Loadout);
+		}
+		if (Loadout.Num() == 0 && DefaultWeaponClass)
+		{
+			Loadout.Add(DefaultWeaponClass);
+		}
+
+		for (const TSubclassOf<AShooterWeapon>& WeaponClass : Loadout)
+		{
+			AddWeaponClass(WeaponClass);
+		}
+
+		// hold the first weapon in the list
+		if (OwnedWeapons.Num() > 0)
+		{
+			EquipWeapon(OwnedWeapons[0]);
+		}
 	}
 
 	RefreshNameTag();
@@ -120,6 +139,32 @@ void ABRCharacter::HandleStartFiring()
 	Super::HandleStartFiring();
 }
 
+void ABRCharacter::HandleSwitchWeapon()
+{
+	if (CarriedBall)
+	{
+		return;
+	}
+
+	Super::HandleSwitchWeapon();
+}
+
+void ABRCharacter::EquipWeapon(AShooterWeapon* Weapon)
+{
+	if (!HasAuthority() || !Weapon || Weapon == CurrentWeapon)
+	{
+		return;
+	}
+
+	if (CurrentWeapon)
+	{
+		CurrentWeapon->DeactivateWeapon();
+	}
+
+	CurrentWeapon = Weapon;
+	CurrentWeapon->ActivateWeapon(PlayerTag);
+}
+
 void ABRCharacter::Die()
 {
 	// let go of the ball before anything else
@@ -176,21 +221,67 @@ void ABRCharacter::SetCarriedBall(ABRBall* Ball)
 {
 	CarriedBall = Ball;
 
-	// the carrier can't shoot: put the gun away while holding the ball
-	if (HasAuthority())
+	if (!HasAuthority())
 	{
-		HandleStopFiring();
+		return;
 	}
 
-	OnRep_CarriedBall();
+	// stop shooting whatever was in hand
+	HandleStopFiring();
+
+	if (Ball)
+	{
+		// swap to the ball launcher, which can only fire the ball
+		if (!BallLauncher)
+		{
+			TSubclassOf<AShooterWeapon> LauncherClass;
+			if (ABRGameMode* GM = GetWorld()->GetAuthGameMode<ABRGameMode>())
+			{
+				LauncherClass = GM->GetBallLauncherClass();
+			}
+
+			if (LauncherClass)
+			{
+				FActorSpawnParameters SpawnParams;
+				SpawnParams.Owner = this;
+				SpawnParams.Instigator = this;
+				SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+				BallLauncher = GetWorld()->SpawnActor<AShooterWeapon>(LauncherClass, GetActorTransform(), SpawnParams);
+				if (BallLauncher)
+				{
+					BallLauncher->DeactivateWeapon();
+				}
+			}
+		}
+
+		if (BallLauncher && CurrentWeapon != BallLauncher)
+		{
+			WeaponBeforeBall = CurrentWeapon;
+			EquipWeapon(BallLauncher);
+		}
+		else if (!BallLauncher && CurrentWeapon)
+		{
+			// no launcher set up: just put the gun away
+			CurrentWeapon->DeactivateWeapon();
+		}
+	}
+	else
+	{
+		// back to the gun we had
+		if (WeaponBeforeBall && !IsDead())
+		{
+			EquipWeapon(WeaponBeforeBall);
+		}
+		else if (BallLauncher && CurrentWeapon == BallLauncher)
+		{
+			BallLauncher->DeactivateWeapon();
+			CurrentWeapon = nullptr;
+		}
+		WeaponBeforeBall = nullptr;
+	}
 }
 
 void ABRCharacter::OnRep_CarriedBall()
 {
-	// hide the weapon while carrying (CurrentWeapon replicates its hidden state from the server,
-	// this just makes it instant for everyone)
-	if (CurrentWeapon)
-	{
-		CurrentWeapon->SetActorHiddenInGame(CarriedBall != nullptr);
-	}
+	// nothing yet; the weapon swap replicates through CurrentWeapon
 }

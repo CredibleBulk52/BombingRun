@@ -11,11 +11,14 @@ class ABRBall;
 class ABRGoal;
 class ABRCharacter;
 class ABRPlayerState;
+class AShooterWeapon;
+class UBRMutator;
 
 /**
  *  Match options can be passed on the map URL, e.g.
  *    ?ScoreToWin=15?RunInPoints=7?ThrowInPoints=3?TeamSize=4
  *    ?Gravity=1.0?Jumps=1?AirControl=0.35?DamageScale=1.0
+ *    ?Mutators=LowGravity,QuadJump,AirControl,Instagib,TeleportDisc
  *  These are the hook for a future match-setup menu and mutators.
  */
 UCLASS()
@@ -32,6 +35,30 @@ protected:
 	/** Default gameplay tuning (overridden by URL options; mutators will change these) */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Bombing Run")
 	FBRGameplayTuning Tuning;
+
+	/** Mutators always on for this game mode (added to any from the ?Mutators= option) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Bombing Run|Mutators")
+	TArray<FString> DefaultMutators;
+
+	/** Normal starting weapon */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Bombing Run|Weapons")
+	TSubclassOf<AShooterWeapon> DefaultWeaponClass;
+
+	/** One-shot beam rifle used by the Instagib mutator */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Bombing Run|Weapons")
+	TSubclassOf<AShooterWeapon> InstagibWeaponClass;
+
+	/** Teleport-disc gun added by the TeleportDisc mutator */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Bombing Run|Weapons")
+	TSubclassOf<AShooterWeapon> DiscLauncherClass;
+
+	/** Gun shown while carrying the ball */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Bombing Run|Weapons")
+	TSubclassOf<AShooterWeapon> BallLauncherClass;
+
+	/** Mutators running this match */
+	UPROPERTY()
+	TArray<TObjectPtr<UBRMutator>> ActiveMutators;
 
 	/** Player start tags used for each team's spawn points */
 	UPROPERTY(EditAnywhere, Category="Bombing Run")
@@ -57,6 +84,17 @@ public:
 	virtual AActor* ChoosePlayerStart_Implementation(AController* Player) override;
 	virtual bool ShouldSpawnAtStartSpot(AController* Player) override { return false; }
 
+	/** Weapons a freshly spawned player gets, after mutators have had their say */
+	void GetStartingWeapons(TArray<TSubclassOf<AShooterWeapon>>& OutWeapons) const;
+
+	TSubclassOf<AShooterWeapon> GetDefaultWeaponClass() const { return DefaultWeaponClass; }
+	TSubclassOf<AShooterWeapon> GetInstagibWeaponClass() const { return InstagibWeaponClass; }
+	TSubclassOf<AShooterWeapon> GetDiscLauncherClass() const { return DiscLauncherClass; }
+	TSubclassOf<AShooterWeapon> GetBallLauncherClass() const { return BallLauncherClass; }
+
+	/** All mutators that can be turned on */
+	static TArray<TSubclassOf<UBRMutator>> GetMutatorRegistry();
+
 	/** Called by the ball when it spawns */
 	void RegisterBall(ABRBall* InBall);
 
@@ -80,6 +118,9 @@ protected:
 
 	/** Scores back to zero, ball home, everyone respawns */
 	void ResetMatch();
+
+	/** Creates the mutators named in DefaultMutators and the options string */
+	void CreateMutators(const FString& Options);
 
 	/** Picks the team with fewer players */
 	uint8 PickTeamForNewPlayer() const;

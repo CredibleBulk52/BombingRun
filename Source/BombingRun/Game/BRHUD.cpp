@@ -43,6 +43,12 @@ void ABRHUD::DrawHUD()
 		DrawText(FString::Printf(TEXT("You are on %s"), *BRTeam::GetName(Team)), BRTeam::GetColor(Team), 20.0f * UIScale, 20.0f * UIScale, Small, 1.3f * UIScale);
 	}
 
+	// mutators
+	if (GS->GetActiveMutators().Num() > 0)
+	{
+		DrawText(FString::Printf(TEXT("Mutators: %s"), *FString::Join(GS->GetActiveMutators(), TEXT(", "))), FLinearColor(0.8f, 0.8f, 0.8f), 20.0f * UIScale, 50.0f * UIScale, Small, 1.1f * UIScale);
+	}
+
 	// ball status
 	FString BallText;
 	FLinearColor BallColor = FLinearColor(1.0f, 0.85f, 0.3f);

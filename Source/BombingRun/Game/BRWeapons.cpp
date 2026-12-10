@@ -1,0 +1,295 @@
+#include "BRWeapons.h"
+#include "BRCharacter.h"
+#include "BRTypes.h"
+#include "BRGameState.h"
+#include "ShooterWeaponHolder.h"
+#include "Components/SphereComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "GameFramework/ProjectileMovementComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "Engine/DamageEvents.h"
+#include "GameFramework/DamageType.h"
+#include "GameFramework/Controller.h"
+#include "Kismet/GameplayStatics.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "UObject/ConstructorHelpers.h"
+#include "Net/UnrealNetwork.h"
+
+namespace
+{
+	uint8 GetOwnerTeam(const AActor* Owner)
+	{
+		const ABRCharacter* Character = Cast<ABRCharacter>(Owner);
+		return Character ? Character->GetTeam() : BRTeam::None;
+	}
+}
+
+// ---------------------------------------------------------------- Beam rifle
+
+void ABRBeamWeapon::FireProjectile(const FVector& TargetLocation)
+{
+	APawn* Shooter = Cast<APawn>(GetOwner());
+	if (!Shooter || !HasAuthority())
+	{
+		return;
+	}
+
+	// trace from the eyes along the aim
+	const FVector EyeLoc = Shooter->GetPawnViewLocation();
+	const FVector Dir = Shooter->GetBaseAimRotation().Vector();
+	const FVector TraceEnd = EyeLoc + Dir * BeamRange;
+
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(BRBeam), true, Shooter);
+	Params.AddIgnoredActor(this);
+
+	FHitResult Hit;
+	// the projectile channel hits players, walls and discs the same way bullets do
+	const bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, EyeLoc, TraceEnd, ECC_GameTraceChannel1, Params);
+	const FVector End = bHit ? Hit.ImpactPoint : TraceEnd;
+
+	if (bHit && Hit.GetActor())
+	{
+		UGameplayStatics::ApplyPointDamage(Hit.GetActor(), BeamDamage, Dir, Hit, Shooter->GetController(), this, UDamageType::StaticClass());
+	}
+
+	// draw from the gun, not the eyes
+	const FVector MuzzleLoc = GetFirstPersonMesh()->DoesSocketExist(MuzzleSocketName) ? GetFirstPersonMesh()->GetSocketLocation(MuzzleSocketName) : EyeLoc;
+	MulticastShowBeam(MuzzleLoc, End, GetOwnerTeam(Shooter));
+
+	if (WeaponOwner)
+	{
+		WeaponOwner->PlayFiringMontage(FiringMontage);
+		WeaponOwner->AddWeaponRecoil(FiringRecoil);
+	}
+}
+
+void ABRBeamWeapon::MulticastShowBeam_Implementation(FVector_NetQuantize Start, FVector_NetQuantize End, uint8 Team)
+{
+	// nothing to draw on a dedicated server
+	if (GetNetMode() == NM_DedicatedServer)
+	{
+		return;
+	}
+
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	if (ABRBeamEffect* Effect = GetWorld()->SpawnActor<ABRBeamEffect>(ABRBeamEffect::StaticClass(), FTransform::Identity, SpawnParams))
+	{
+		Effect->Setup(Start, End, BRTeam::GetColor(Team));
+	}
+}
+
+// ---------------------------------------------------------------- Beam effect
+
+ABRBeamEffect::ABRBeamEffect()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	bReplicates = false;
+	InitialLifeSpan = 0.4f;
+
+	Beam = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Beam"));
+	Beam->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Beam->SetCastShadow(false);
+	RootComponent = Beam;
+
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> CylinderMesh(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+	if (CylinderMesh.Succeeded())
+	{
+		Beam->SetStaticMesh(CylinderMesh.Object);
+	}
+}
+
+void ABRBeamEffect::Setup(const FVector& Start, const FVector& End, const FLinearColor& Color)
+{
+	// the engine cylinder is 100 units tall along Z, centred on its origin
+	const FVector Delta = End - Start;
+	const float Length = Delta.Size();
+	SetActorLocation(Start + Delta * 0.5f);
+	SetActorRotation(FRotationMatrix::MakeFromZ(Delta.GetSafeNormal()).Rotator());
+	SetActorScale3D(FVector(StartThickness, StartThickness, Length / 100.0f));
+
+	if (UMaterialInstanceDynamic* MID = Beam->CreateDynamicMaterialInstance(0))
+	{
+		MID->SetVectorParameterValue(FName("Color"), Color * 4.0f);
+	}
+}
+
+void ABRBeamEffect::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+
+	// thin out and disappear
+	Age += DeltaSeconds;
+	const float Alpha = FMath::Clamp(1.0f - Age / InitialLifeSpan, 0.0f, 1.0f);
+	FVector Scale = GetActorScale3D();
+	Scale.X = Scale.Y = StartThickness * Alpha;
+	SetActorScale3D(Scale);
+}
+
+// ---------------------------------------------------------------- Disc launcher
+
+ABRDiscLauncher::ABRDiscLauncher()
+{
+	DiscClass = ABRTeleportDisc::StaticClass();
+}
+
+void ABRDiscLauncher::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	// the disc goes away with its gun (e.g. when the owner dies)
+	if (HasAuthority() && IsValid(ActiveDisc))
+	{
+		ActiveDisc->Destroy();
+	}
+	ActiveDisc = nullptr;
+
+	Super::EndPlay(EndPlayReason);
+}
+
+void ABRDiscLauncher::FireProjectile(const FVector& TargetLocation)
+{
+	APawn* Shooter = Cast<APawn>(GetOwner());
+	if (!Shooter || !HasAuthority())
+	{
+		return;
+	}
+
+	// second press: teleport to the disc
+	if (IsValid(ActiveDisc))
+	{
+		const FVector Dest = ActiveDisc->GetActorLocation() + FVector(0.0f, 0.0f, 100.0f);
+		if (Shooter->TeleportTo(Dest, Shooter->GetActorRotation()))
+		{
+			ActiveDisc->Destroy();
+			ActiveDisc = nullptr;
+		}
+		return;
+	}
+
+	// first press: throw a disc
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	SpawnParams.Owner = Shooter;
+	SpawnParams.Instigator = Shooter;
+
+	const FTransform SpawnTransform = CalculateProjectileSpawnTransform(TargetLocation);
+	ActiveDisc = GetWorld()->SpawnActor<ABRTeleportDisc>(DiscClass ? *DiscClass : ABRTeleportDisc::StaticClass(), SpawnTransform, SpawnParams);
+	if (ActiveDisc)
+	{
+		ActiveDisc->SetTeam(GetOwnerTeam(Shooter));
+	}
+
+	if (WeaponOwner)
+	{
+		WeaponOwner->PlayFiringMontage(FiringMontage);
+	}
+}
+
+// ---------------------------------------------------------------- Teleport disc
+
+ABRTeleportDisc::ABRTeleportDisc()
+{
+	bReplicates = true;
+	SetReplicatingMovement(true);
+	SetCanBeDamaged(true);
+
+	Collision = CreateDefaultSubobject<USphereComponent>(TEXT("Collision"));
+	Collision->InitSphereRadius(14.0f);
+	Collision->SetCollisionObjectType(ECC_WorldDynamic);
+	Collision->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	Collision->SetCollisionResponseToAllChannels(ECR_Block);
+	Collision->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+	Collision->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+	Collision->SetCollisionResponseToChannel(ECC_PhysicsBody, ECR_Ignore);
+	Collision->CanCharacterStepUpOn = ECB_No;
+	RootComponent = Collision;
+
+	Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mesh"));
+	Mesh->SetupAttachment(Collision);
+	Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Mesh->SetRelativeScale3D(FVector(0.35f, 0.35f, 0.06f));
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> CylinderMesh(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+	if (CylinderMesh.Succeeded())
+	{
+		Mesh->SetStaticMesh(CylinderMesh.Object);
+	}
+
+	Glow = CreateDefaultSubobject<UPointLightComponent>(TEXT("Glow"));
+	Glow->SetupAttachment(Collision);
+	Glow->SetIntensity(1500.0f);
+	Glow->SetAttenuationRadius(250.0f);
+	Glow->SetCastShadows(false);
+
+	Movement = CreateDefaultSubobject<UProjectileMovementComponent>(TEXT("Movement"));
+	Movement->SetUpdatedComponent(Collision);
+	Movement->InitialSpeed = 2200.0f;
+	Movement->MaxSpeed = 2200.0f;
+	Movement->bShouldBounce = true;
+	Movement->Bounciness = 0.3f;
+	Movement->Friction = 0.6f;
+	Movement->ProjectileGravityScale = 1.0f;
+}
+
+void ABRTeleportDisc::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+	DOREPLIFETIME(ABRTeleportDisc, Team);
+}
+
+void ABRTeleportDisc::BeginPlay()
+{
+	Super::BeginPlay();
+
+	// don't bounce off the thrower
+	Collision->IgnoreActorWhenMoving(GetInstigator(), true);
+
+	// follow the match gravity (low gravity mutator)
+	if (const ABRGameState* GS = GetWorld()->GetGameState<ABRGameState>())
+	{
+		Movement->ProjectileGravityScale = GS->GetTuning().GravityScale;
+	}
+
+	ApplyTeamColor();
+}
+
+void ABRTeleportDisc::SetTeam(uint8 InTeam)
+{
+	Team = InTeam;
+	ApplyTeamColor();
+}
+
+void ABRTeleportDisc::OnRep_Team()
+{
+	ApplyTeamColor();
+}
+
+void ABRTeleportDisc::ApplyTeamColor()
+{
+	const FLinearColor Color = BRTeam::GetColor(Team);
+	Glow->SetLightColor(Color);
+	if (UMaterialInstanceDynamic* MID = Mesh->CreateDynamicMaterialInstance(0))
+	{
+		MID->SetVectorParameterValue(FName("Color"), Color);
+	}
+}
+
+float ABRTeleportDisc::TakeDamage(float Damage, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
+{
+	if (!HasAuthority() || Damage <= 0.0f)
+	{
+		return 0.0f;
+	}
+
+	// only enemies can knock out a disc
+	const ABRCharacter* Attacker = EventInstigator ? Cast<ABRCharacter>(EventInstigator->GetPawn()) : nullptr;
+	if (Attacker && Attacker->GetTeam() != Team)
+	{
+		Destroy();
+		return Damage;
+	}
+
+	return 0.0f;
+}
