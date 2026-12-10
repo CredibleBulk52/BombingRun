@@ -56,11 +56,12 @@ protected:
 	UPROPERTY(EditAnywhere, Category="Health")
 	float MaxHP = 500.0f;
 
-	/** Current HP remaining to this character */
+	/** Current HP remaining to this character (server sets it, clients receive it) */
+	UPROPERTY(ReplicatedUsing=OnRep_CurrentHP)
 	float CurrentHP = 0.0f;
 
 	/** Team ID for this character*/
-	UPROPERTY(EditAnywhere, Category="Team")
+	UPROPERTY(EditAnywhere, Replicated, Category="Team")
 	uint8 TeamByte = 0;
 
 	/** Actor tag to grant this character when it dies */
@@ -72,10 +73,15 @@ protected:
 	FName PlayerTag = FName("Player");
 
 	/** List of weapons picked up by the character */
-	TArray<AShooterWeapon*> OwnedWeapons;
+	UPROPERTY(Replicated)
+	TArray<TObjectPtr<AShooterWeapon>> OwnedWeapons;
 
 	/** Weapon currently equipped and ready to shoot with */
+	UPROPERTY(ReplicatedUsing=OnRep_CurrentWeapon)
 	TObjectPtr<AShooterWeapon> CurrentWeapon;
+
+	/** True once the local death presentation has played on this machine */
+	bool bDeathHandledLocally = false;
 
 	UPROPERTY(EditAnywhere, Category ="Destruction", meta = (ClampMin = 0, ClampMax = 10, Units = "s"))
 	float RespawnTime = 5.0f;
@@ -105,6 +111,40 @@ protected:
 
 	/** Set up input action bindings */
 	virtual void SetupPlayerInputComponent(UInputComponent* InputComponent) override;
+
+	/** Keeps the server's copy of the camera pointed where the player is looking */
+	virtual void Tick(float DeltaSeconds) override;
+
+public:
+
+	/** Declares which properties are sent over the network */
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+protected:
+
+	/** Network: client asks the server to start/stop firing or switch weapons */
+	UFUNCTION(Server, Reliable)
+	void ServerStartFiring();
+
+	UFUNCTION(Server, Reliable)
+	void ServerStopFiring();
+
+	UFUNCTION(Server, Reliable)
+	void ServerSwitchWeapon();
+
+	/** Server-side firing logic. Subclasses can override (e.g. to throw a ball instead) */
+	virtual void HandleStartFiring();
+	virtual void HandleStopFiring();
+	void HandleSwitchWeapon();
+
+	UFUNCTION()
+	void OnRep_CurrentHP();
+
+	UFUNCTION()
+	void OnRep_CurrentWeapon();
+
+	/** Plays the visual/physical side of death on whichever machine runs it */
+	void HandleDeathPresentation();
 
 public:
 
@@ -175,15 +215,15 @@ protected:
 	/** Returns true if the character already owns a weapon of the given class */
 	AShooterWeapon* FindWeaponOfType(TSubclassOf<AShooterWeapon> WeaponClass) const;
 
-	/** Called when this character's HP is depleted */
-	void Die();
+	/** Called on the server when this character's HP is depleted */
+	virtual void Die();
 
 	/** Called to allow Blueprint code to react to this character's death */
 	UFUNCTION(BlueprintImplementableEvent, Category="Shooter", meta = (DisplayName = "On Death"))
 	void BP_OnDeath();
 
 	/** Called from the respawn timer to destroy this character and force the PC to respawn */
-	void OnRespawn();
+	virtual void OnRespawn();
 
 public:
 
@@ -192,4 +232,11 @@ public:
 
 	/** Sets the team ID for this character */
 	void SetTeam(uint8 Team);
+
+	/** Returns the team ID for this character */
+	uint8 GetTeam() const { return TeamByte; }
+
+	/** Returns current and max HP */
+	float GetCurrentHP() const { return CurrentHP; }
+	float GetMaxHP() const { return MaxHP; }
 };

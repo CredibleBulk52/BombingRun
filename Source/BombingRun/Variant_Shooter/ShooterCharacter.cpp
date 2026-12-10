@@ -14,6 +14,7 @@
 #include "Camera/CameraComponent.h"
 #include "TimerManager.h"
 #include "ShooterGameMode.h"
+#include "Net/UnrealNetwork.h"
 
 AShooterCharacter::AShooterCharacter()
 {
@@ -22,14 +23,41 @@ AShooterCharacter::AShooterCharacter()
 
 	// configure movement
 	GetCharacterMovement()->RotationRate = FRotator(0.0f, 600.0f, 0.0f);
+
+	// tick so the server can keep the camera aimed for remote players
+	PrimaryActorTick.bCanEverTick = true;
+	bReplicates = true;
+}
+
+void AShooterCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+	DOREPLIFETIME(AShooterCharacter, CurrentHP);
+	DOREPLIFETIME(AShooterCharacter, TeamByte);
+	DOREPLIFETIME(AShooterCharacter, OwnedWeapons);
+	DOREPLIFETIME(AShooterCharacter, CurrentWeapon);
+}
+
+void AShooterCharacter::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+
+	// The camera only follows the control rotation on the machine that is viewing through it.
+	// On the server, point it where the remote player is aiming so muzzle positions line up.
+	if (HasAuthority() && !IsLocallyControlled() && GetFirstPersonCameraComponent())
+	{
+		GetFirstPersonCameraComponent()->SetWorldRotation(GetBaseAimRotation());
+	}
 }
 
 void AShooterCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// reset HP to max
+	// reset HP to max (the server's value will arrive over the network for clients)
 	CurrentHP = MaxHP;
+	bDeathHandledLocally = false;
 
 	// update the HUD
 	OnDamaged.Broadcast(1.0f);
@@ -63,6 +91,12 @@ void AShooterCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCo
 
 float AShooterCharacter::TakeDamage(float Damage, struct FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
 {
+	// only the server decides damage
+	if (!HasAuthority())
+	{
+		return 0.0f;
+	}
+
 	// ignore if already dead
 	if (CurrentHP <= 0.0f)
 	{
@@ -122,6 +156,68 @@ void AShooterCharacter::DoJumpEnd()
 
 void AShooterCharacter::DoStartFiring()
 {
+	if (IsDead())
+	{
+		return;
+	}
+
+	// firing always happens on the server
+	if (HasAuthority())
+	{
+		HandleStartFiring();
+	}
+	else
+	{
+		ServerStartFiring();
+	}
+}
+
+void AShooterCharacter::DoStopFiring()
+{
+	if (HasAuthority())
+	{
+		HandleStopFiring();
+	}
+	else
+	{
+		ServerStopFiring();
+	}
+}
+
+void AShooterCharacter::DoSwitchWeapon()
+{
+	if (IsDead())
+	{
+		return;
+	}
+
+	if (HasAuthority())
+	{
+		HandleSwitchWeapon();
+	}
+	else
+	{
+		ServerSwitchWeapon();
+	}
+}
+
+void AShooterCharacter::ServerStartFiring_Implementation()
+{
+	HandleStartFiring();
+}
+
+void AShooterCharacter::ServerStopFiring_Implementation()
+{
+	HandleStopFiring();
+}
+
+void AShooterCharacter::ServerSwitchWeapon_Implementation()
+{
+	HandleSwitchWeapon();
+}
+
+void AShooterCharacter::HandleStartFiring()
+{
 	// fire the current weapon
 	if (CurrentWeapon && !IsDead())
 	{
@@ -129,16 +225,16 @@ void AShooterCharacter::DoStartFiring()
 	}
 }
 
-void AShooterCharacter::DoStopFiring()
+void AShooterCharacter::HandleStopFiring()
 {
 	// stop firing the current weapon
-	if (CurrentWeapon && !IsDead())
+	if (CurrentWeapon)
 	{
 		CurrentWeapon->StopFiring();
 	}
 }
 
-void AShooterCharacter::DoSwitchWeapon()
+void AShooterCharacter::HandleSwitchWeapon()
 {
 	// ensure we have at least two weapons two switch between
 	if (OwnedWeapons.Num() > 1 && !IsDead())
@@ -188,8 +284,11 @@ void AShooterCharacter::PlayFiringMontage(UAnimMontage* Montage)
 
 void AShooterCharacter::AddWeaponRecoil(float Recoil)
 {
-	// apply the recoil as pitch input
-	AddControllerPitchInput(Recoil);
+	// apply the recoil as pitch input (only meaningful for the player's own view)
+	if (IsLocallyControlled())
+	{
+		AddControllerPitchInput(Recoil);
+	}
 }
 
 void AShooterCharacter::UpdateWeaponHUD(int32 CurrentAmmo, int32 MagazineSize)
@@ -202,8 +301,9 @@ FVector AShooterCharacter::GetWeaponTargetLocation()
 	// trace ahead from the camera viewpoint
 	FHitResult OutHit;
 
+	// use the aim rotation, which is correct on both the server and the owning client
 	const FVector Start = GetFirstPersonCameraComponent()->GetComponentLocation();
-	const FVector End = Start + (GetFirstPersonCameraComponent()->GetForwardVector() * MaxAimDistance);
+	const FVector End = Start + (GetBaseAimRotation().Vector() * MaxAimDistance);
 
 	FCollisionQueryParams QueryParams;
 	QueryParams.AddIgnoredActor(this);
@@ -216,6 +316,12 @@ FVector AShooterCharacter::GetWeaponTargetLocation()
 
 void AShooterCharacter::AddWeaponClass(const TSubclassOf<AShooterWeapon>& WeaponClass)
 {
+	// only the server hands out weapons; they replicate to clients
+	if (!HasAuthority() || !WeaponClass)
+	{
+		return;
+	}
+
 	// do we already own this weapon?
 	AShooterWeapon* OwnedWeapon = FindWeaponOfType(WeaponClass);
 
@@ -245,6 +351,27 @@ void AShooterCharacter::AddWeaponClass(const TSubclassOf<AShooterWeapon>& Weapon
 			CurrentWeapon = AddedWeapon;
 			CurrentWeapon->ActivateWeapon(PlayerTag);
 		}
+	}
+}
+
+void AShooterCharacter::OnRep_CurrentWeapon()
+{
+	// clients: set up anims and the ammo counter for the newly equipped weapon
+	if (CurrentWeapon)
+	{
+		OnWeaponActivated(CurrentWeapon);
+	}
+}
+
+void AShooterCharacter::OnRep_CurrentHP()
+{
+	// clients: update the health bar
+	OnDamaged.Broadcast(FMath::Max(0.0f, CurrentHP / MaxHP));
+
+	// clients: play death if the server says we died
+	if (IsDead())
+	{
+		HandleDeathPresentation();
 	}
 }
 
@@ -284,23 +411,18 @@ AShooterWeapon* AShooterCharacter::FindWeaponOfType(TSubclassOf<AShooterWeapon> 
 
 }
 
-void AShooterCharacter::Die()
+void AShooterCharacter::HandleDeathPresentation()
 {
-	// deactivate the weapon
-	if (IsValid(CurrentWeapon))
+	// only once per machine
+	if (bDeathHandledLocally)
 	{
-		CurrentWeapon->DeactivateWeapon();
+		return;
 	}
-
-	// increment the team score
-	if (AShooterGameMode* GM = Cast<AShooterGameMode>(GetWorld()->GetAuthGameMode()))
-	{
-		GM->IncrementTeamScore(TeamByte);
-	}
+	bDeathHandledLocally = true;
 
 	// grant the death tag to the character
 	Tags.Add(DeathTag);
-		
+
 	// stop character movement
 	GetCharacterMovement()->StopMovementImmediately();
 	GetCharacterMovement()->DisableMovement();
@@ -314,8 +436,26 @@ void AShooterCharacter::Die()
 	// reset the bullet counter UI
 	OnBulletCountUpdated.Broadcast(0, 0);
 
-	// call the BP handler
+	// call the BP handler (ragdoll etc.)
 	BP_OnDeath();
+}
+
+void AShooterCharacter::Die()
+{
+	// deactivate the weapon
+	if (IsValid(CurrentWeapon))
+	{
+		CurrentWeapon->DeactivateWeapon();
+	}
+
+	// increment the team score (only used by the template's shooter mode)
+	if (AShooterGameMode* GM = Cast<AShooterGameMode>(GetWorld()->GetAuthGameMode()))
+	{
+		GM->IncrementTeamScore(TeamByte);
+	}
+
+	// play the death on the server (clients play it when the HP update arrives)
+	HandleDeathPresentation();
 
 	// destroy all owned weapons
 	for (AShooterWeapon* Current : OwnedWeapons)

@@ -47,7 +47,8 @@ protected:
 	UPROPERTY(EditAnywhere, Category="Ammo", meta = (ClampMin = 0, ClampMax = 100))
 	int32 MagazineSize = 10;
 
-	/** Number of bullets in the current magazine */
+	/** Number of bullets in the current magazine (sent to the owning player for the HUD) */
+	UPROPERTY(ReplicatedUsing=OnRep_CurrentBullets)
 	int32 CurrentBullets = 0;
 	
 	/** Animation montage to play when firing this weapon */
@@ -123,7 +124,24 @@ protected:
 	/** Gameplay Cleanup */
 	virtual void EndPlay(EEndPlayReason::Type EndPlayReason) override;
 
+public:
+
+	/** Declares which properties are sent over the network */
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+	/** Clients: the owner arrived over the network, finish setting up */
+	virtual void OnRep_Owner() override;
+
 protected:
+
+	/** Hooks this weapon up to its owner (runs once on every machine) */
+	void InitializeWithOwner();
+
+	/** True once InitializeWithOwner has run */
+	bool bOwnerInitialized = false;
+
+	UFUNCTION()
+	void OnRep_CurrentBullets();
 
 	/** Called when the weapon's owner is destroyed */
 	UFUNCTION()

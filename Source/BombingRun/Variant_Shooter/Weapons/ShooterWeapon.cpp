@@ -12,10 +12,15 @@
 #include "Animation/AnimInstance.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "GameFramework/Pawn.h"
+#include "Net/UnrealNetwork.h"
 
 AShooterWeapon::AShooterWeapon()
 {
 	PrimaryActorTick.bCanEverTick = true;
+
+	// the server spawns weapons and they replicate to clients
+	bReplicates = true;
+	SetReplicatingMovement(false);
 
 	// create the root
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
@@ -41,18 +46,60 @@ void AShooterWeapon::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// subscribe to the owner's destroyed delegate
-	GetOwner()->OnDestroyed.AddDynamic(this, &AShooterWeapon::OnOwnerDestroyed);
+	// fill the first ammo clip
+	if (HasAuthority())
+	{
+		CurrentBullets = MagazineSize;
+	}
 
-	// cast the weapon owner
+	InitializeWithOwner();
+}
+
+void AShooterWeapon::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+	DOREPLIFETIME_CONDITION(AShooterWeapon, CurrentBullets, COND_OwnerOnly);
+}
+
+void AShooterWeapon::OnRep_Owner()
+{
+	Super::OnRep_Owner();
+
+	InitializeWithOwner();
+}
+
+void AShooterWeapon::InitializeWithOwner()
+{
+	// the owner may not have arrived yet on clients; OnRep_Owner will call us again
+	if (bOwnerInitialized || !GetOwner() || !HasActorBegunPlay())
+	{
+		return;
+	}
+
 	WeaponOwner = Cast<IShooterWeaponHolder>(GetOwner());
 	PawnOwner = Cast<APawn>(GetOwner());
 
-	// fill the first ammo clip
-	CurrentBullets = MagazineSize;
+	if (!WeaponOwner)
+	{
+		return;
+	}
+
+	bOwnerInitialized = true;
+
+	// subscribe to the owner's destroyed delegate
+	GetOwner()->OnDestroyed.AddDynamic(this, &AShooterWeapon::OnOwnerDestroyed);
 
 	// attach the meshes to the owner
 	WeaponOwner->AttachWeaponMeshes(this);
+}
+
+void AShooterWeapon::OnRep_CurrentBullets()
+{
+	if (WeaponOwner)
+	{
+		WeaponOwner->UpdateWeaponHUD(CurrentBullets, MagazineSize);
+	}
 }
 
 void AShooterWeapon::EndPlay(EEndPlayReason::Type EndPlayReason)
@@ -65,8 +112,11 @@ void AShooterWeapon::EndPlay(EEndPlayReason::Type EndPlayReason)
 
 void AShooterWeapon::OnOwnerDestroyed(AActor* DestroyedActor)
 {
-	// ensure this weapon is destroyed when the owner is destroyed
-	Destroy();
+	// ensure this weapon is destroyed when the owner is destroyed (server only; clients follow)
+	if (HasAuthority())
+	{
+		Destroy();
+	}
 }
 
 void AShooterWeapon::ActivateWeapon(const FName& OwnerTag)
@@ -78,7 +128,10 @@ void AShooterWeapon::ActivateWeapon(const FName& OwnerTag)
 	SetActorHiddenInGame(false);
 
 	// notify the owner
-	WeaponOwner->OnWeaponActivated(this);
+	if (WeaponOwner)
+	{
+		WeaponOwner->OnWeaponActivated(this);
+	}
 }
 
 void AShooterWeapon::DeactivateWeapon()
@@ -90,7 +143,10 @@ void AShooterWeapon::DeactivateWeapon()
 	SetActorHiddenInGame(true);
 
 	// notify the owner
-	WeaponOwner->OnWeaponDeactivated(this);
+	if (WeaponOwner)
+	{
+		WeaponOwner->OnWeaponDeactivated(this);
+	}
 }
 
 void AShooterWeapon::StartFiring()

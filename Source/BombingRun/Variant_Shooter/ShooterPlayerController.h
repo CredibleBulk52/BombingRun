@@ -77,9 +77,15 @@ protected:
 	/** Pawn initialization */
 	virtual void OnPossess(APawn* InPawn) override;
 
+	/** Clients: the possessed pawn arrived over the network */
+	virtual void OnRep_Pawn() override;
+
+	/** Hooks the HUD up to the given pawn's health and ammo events */
+	void BindHUDToPawn(APawn* InPawn);
+
 	/** Called if the possessed pawn is destroyed */
 	UFUNCTION()
-	void OnPawnDestroyed(AActor* DestroyedActor);
+	virtual void OnPawnDestroyed(AActor* DestroyedActor);
 
 	/** Called when the bullet count on the possessed pawn is updated */
 	UFUNCTION()

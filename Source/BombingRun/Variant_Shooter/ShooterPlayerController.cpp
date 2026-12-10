@@ -90,13 +90,29 @@ void AShooterPlayerController::OnPossess(APawn* InPawn)
 
 		// set the team
 		ShooterCharacter->SetTeam(TeamByte);
+	}
 
-		// subscribe to the pawn's delegates
-		ShooterCharacter->OnBulletCountUpdated.AddDynamic(this, &AShooterPlayerController::OnBulletCountUpdated);
-		ShooterCharacter->OnDamaged.AddDynamic(this, &AShooterPlayerController::OnPawnDamaged);
+	BindHUDToPawn(InPawn);
+}
+
+void AShooterPlayerController::OnRep_Pawn()
+{
+	Super::OnRep_Pawn();
+
+	// network clients don't get OnPossess, so hook up the HUD here
+	BindHUDToPawn(GetPawn());
+}
+
+void AShooterPlayerController::BindHUDToPawn(APawn* InPawn)
+{
+	if (AShooterCharacter* ShooterCharacter = Cast<AShooterCharacter>(InPawn))
+	{
+		// subscribe to the pawn's delegates (AddUnique so calling twice is harmless)
+		ShooterCharacter->OnBulletCountUpdated.AddUniqueDynamic(this, &AShooterPlayerController::OnBulletCountUpdated);
+		ShooterCharacter->OnDamaged.AddUniqueDynamic(this, &AShooterPlayerController::OnPawnDamaged);
 
 		// force update the life bar
-		ShooterCharacter->OnDamaged.Broadcast(1.0f);
+		OnPawnDamaged(1.0f);
 	}
 }
 
