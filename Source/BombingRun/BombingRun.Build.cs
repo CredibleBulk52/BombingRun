@@ -31,7 +31,8 @@ public class BombingRun : ModuleRules
 			"BombingRun/Variant_Shooter",
 			"BombingRun/Variant_Shooter/AI",
 			"BombingRun/Variant_Shooter/UI",
-			"BombingRun/Variant_Shooter/Weapons"
+			"BombingRun/Variant_Shooter/Weapons",
+			"BombingRun/Game"
 		});
 
 		// Uncomment if you are using Slate UI

@@ -1,0 +1,304 @@
+#include "BRBall.h"
+#include "BRCharacter.h"
+#include "BRGameMode.h"
+#include "Components/SphereComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Components/PointLightComponent.h"
+#include "GameFramework/ProjectileMovementComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "TimerManager.h"
+#include "UObject/ConstructorHelpers.h"
+#include "Net/UnrealNetwork.h"
+
+ABRBall::ABRBall()
+{
+	bReplicates = true;
+	SetReplicatingMovement(true);
+	bAlwaysRelevant = true;
+
+	// collision: bounce off the world, overlap players (to be picked up) and triggers (goals)
+	Collision = CreateDefaultSubobject<USphereComponent>(TEXT("Collision"));
+	Collision->InitSphereRadius(28.0f);
+	Collision->SetCollisionObjectType(ECC_WorldDynamic);
+	Collision->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	Collision->SetCollisionResponseToAllChannels(ECR_Block);
+	Collision->SetCollisionResponseToChannel(ECC_Pawn, ECR_Overlap);
+	Collision->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+	Collision->SetCollisionResponseToChannel(ECC_GameTraceChannel1, ECR_Ignore); // projectiles pass through
+	Collision->SetGenerateOverlapEvents(true);
+	Collision->CanCharacterStepUpOn = ECB_No;
+	RootComponent = Collision;
+
+	// look: an engine sphere scaled to fit the collision
+	Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mesh"));
+	Mesh->SetupAttachment(Collision);
+	Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Mesh->SetRelativeScale3D(FVector(0.56f));
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> SphereMesh(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+	if (SphereMesh.Succeeded())
+	{
+		Mesh->SetStaticMesh(SphereMesh.Object);
+	}
+
+	Glow = CreateDefaultSubobject<UPointLightComponent>(TEXT("Glow"));
+	Glow->SetupAttachment(Collision);
+	Glow->SetIntensity(3000.0f);
+	Glow->SetAttenuationRadius(400.0f);
+	Glow->SetLightColor(FLinearColor(1.0f, 0.85f, 0.3f));
+	Glow->SetCastShadows(false);
+
+	// flight
+	Movement = CreateDefaultSubobject<UProjectileMovementComponent>(TEXT("Movement"));
+	Movement->SetUpdatedComponent(Collision);
+	Movement->bShouldBounce = true;
+	Movement->Bounciness = 0.45f;
+	Movement->Friction = 0.3f;
+	Movement->BounceVelocityStopSimulatingThreshold = 60.0f;
+	Movement->InitialSpeed = 0.0f;
+	Movement->MaxSpeed = 5000.0f;
+	Movement->ProjectileGravityScale = 1.0f;
+	Movement->bAutoActivate = false;
+}
+
+void ABRBall::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+	DOREPLIFETIME(ABRBall, BallState);
+	DOREPLIFETIME(ABRBall, Carrier);
+	DOREPLIFETIME(ABRBall, LastThrower);
+	DOREPLIFETIME(ABRBall, LastThrowerTeam);
+	DOREPLIFETIME(ABRBall, bThrownInFlight);
+}
+
+void ABRBall::BeginPlay()
+{
+	Super::BeginPlay();
+
+	HomeTransform = GetActorTransform();
+
+	if (HasAuthority())
+	{
+		Collision->OnComponentBeginOverlap.AddDynamic(this, &ABRBall::OnBallOverlap);
+		Movement->OnProjectileStop.AddDynamic(this, &ABRBall::OnBallStopped);
+
+		// let the game mode know this is the match ball
+		if (ABRGameMode* GM = GetWorld()->GetAuthGameMode<ABRGameMode>())
+		{
+			GM->RegisterBall(this);
+		}
+	}
+
+	UpdateStatePresentation();
+}
+
+void ABRBall::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	Super::EndPlay(EndPlayReason);
+
+	GetWorld()->GetTimerManager().ClearTimer(ReturnTimer);
+}
+
+void ABRBall::FellOutOfWorld(const UDamageType& DmgType)
+{
+	if (HasAuthority())
+	{
+		ReturnHome();
+	}
+}
+
+void ABRBall::OnBallOverlap(UPrimitiveComponent* OverlappedComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
+{
+	if (ABRCharacter* Character = Cast<ABRCharacter>(OtherActor))
+	{
+		TryPickup(Character);
+	}
+}
+
+bool ABRBall::TryPickup(ABRCharacter* Character)
+{
+	if (!HasAuthority() || !Character || BallState == EBRBallState::Carried)
+	{
+		return false;
+	}
+
+	if (!Character->CanPickUpBall())
+	{
+		return false;
+	}
+
+	// the thrower can't instantly re-catch their own throw
+	if (Character == LastThrower && GetWorld()->GetTimeSeconds() - LastThrowTime < ThrowerPickupDelay)
+	{
+		return false;
+	}
+
+	GetWorld()->GetTimerManager().ClearTimer(ReturnTimer);
+
+	Movement->StopMovementImmediately();
+	Movement->Deactivate();
+
+	if (LastThrower)
+	{
+		Collision->IgnoreActorWhenMoving(LastThrower, false);
+	}
+
+	BallState = EBRBallState::Carried;
+	Carrier = Character;
+	bThrownInFlight = false;
+
+	// attachment replicates to clients
+	AttachToComponent(Character->GetRootComponent(), FAttachmentTransformRules::SnapToTargetNotIncludingScale);
+	SetActorRelativeLocation(CarryOffset);
+
+	Character->SetCarriedBall(this);
+	UpdateStatePresentation();
+
+	if (ABRGameMode* GM = GetWorld()->GetAuthGameMode<ABRGameMode>())
+	{
+		GM->OnBallPickedUp(Character);
+	}
+
+	return true;
+}
+
+void ABRBall::Throw()
+{
+	if (!HasAuthority() || BallState != EBRBallState::Carried || !Carrier)
+	{
+		return;
+	}
+
+	const FRotator Aim = Carrier->GetBaseAimRotation();
+	const FVector Start = Carrier->GetPawnViewLocation() + Aim.Vector() * 60.0f;
+	const FVector Velocity = Aim.Vector() * ThrowSpeed + FVector::UpVector * ThrowUpBoost + Carrier->GetVelocity() * 0.5f;
+
+	Release(Start, Velocity, true, Carrier);
+}
+
+void ABRBall::Drop()
+{
+	if (!HasAuthority() || BallState != EBRBallState::Carried || !Carrier)
+	{
+		return;
+	}
+
+	const FVector Start = Carrier->GetActorLocation() + FVector(0.0f, 0.0f, 40.0f);
+	const FVector Velocity = Carrier->GetVelocity() * 0.5f + FVector::UpVector * 200.0f;
+
+	Release(Start, Velocity, false, nullptr);
+}
+
+void ABRBall::Release(const FVector& StartLocation, const FVector& Velocity, bool bIsThrow, ABRCharacter* Thrower)
+{
+	if (Carrier)
+	{
+		Carrier->SetCarriedBall(nullptr);
+	}
+
+	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+	SetActorLocation(StartLocation, false, nullptr, ETeleportType::TeleportPhysics);
+
+	BallState = EBRBallState::Loose;
+	Carrier = nullptr;
+	bThrownInFlight = bIsThrow;
+
+	if (bIsThrow)
+	{
+		LastThrower = Thrower;
+		LastThrowerTeam = Thrower ? Thrower->GetTeam() : 255;
+		LastThrowTime = GetWorld()->GetTimeSeconds();
+		Collision->IgnoreActorWhenMoving(Thrower, true);
+	}
+
+	UpdateStatePresentation();
+
+	Movement->SetUpdatedComponent(Collision);
+	Movement->Activate(true);
+	Movement->Velocity = Velocity;
+
+	// loose balls go home if nobody touches them
+	GetWorld()->GetTimerManager().SetTimer(ReturnTimer, this, &ABRBall::ReturnHome, ReturnTime, false);
+}
+
+void ABRBall::OnBallStopped(const FHitResult& ImpactResult)
+{
+	// once it stops rolling it's no longer a throw
+	bThrownInFlight = false;
+}
+
+void ABRBall::ReturnHome()
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+
+	GetWorld()->GetTimerManager().ClearTimer(ReturnTimer);
+
+	if (Carrier)
+	{
+		Carrier->SetCarriedBall(nullptr);
+	}
+
+	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+
+	Movement->StopMovementImmediately();
+	Movement->Deactivate();
+
+	if (LastThrower)
+	{
+		Collision->IgnoreActorWhenMoving(LastThrower, false);
+	}
+
+	BallState = EBRBallState::Home;
+	Carrier = nullptr;
+	LastThrower = nullptr;
+	LastThrowerTeam = 255;
+	bThrownInFlight = false;
+
+	SetActorTransform(HomeTransform, false, nullptr, ETeleportType::TeleportPhysics);
+	UpdateStatePresentation();
+
+	// someone may already be standing on the spot
+	TArray<AActor*> Overlapping;
+	GetOverlappingActors(Overlapping, ABRCharacter::StaticClass());
+	for (AActor* Actor : Overlapping)
+	{
+		if (TryPickup(Cast<ABRCharacter>(Actor)))
+		{
+			break;
+		}
+	}
+}
+
+void ABRBall::SetGravityScale(float Scale)
+{
+	Movement->ProjectileGravityScale = Scale;
+}
+
+void ABRBall::OnRep_BallState()
+{
+	UpdateStatePresentation();
+}
+
+void ABRBall::UpdateStatePresentation()
+{
+	const bool bCarried = BallState == EBRBallState::Carried;
+
+	// a carried ball shouldn't bump into things or trigger goals by itself
+	Collision->SetCollisionEnabled(bCarried ? ECollisionEnabled::NoCollision : ECollisionEnabled::QueryOnly);
+
+	if (HasAuthority())
+	{
+		SetOwner(bCarried ? Carrier.Get() : nullptr);
+	}
+
+	// clients don't simulate flight while carried
+	if (!HasAuthority() && bCarried)
+	{
+		Movement->StopMovementImmediately();
+		Movement->Deactivate();
+	}
+}

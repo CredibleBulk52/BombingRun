@@ -1,0 +1,75 @@
+// The Bombing Run player: the template shooter character plus ball carrying and team rules.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "ShooterCharacter.h"
+#include "BRTypes.h"
+#include "BRCharacter.generated.h"
+
+class ABRBall;
+class UTextRenderComponent;
+class AShooterWeapon;
+
+UCLASS()
+class BOMBINGRUN_API ABRCharacter : public AShooterCharacter
+{
+	GENERATED_BODY()
+
+	/** Name tag above the head, coloured by team (hidden from yourself) */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta=(AllowPrivateAccess="true"))
+	TObjectPtr<UTextRenderComponent> NameTag;
+
+protected:
+
+	/** Weapon every player spawns with */
+	UPROPERTY(EditAnywhere, Category="Bombing Run")
+	TSubclassOf<AShooterWeapon> DefaultWeaponClass;
+
+	/** The ball this character is holding, if any */
+	UPROPERTY(ReplicatedUsing=OnRep_CarriedBall, BlueprintReadOnly, Category="Bombing Run")
+	TObjectPtr<ABRBall> CarriedBall;
+
+	/** Gravity scale before tuning, remembered so mutators scale from it */
+	float BaseGravityScale = 1.0f;
+
+public:
+
+	ABRCharacter();
+
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+protected:
+
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+	virtual void Tick(float DeltaSeconds) override;
+	virtual void OnRep_PlayerState() override;
+	virtual void PossessedBy(AController* NewController) override;
+
+	/** While carrying the ball, the fire button throws instead of shooting */
+	virtual void HandleStartFiring() override;
+
+	/** Drop the ball when killed */
+	virtual void Die() override;
+
+	UFUNCTION()
+	void OnRep_CarriedBall();
+
+	/** Updates name tag text/colour from the player state */
+	void RefreshNameTag();
+
+public:
+
+	/** Team rules (no friendly fire) and damage scaling */
+	virtual float TakeDamage(float Damage, struct FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser) override;
+
+	/** Applies gravity/jump/air control/etc from the game state */
+	void ApplyTuning(const FBRGameplayTuning& Tuning);
+
+	/** True if this character is allowed to grab the ball right now */
+	bool CanPickUpBall() const;
+
+	ABRBall* GetCarriedBall() const { return CarriedBall; }
+	void SetCarriedBall(ABRBall* Ball);
+};
