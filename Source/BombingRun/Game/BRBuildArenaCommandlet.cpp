@@ -230,7 +230,8 @@ namespace BRArena
 		C( 4800,  2000,     0,   5200,  2800,  1200);
 
 		// mid level: two doors either side of the corridor
-		C( 3200, -1500,   400,   6000,  -700,  1200);   // upper hallway (fast route) onto the upper catwalk
+		C( 3200, -1500,   400,   5600,  -700,  1200);   // upper hallway (fast route)...
+		C( 5300, -2000,   400,   6000, -1200,  1200);   //   ...jogging right before it reaches the upper catwalk
 		C( 4400, -2500,   400,   5200, -1700,  2000);   // jump-pad shaft up to the roof
 		C( 4400, -1700,   400,   5200, -1500,  1200);   //   ...its opening off the upper hallway
 		C( 3200,   700,   400,   4400,  1500,  1200);   // mid hall
@@ -246,8 +247,17 @@ namespace BRArena
 	void InnerFills(FGrid& G, const FSide& S)
 	{
 		auto F = [&](float X0, float Y0, float Z0, float X1, float Y1, float Z1) { G.Set(S.P(FVector(X0, Y0, Z0)), S.P(FVector(X1, Y1, Z1)), 1); };
+		auto C = [&](float X0, float Y0, float Z0, float X1, float Y1, float Z1) { G.Set(S.P(FVector(X0, Y0, Z0)), S.P(FVector(X1, Y1, Z1)), 0); };
 
 		F( 4000,  -100,     0,   4200,   100,   900);   // foyer pillar
+
+		// the upper front deck is closed in: a wall along its inner edge, up to the ceiling, with one
+		// window in front of the goal (the only place the goal can be shot at from the upper level)
+		// and a doorway at each end onto the side catwalks
+		F( 6500, -2600,   400,   6600,  2600,  1900);
+		C( 6500,  -500,   500,   6600,   500,  1300);   // shooting window
+		C( 6500, -2600,   400,   6600, -2300,  1100);   // doorways to the side catwalks
+		C( 6500,  2300,   400,   6600,  2600,  1100);
 		F( 5200, -2600,  -500,   5900, -2200,  -250);   // stair landing between the two flights
 		F( 5520, -2200,  -500,   5600, -1200,   300);   // wall between the two flights
 
@@ -474,7 +484,7 @@ namespace BRArena
 		B.RouteTag(S.P(FVector(5900, -1200, -500)), S.P(FVector(6000, -1000, -200)), FName("Crawlway"), L(TEXT("Route_Crawlway")));
 		B.RouteTag(S.P(FVector(3200, -2800, 2000)), S.P(FVector(9000, 4400, 3000)), FName("Roof"), L(TEXT("Route_Roof")));
 		// one tag at every way into the goal room, so every run gets named
-		B.RouteTag(S.P(FVector(5800, -1500, 400)), S.P(FVector(6000, -700, 1200)), FName("UpperEntry"), L(TEXT("Route_UpperEntry")));
+		B.RouteTag(S.P(FVector(5800, -2000, 400)), S.P(FVector(6000, -1200, 1200)), FName("UpperEntry"), L(TEXT("Route_UpperEntry")));
 		B.RouteTag(S.P(FVector(5400, -300, -500)), S.P(FVector(5800, 300, 300)), FName("LowerRamp"), L(TEXT("Route_LowerRamp")));
 		B.RouteTag(S.P(FVector(6100, 2600, 400)), S.P(FVector(6300, 2800, 1200)), FName("SideEntry"), L(TEXT("Route_SideEntry")));
 		B.RouteTag(S.P(FVector(7300, -800, 1500)), S.P(FVector(8500, 800, 1900)), FName("RoofHole"), L(TEXT("Route_RoofHole")));
@@ -535,7 +545,8 @@ namespace BRArena
 		B.Glow(S.P(FVector(995, -2150, 700)), FVector(10, W(500), 80), Upper, L(TEXT("Route_TowerDoor")));
 		// the floating platform this side's entry building ties into gets a column under it
 		B.Column(S.P(FVector(0, -2000, 0)), W(200), 800.0f, L(TEXT("FloatingPlatformColumn")));
-		B.Glow(S.P(FVector(4600, -1495, 1100)), FVector(W(2400), 10, 60), Upper, L(TEXT("Route_UpperHall")));
+		B.Glow(S.P(FVector(4300, -1495, 1100)), FVector(W(1800), 10, 60), Upper, L(TEXT("Route_UpperHall")));
+		B.Glow(S.P(FVector(5650, -1995, 1100)), FVector(W(700), 10, 60), Upper, L(TEXT("Route_UpperHallJog")));
 		B.Glow(S.P(FVector(3195, 0, 800)), FVector(10, W(500), 80), Lower, L(TEXT("Route_CentralDoor")));
 		B.Glow(S.P(FVector(5195, -700, 250)), FVector(10, W(1400), 40), Lower, L(TEXT("Route_TJunction")));
 		B.Glow(S.P(FVector(5950, -995, -250)), FVector(W(100), 10, 40), Lower, L(TEXT("Route_Crawlway")));
