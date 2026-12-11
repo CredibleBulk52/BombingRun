@@ -24,6 +24,10 @@ class BOMBINGRUN_API ABRGoal : public AActor
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UStaticMeshComponent> Hoop;
 
+	/** Solid glowing ring around the hoop: shots that miss the middle bounce off it */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta=(AllowPrivateAccess="true"))
+	TArray<TObjectPtr<UStaticMeshComponent>> RimSegments;
+
 	/** Floating label */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<UTextRenderComponent> Label;
