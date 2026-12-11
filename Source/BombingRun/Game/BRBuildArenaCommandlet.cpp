@@ -175,7 +175,11 @@ namespace BRArena
 		F( -600,  1700,   800,    600,  2300,   900);   // floating platform over the side
 
 		// --- approach to the base: an open-top corridor whose thick walls are walkways at mid level
-		F( 1800, -1500,     0,   3200,  -500,   400);   // walkway / corridor wall (to the upper hallway door)
+		// upper-route balcony: an open deck on legs, reached by the ramp inside the south tower
+		F( 1800, -1700,   300,   3200,  -500,   400);   // balcony deck
+		F( 1800, -1700,     0,   1900, -1600,   300);   // ...its legs
+		F( 1800,  -600,     0,   1900,  -500,   300);
+		F( 3100,  -600,     0,   3200,  -500,   300);
 		F( 1800,   500,     0,   3200,  1500,   400);   // walkway / corridor wall (to the mid hall door)
 
 		// --- base exterior
@@ -206,6 +210,10 @@ namespace BRArena
 		// goal room: a deep lethal pit; you can only stand on the catwalks and the goal island (added in step 3)
 		C( 6000, -2600, -1400,   8800,  2600,  1900);
 		C( 7300,  -800,  1900,   8500,   800,  2000);   // roof hole above the goal island
+		// inside the south tower: ground-level door facing midfield, a ramp up, and an exit onto the balcony
+		C( 2300, -2500,     0,   3100, -1800,  1000);   // tower interior
+		C( 2200, -2400,     0,   2300, -1900,   700);   // door from midfield
+		C( 2900, -1800,   400,   3100, -1700,  1100);   // exit onto the balcony
 
 		// ground level: central door -> foyer (with a pillar) -> narrow T-junction
 		C( 3200,  -500,     0,   3400,   500,   700);   // central door (end of the open-top corridor)
@@ -255,6 +263,8 @@ namespace BRArena
 		F( 8500, -2300,   300,   8800,  2300,   400);   // behind the goal
 		F( 7900, -2600,   300,   8300, -1700,   400);   // landings at the top of the side stairs
 		F( 7900,  1700,   300,   8300,  2600,   400);
+
+		F( 2900, -2500,     0,   3100, -1800,   400);   // landing at the top of the tower ramp
 
 		// the goal island: a thin stem with a wide cap (you can't jump up to it from below),
 		// level with the upper catwalk and joined to the back of it by a narrow walkway (see PlaceSide)
@@ -418,13 +428,20 @@ namespace BRArena
 		auto W = [](float Width) { return Width * FSide::Scale; };
 
 		// ramps up onto the corridor walkways from the midfield
-		B.Ramp(S.P(FVector(1000, -1000, 0)), S.P(FVector(1800, -1000, 400)), W(1000), L(TEXT("WalkwayRamp_A")));
 		B.Ramp(S.P(FVector(1000, 1000, 0)), S.P(FVector(1800, 1000, 400)), W(1000), L(TEXT("WalkwayRamp_B")));
 
 		// switchback stairs down from the T-junction, and stairs up into the side corridor
 		B.Ramp(S.P(FVector(5360, -2200, -250)), S.P(FVector(5360, -1200, 0)), W(300), L(TEXT("Stairs_Flight1")));
 		B.Ramp(S.P(FVector(5760, -1200, -500)), S.P(FVector(5760, -2200, -250)), W(300), L(TEXT("Stairs_Flight2")));
 		B.Ramp(S.P(FVector(5000, 2000, 0)), S.P(FVector(5000, 2800, 400)), W(400), L(TEXT("Stairs_ToSideCorridor")));
+
+		// tower ramp: door (ground) up to the landing at balcony height, then out onto the balcony
+		B.Ramp(S.P(FVector(2300, -2150, 0)), S.P(FVector(2900, -2150, 400)), W(700), L(TEXT("TowerRamp")));
+
+		// rails round the open edges of the balcony
+		B.Rail(S.P(FVector(1810, -1700, 400)), S.P(FVector(1810, -500, 400)), 110.0f, L(TEXT("BalconyRail_Front")));
+		B.Rail(S.P(FVector(1800, -510, 400)), S.P(FVector(3200, -510, 400)), 110.0f, L(TEXT("BalconyRail_Corridor")));
+		B.Rail(S.P(FVector(1800, -1690, 400)), S.P(FVector(2200, -1690, 400)), 110.0f, L(TEXT("BalconyRail_Side")));
 
 		// narrow walkway from the catwalk behind the goal onto the goal island
 		B.Ramp(S.P(FVector(8300, 0, 400)), S.P(FVector(8500, 0, 400)), 120.0f, L(TEXT("GoalWalkway")));
@@ -512,6 +529,7 @@ namespace BRArena
 		// route colours: yellow = upper (fast), cyan = lower (stairs, crawlway), purple = side corridor
 		const FLinearColor Upper(1.0f, 0.8f, 0.1f), Lower(0.1f, 0.9f, 1.0f), Side(0.7f, 0.2f, 1.0f);
 		B.Glow(S.P(FVector(3195, -1100, 1250)), FVector(10, W(800), 80), Upper, L(TEXT("Route_UpperDoor")));
+		B.Glow(S.P(FVector(2195, -2150, 800)), FVector(10, W(500), 80), Upper, L(TEXT("Route_TowerDoor")));
 		B.Glow(S.P(FVector(4600, -1495, 1100)), FVector(W(2400), 10, 60), Upper, L(TEXT("Route_UpperHall")));
 		B.Glow(S.P(FVector(3195, 0, 800)), FVector(10, W(1000), 80), Lower, L(TEXT("Route_CentralDoor")));
 		B.Glow(S.P(FVector(5195, -700, 250)), FVector(10, W(1400), 40), Lower, L(TEXT("Route_TJunction")));
