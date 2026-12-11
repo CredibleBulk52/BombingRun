@@ -74,11 +74,21 @@ void ABRBeamWeapon::MulticastShowBeam_Implementation(FVector_NetQuantize Start, 
 		return;
 	}
 
+	// start the beam at the gun tip this viewer actually sees:
+	// your own first-person gun, or the third-person gun of someone else
+	FVector BeamStart = Start;
+	const APawn* Shooter = Cast<APawn>(GetOwner());
+	USkeletalMeshComponent* GunMesh = (Shooter && Shooter->IsLocallyControlled()) ? GetFirstPersonMesh() : GetThirdPersonMesh();
+	if (GunMesh && GunMesh->DoesSocketExist(MuzzleSocketName))
+	{
+		BeamStart = GunMesh->GetSocketLocation(MuzzleSocketName);
+	}
+
 	FActorSpawnParameters SpawnParams;
 	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	if (ABRBeamEffect* Effect = GetWorld()->SpawnActor<ABRBeamEffect>(ABRBeamEffect::StaticClass(), FTransform::Identity, SpawnParams))
 	{
-		Effect->Setup(Start, End, BRTeam::GetColor(Team));
+		Effect->Setup(BeamStart, End, BRTeam::GetColor(Team));
 	}
 }
 
