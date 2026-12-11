@@ -57,8 +57,9 @@ class BOMBINGRUN_API UBRMutator_QuadJump : public UBRMutator
 	GENERATED_BODY()
 public:
 	virtual FString GetMutatorName() const override { return TEXT("QuadJump"); }
-	virtual FText GetDisplayName() const override { return NSLOCTEXT("BRMutator", "QuadJumpName", "Quad Jump"); }
-	virtual FText GetDescription() const override { return NSLOCTEXT("BRMutator", "QuadJumpDesc", "Jump up to four times before landing"); }
+	// keeps its old short name "QuadJump" so saved setups still work
+	virtual FText GetDisplayName() const override { return NSLOCTEXT("BRMutator", "QuadJumpName", "Multi Jump"); }
+	virtual FText GetDescription() const override { return NSLOCTEXT("BRMutator", "QuadJumpDesc", "Jump again in mid-air (how many times is set under Rules)"); }
 	virtual void ModifyTuning(FBRGameplayTuning& Tuning) const override { Tuning.MaxJumps = 4; }
 };
 

@@ -183,11 +183,16 @@ namespace BRArena
 		F( 2600,  2800, -1400,   3200,  4400,   400);   // landing in front of the side corridor door
 		F( 3200, -4400, -1400,   6000, -2800,   400);   // jump-pad yard
 		F( 6000, -4400, -1400,   9000, -2800,  2000);   // solid behind the yard
-		// front roof: low walls to fight from
-		F( 3600, -1800,  2000,   3800,  -600,  2300);
+		// ---- tower complex screening the base front: players approach from midfield, so the roof
+		// can't be reached with one straight jump; you go round, over or through the towers
+		F( 2200, -2600,     0,   3200, -1700,  3400);   // south tower (34 m)
+		F( 2200,  1700,     0,   3200,  2600,  3000);   // north tower (30 m)
+		F( 2400, -1700,  2600,   3000,  1700,  2800);   // high gantry between the towers, over the entrance
+		F( 3200, -2800,  2000,   3400,  -800,  2700);   // roof-edge parapet with a gap in the middle
+		F( 3200,   800,  2000,   3400,  4400,  2700);
+		F( 1700,  -300,     0,   2100,   300,  1500);   // free-standing pylon in front of the door (blocks the run-up)
+		// roof: cover to fight from, and a little beside the drop-in hole
 		F( 4000,  1600,  2000,   4600,  2200,  2400);
-		F( 4300,   200,  2000,   4500,  1200,  2250);
-		// back roof (over the goal room): a little cover beside the drop-in hole
 		F( 6400,  -700,  2000,   6700,   700,  2300);
 		F( 8600, -2200,  2000,   8800, -1200,  2400);
 		F( 8600,  1200,  2000,   8800,  2200,  2400);
@@ -201,8 +206,6 @@ namespace BRArena
 		// goal room: a deep lethal pit; you can only stand on the catwalks and the goal island (added in step 3)
 		C( 6000, -2600, -1400,   8800,  2600,  1900);
 		C( 7300,  -800,  1900,   8500,   800,  2000);   // roof hole above the goal island
-		C( 5200, -2800,  1300,   6000,  4400,  2000);   // lethal gap splitting the roof in two (hazard in PlaceSide)
-		C( 6000, -4400,  1300,   6400,  -2800,  2000);  //   ...continued across the block behind the yard
 
 		// ground level: central door -> foyer (with a pillar) -> narrow T-junction
 		C( 3200,  -500,     0,   3400,   500,   700);   // central door (end of the open-top corridor)
@@ -438,7 +441,6 @@ namespace BRArena
 		// lethal zones
 		B.Hazard(S.P(FVector(-3200, 2800, -1300)), S.P(FVector(3200, 3600, -600)), L(TEXT("SidePit")));
 		B.Hazard(S.P(FVector(6000, -2600, -1300)), S.P(FVector(8800, 2600, -1000)), L(TEXT("GoalRoomPit")));
-		B.Hazard(S.P(FVector(5200, -2800, 1300)), S.P(FVector(6000, 4400, 1500)), L(TEXT("RoofGap")));
 
 		// route tags for the route timer
 		B.RouteTag(S.P(FVector(3400, -500, 0)), S.P(FVector(3800, 500, 900)), FName("Lower"), L(TEXT("Route_Lower")));
@@ -446,14 +448,20 @@ namespace BRArena
 		B.RouteTag(S.P(FVector(3200, 700, 400)), S.P(FVector(3600, 1500, 1200)), FName("MidHall"), L(TEXT("Route_MidHall")));
 		B.RouteTag(S.P(FVector(4000, 2800, 400)), S.P(FVector(4400, 3600, 1200)), FName("Side"), L(TEXT("Route_Side")));
 		B.RouteTag(S.P(FVector(5900, -1200, -500)), S.P(FVector(6000, -1000, -200)), FName("Crawlway"), L(TEXT("Route_Crawlway")));
-		B.RouteTag(S.P(FVector(3200, -2800, 2000)), S.P(FVector(5200, 4400, 3000)), FName("FrontRoof"), L(TEXT("Route_FrontRoof")));
-		B.RouteTag(S.P(FVector(6000, -2800, 2000)), S.P(FVector(9000, 4400, 3000)), FName("GoalRoof"), L(TEXT("Route_GoalRoof")));
-		B.Hazard(S.P(FVector(6000, -4400, 1300)), S.P(FVector(6400, -2800, 1500)), L(TEXT("RoofGapYard")));
+		B.RouteTag(S.P(FVector(3200, -2800, 2000)), S.P(FVector(9000, 4400, 3000)), FName("Roof"), L(TEXT("Route_Roof")));
+		B.RouteTag(S.P(FVector(2200, -2600, 2600)), S.P(FVector(3200, 2600, 3600)), FName("Towers"), L(TEXT("Route_Towers")));
 
 		// jump pads
-		// only two ways up, both landing on the front roof: reaching the goal-room roof means jumping the lethal gap
-		B.Pad(S.P(FVector(5600, -3600, 400)), S.P(FVector(4200, -1000, 2000)), L(TEXT("Pad_YardToRoof")));
-		B.Pad(S.P(FVector(4800, -2100, 400)), S.P(FVector(3600, -2400, 2000)), L(TEXT("Pad_ShaftToRoof")));
+		// two ways up from inside the base (the front is screened by the tower complex)
+		B.Pad(S.P(FVector(5600, -3600, 400)), S.P(FVector(5600, -1000, 2000)), L(TEXT("Pad_YardToRoof")));
+		B.Pad(S.P(FVector(4800, -2100, 400)), S.P(FVector(5700, -2100, 2000)), L(TEXT("Pad_ShaftToRoof")));
+
+		// smoke stacks on the roof, between the towers and the drop-in hole
+		B.Column(S.P(FVector(3900, -1400, 2000)), W(250), 1600.0f, L(TEXT("Stack_A")));
+		B.Column(S.P(FVector(3900, 1400, 2000)), W(250), 1300.0f, L(TEXT("Stack_B")));
+		B.Column(S.P(FVector(4900, 0, 2000)), W(300), 1900.0f, L(TEXT("Stack_C")));
+		B.Column(S.P(FVector(6800, -2000, 2000)), W(200), 1000.0f, L(TEXT("Stack_D")));
+		B.Column(S.P(FVector(6800, 2000, 2000)), W(200), 1000.0f, L(TEXT("Stack_E")));
 
 		// the goal this team defends: above the goal island, facing the front catwalk
 		{

@@ -93,7 +93,10 @@ FString UBRGameInstance::BuildMatchOptions(const FBRMatchSetup& Setup)
 		}
 	}
 
-	return FString::Printf(TEXT("?ScoreToWin=%d?RunInPoints=%d?ThrowInPoints=%d?TeamSize=%d?FriendlyFire=%d?Mutators=%s"),
+	// the jump count only matters with Multi Jump on; without it players get a single jump
+	const FString JumpOption = Known.Contains(TEXT("QuadJump")) ? FString::Printf(TEXT("?Jumps=%d"), FMath::Clamp(Setup.JumpCount, 2, 6)) : FString();
+
+	return JumpOption + FString::Printf(TEXT("?ScoreToWin=%d?RunInPoints=%d?ThrowInPoints=%d?TeamSize=%d?FriendlyFire=%d?Mutators=%s"),
 		FMath::Max(1, Setup.ScoreToWin),
 		FMath::Max(0, Setup.RunInPoints),
 		FMath::Max(0, Setup.ThrowInPoints),

@@ -167,6 +167,10 @@ struct FBRMatchSetup
 	UPROPERTY(BlueprintReadWrite)
 	bool bFriendlyFire = false;
 
+	/** How many jumps before landing when the Multi Jump mutator is on */
+	UPROPERTY(BlueprintReadWrite)
+	int32 JumpCount = 3;
+
 	/** Map to play, e.g. /Game/BombingRun/Maps/Lvl_BRGreybox (empty = the default arena) */
 	UPROPERTY(BlueprintReadWrite)
 	FString MapPath;

@@ -447,6 +447,8 @@ UWidget* UBRMainMenuWidget::BuildSetupPage()
 	AddLabeledRow(Page, LOCTEXT("ThrowIn", "Points for a throw-in"), ThrowInBox, LOCTEXT("ThrowInTip", "Throw the ball through the goal"));
 	TeamSizeBox = MakeNumberBox(1, 4, 1, 0);
 	AddLabeledRow(Page, LOCTEXT("TeamSize", "Players per team"), TeamSizeBox);
+	JumpCountBox = MakeNumberBox(2, 6, 1, 0);
+	AddLabeledRow(Page, LOCTEXT("JumpCount", "Jumps with Multi Jump"), JumpCountBox, LOCTEXT("JumpCountTip", "2 = double jump, 3 = triple, 4 = quad"));
 	FriendlyFireBox = MakeCheckBox();
 	AddLabeledRow(Page, LOCTEXT("FriendlyFire", "Friendly fire"), FriendlyFireBox, LOCTEXT("FriendlyFireTip", "Shots and teleports can kill teammates"));
 
@@ -718,6 +720,7 @@ void UBRMainMenuWidget::LoadFromSettings()
 	RunInBox->SetValue(Setup.RunInPoints);
 	ThrowInBox->SetValue(Setup.ThrowInPoints);
 	TeamSizeBox->SetValue(Setup.TeamSize);
+	JumpCountBox->SetValue(FMath::Clamp(Setup.JumpCount, 2, 6));
 	FriendlyFireBox->SetIsChecked(Setup.bFriendlyFire);
 	if (const UBRGameInstance* MapGI = GetBRGameInstance())
 	{
@@ -928,6 +931,13 @@ void UBRMainMenuWidget::UpdatePreview()
 		Data.CardLines.Add(FString::Printf(TEXT("Run-in: %d points    Throw-in: %d points"), FMath::RoundToInt(RunInBox->GetValue()), FMath::RoundToInt(ThrowInBox->GetValue())));
 		Data.CardLines.Add(FString::Printf(TEXT("Up to %d vs %d players"), Size, Size));
 		Data.CardLines.Add(FriendlyFireBox->IsChecked() ? TEXT("Friendly fire ON: watch your aim") : TEXT("Friendly fire off"));
+		{
+			const int32 JumpIndex = MutatorNames.IndexOfByKey(FString(TEXT("QuadJump")));
+			if (MutatorBoxes.IsValidIndex(JumpIndex) && MutatorBoxes[JumpIndex]->IsChecked())
+			{
+				Data.CardLines.Add(FString::Printf(TEXT("%d jumps before landing"), FMath::RoundToInt(JumpCountBox->GetValue())));
+			}
+		}
 		Data.CardLines.Add(FString());
 		Data.CardLines.Add(TEXT("#Mutators"));
 		bool bAny = false;
@@ -1044,6 +1054,7 @@ void UBRMainMenuWidget::StartMatch()
 	Setup.RunInPoints = FMath::RoundToInt(RunInBox->GetValue());
 	Setup.ThrowInPoints = FMath::RoundToInt(ThrowInBox->GetValue());
 	Setup.TeamSize = FMath::RoundToInt(TeamSizeBox->GetValue());
+	Setup.JumpCount = FMath::RoundToInt(JumpCountBox->GetValue());
 	Setup.bFriendlyFire = FriendlyFireBox->IsChecked();
 	if (GI->ArenaMaps.IsValidIndex(MapChoice->GetSelectedIndex()))
 	{
