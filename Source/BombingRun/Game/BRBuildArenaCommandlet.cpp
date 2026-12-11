@@ -252,7 +252,7 @@ namespace BRArena
 		F( 4000,  -100,     0,   4200,   100,   900);   // foyer pillar
 		F( 3200, -1500,   800,   3300,  -700,  1200);   // close the top of the old upper door above the winding hallway
 		F( 4700,  -500,     0,   4800,   500,   900);   // wall closing the far end of the foyer...
-		C( 4700,  -150,     0,   4800,   150,   250);   //   ...with a small door into the T-junction
+		C( 4700,  -150,     0,   4800,   150,   300);   //   ...with a small door into the T-junction (full T-junction height)
 
 		// the upper front deck is closed in: a wall along its inner edge, up to the ceiling, with one
 		// window in front of the goal (the only place the goal can be shot at from the upper level)
@@ -269,7 +269,7 @@ namespace BRArena
 		C( 6400,  1700,  -500,   6500,  2600,   200);
 		C( 6500, -2600,   400,   6600, -2300,  1100);   // doorways to the side catwalks
 		C( 6500,  2300,   400,   6600,  2600,  1100);
-		F( 5200, -2600,  -500,   5900, -2200,  -250);   // stair landing between the two flights
+		F( 5200, -2600,  -500,   5900, -2200,  -200);   // stair landing between the two flights
 		F( 5520, -2200,  -500,   5600, -1200,   300);   // wall between the two flights
 
 		F( 6000, -2600, -1400,   8800,  2600, -1300);   // pit bottom (under the lethal zone)
@@ -304,6 +304,10 @@ namespace BRArena
 		UStaticMesh* Cylinder = nullptr;
 		UMaterialInterface* GridMaterial = nullptr;
 		int32 Count = 0;
+
+		/** Every ramp placed, for the join check written next to the layout list */
+		struct FRampInfo { FString Label; FVector Low; FVector High; float Width; };
+		TArray<FRampInfo> Ramps;
 
 		template <typename T>
 		T* Spawn(const FVector& Location, const FRotator& Rotation, const FName Folder, const FString& Label)
@@ -351,14 +355,21 @@ namespace BRArena
 		}
 
 		/** A sloped slab whose top surface runs from Low to High (centre line of each end) */
-		void Ramp(const FVector& Low, const FVector& High, float Width, const FString& Label)
+		/** FilledToZ: if set, the slab is thick enough to reach down to that floor height everywhere,
+		 *  so there is no open gap under the ramp (a solid wedge instead of a thin floating slab) */
+		void Ramp(const FVector& Low, const FVector& High, float Width, const FString& Label, TOptional<float> FilledToZ = TOptional<float>())
 		{
-			const float Thickness = 100.0f;
+			const float Thickness = FilledToZ.IsSet() ? FMath::Max(100.0f, High.Z - FilledToZ.GetValue() + 50.0f) : 100.0f;
 			const FVector Along = High - Low;
 			const FRotator Rotation = FRotationMatrix::MakeFromXZ(Along, FVector::UpVector).Rotator();
 			const FVector Up = Rotation.RotateVector(FVector::UpVector);
-			const FVector Center = (Low + High) * 0.5f - Up * (Thickness * 0.5f);
-			Mesh(Cube, Center, Rotation, FVector((Along.Size() + 40.0f) / 100.0f, Width / 100.0f, Thickness / 100.0f), FName("Blockout/Ramps"), Label);
+			// the slab runs 40 cm past the low end (buried in the floor there) but stops exactly at the
+			// high end, so it never leaves a lip sticking up above the floor it climbs onto
+			const float Extra = 40.0f;
+			const FVector Dir = Along.GetSafeNormal();
+			const FVector Center = (Low + High) * 0.5f - Dir * (Extra * 0.5f) - Up * (Thickness * 0.5f);
+			Mesh(Cube, Center, Rotation, FVector((Along.Size() + Extra) / 100.0f, Width / 100.0f, Thickness / 100.0f), FName("Blockout/Ramps"), Label);
+			Ramps.Add({ Label, Low, High, Width });
 		}
 
 		/** A thin waist-high wall from A to B (both at floor height) */
@@ -451,16 +462,32 @@ namespace BRArena
 		auto L = [&](const TCHAR* Name) { return FString::Printf(TEXT("%s_%s"), *Team, Name); };
 		auto W = [](float Width) { return Width * FSide::Scale; };
 
+		// Ramps that fill a corridor or doorway exactly: the edges go through the same snapping as
+		// the walls, so there are no slivers between a ramp's side and the wall beside it.
+		// RampX climbs along X from X0 (at Z0) to X1 (at Z1) and spans Y0..Y1; RampY is the same along Y.
+		auto RampX = [&](float X0, float X1, float Z0, float Z1, float Y0, float Y1, const TCHAR* Name, TOptional<float> FilledToZ = TOptional<float>())
+		{
+			const FVector A = S.P(FVector(X0, Y0, Z0)), Bp = S.P(FVector(X1, Y1, Z1));
+			const float MidY = (A.Y + Bp.Y) * 0.5f;
+			B.Ramp(FVector(A.X, MidY, Z0), FVector(Bp.X, MidY, Z1), FMath::Abs(Bp.Y - A.Y) - 2.0f, L(Name), FilledToZ);   // 1 cm inset each side: no flicker where the ramp side meets the wall
+		};
+		auto RampY = [&](float Y0, float Y1, float Z0, float Z1, float X0, float X1, const TCHAR* Name, TOptional<float> FilledToZ = TOptional<float>())
+		{
+			const FVector A = S.P(FVector(X0, Y0, Z0)), Bp = S.P(FVector(X1, Y1, Z1));
+			const float MidX = (A.X + Bp.X) * 0.5f;
+			B.Ramp(FVector(MidX, A.Y, Z0), FVector(MidX, Bp.Y, Z1), FMath::Abs(Bp.X - A.X) - 2.0f, L(Name), FilledToZ);
+		};
+
 		// ramps up onto the corridor walkways from the midfield
-		B.Ramp(S.P(FVector(1000, 1000, 0)), S.P(FVector(1800, 1000, 400)), W(1000), L(TEXT("WalkwayRamp_B")));
+		RampX(1000, 1800, 0, 400, 250, 1500, TEXT("WalkwayRamp_B"), 0.0f);
 
 		// switchback stairs down from the T-junction, and stairs up into the side corridor
-		B.Ramp(S.P(FVector(5360, -2200, -250)), S.P(FVector(5360, -1200, 0)), W(300), L(TEXT("Stairs_Flight1")));
-		B.Ramp(S.P(FVector(5760, -1200, -500)), S.P(FVector(5760, -2200, -250)), W(300), L(TEXT("Stairs_Flight2")));
-		B.Ramp(S.P(FVector(5000, 2000, 0)), S.P(FVector(5000, 2800, 400)), W(400), L(TEXT("Stairs_ToSideCorridor")));
+		RampY(-2200, -1200, -200, 0, 5200, 5520, TEXT("Stairs_Flight1"), -500.0f);
+		RampY(-1200, -2200, -500, -200, 5600, 5900, TEXT("Stairs_Flight2"), -500.0f);
+		RampY(2000, 2800, 0, 400, 4800, 5200, TEXT("Stairs_ToSideCorridor"), 0.0f);
 
 		// tower ramp: door (ground) up to the landing at balcony height, then out onto the balcony
-		B.Ramp(S.P(FVector(2300, -2150, 0)), S.P(FVector(2900, -2150, 400)), W(700), L(TEXT("TowerRamp")));
+		RampX(2300, 2900, 0, 400, -2500, -1800, TEXT("TowerRamp"), 0.0f);
 
 		// light and a yellow strip inside the winding hallway
 		B.Light(S.P(FVector(2150, -1100, 700)), 4000.0f, 1500.0f, L(TEXT("Light_WindingHall")));
@@ -470,8 +497,8 @@ namespace BRArena
 		B.Ramp(S.P(FVector(8300, 0, 400)), S.P(FVector(8500, 0, 400)), 120.0f, L(TEXT("GoalWalkway")));
 
 		// goal room side stairs: lower catwalk up to the upper catwalk
-		B.Ramp(S.P(FVector(6400, -1900, -500)), S.P(FVector(7900, -1900, 400)), W(400), L(TEXT("GoalRoomStairs_A")));
-		B.Ramp(S.P(FVector(6400, 1900, -500)), S.P(FVector(7900, 1900, 400)), W(400), L(TEXT("GoalRoomStairs_B")));
+		RampX(6400, 7900, -500, 400, -2100, -1700, TEXT("GoalRoomStairs_A"));
+		RampX(6400, 7900, -500, 400, 1700, 2100, TEXT("GoalRoomStairs_B"));
 
 		// rail along the outer edge of the side catwalk
 		B.Rail(S.P(FVector(-3200, 3740, 400)), S.P(FVector(3200, 3740, 400)), 110.0f, L(TEXT("SideCatwalkRail")));
@@ -704,6 +731,14 @@ int32 UBRBuildArenaCommandlet::Main(const FString& Params)
 				Bounds.Min.X, Bounds.Min.Y, Bounds.Min.Z, Bounds.Max.X, Bounds.Max.Y, Bounds.Max.Z, *Extra);
 		}
 		FFileHelper::SaveStringToFile(Csv, *(FPaths::ProjectSavedDir() / TEXT("BRArenaLayout.csv")));
+
+		FString RampCsv = TEXT("Label,LowX,LowY,LowZ,HighX,HighY,HighZ,Width\n");
+		for (const FBuilder::FRampInfo& Ramp : Builder.Ramps)
+		{
+			RampCsv += FString::Printf(TEXT("%s,%.0f,%.0f,%.0f,%.0f,%.0f,%.0f,%.0f\n"), *Ramp.Label,
+				Ramp.Low.X, Ramp.Low.Y, Ramp.Low.Z, Ramp.High.X, Ramp.High.Y, Ramp.High.Z, Ramp.Width);
+		}
+		FFileHelper::SaveStringToFile(RampCsv, *(FPaths::ProjectSavedDir() / TEXT("BRArenaRamps.csv")));
 	}
 
 	const FString Filename = FPackageName::LongPackageNameToFilename(MapPath, FPackageName::GetMapPackageExtension());
