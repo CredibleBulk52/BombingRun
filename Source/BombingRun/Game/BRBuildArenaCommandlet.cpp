@@ -179,7 +179,7 @@ namespace BRArena
 
 		// --- approach to the base: an open-top corridor whose thick walls are walkways at mid level
 		// upper-route balcony: an open deck on legs, reached by the ramp inside the south tower
-		F( 1800, -1700,   300,   3200,  -250,   400);   // balcony deck
+		F( 1800, -1700,   300,   3200,  -250,   900);   // enclosed block on legs; the winding upper hallway is carved through it
 		F( 1800,  -350,     0,   3200,  -250,   300);   // solid canyon wall under the balcony edge
 		F( 1800, -1700,     0,   1900, -1600,   300);   // ...its legs
 		F( 1800,  -600,     0,   1900,  -500,   300);
@@ -216,7 +216,11 @@ namespace BRArena
 		// inside the south tower: ground-level door facing midfield, a ramp up, and an exit onto the balcony
 		C( 2300, -2500,     0,   3100, -1800,  1000);   // tower interior
 		C( 1000, -2400,     0,   2300, -1900,   600);   // entry tunnel from midfield into the tower
-		C( 2900, -1800,   400,   3100, -1700,  1100);   // exit onto the balcony
+		C( 2900, -1800,   400,   3100, -1700,  1100);   // exit from the tower into the winding hallway
+		// winding hallway (3.75 m wide, 4 m tall): back towards midfield, a turn, then on to the upper door
+		C( 2000, -1700,   400,   3100, -1400,   800);
+		C( 2000, -1400,   400,   2300,  -800,   800);
+		C( 2000, -1100,   400,   3200,  -800,   800);
 
 		// ground level: central door -> foyer (with a pillar) -> narrow T-junction
 		C( 3200,  -250,     0,   3400,   250,   700);   // central door (end of the narrow open-top canyon)
@@ -460,10 +464,9 @@ namespace BRArena
 		// tower ramp: door (ground) up to the landing at balcony height, then out onto the balcony
 		B.Ramp(S.P(FVector(2300, -2150, 0)), S.P(FVector(2900, -2150, 400)), W(700), L(TEXT("TowerRamp")));
 
-		// rails round the open edges of the balcony
-		B.Rail(S.P(FVector(1810, -1700, 400)), S.P(FVector(1810, -500, 400)), 110.0f, L(TEXT("BalconyRail_Front")));
-		B.Rail(S.P(FVector(1800, -260, 400)), S.P(FVector(3200, -260, 400)), 110.0f, L(TEXT("BalconyRail_Corridor")));
-		B.Rail(S.P(FVector(1800, -1690, 400)), S.P(FVector(2200, -1690, 400)), 110.0f, L(TEXT("BalconyRail_Side")));
+		// light and a yellow strip inside the winding hallway
+		B.Light(S.P(FVector(2150, -1100, 700)), 4000.0f, 1500.0f, L(TEXT("Light_WindingHall")));
+		B.Glow(S.P(FVector(2600, -805, 750)), FVector(W(1000), 10, 40), FLinearColor(1.0f, 0.8f, 0.1f), L(TEXT("Route_WindingHall")));
 
 		// narrow walkway from the catwalk behind the goal onto the goal island
 		B.Ramp(S.P(FVector(8300, 0, 400)), S.P(FVector(8500, 0, 400)), 120.0f, L(TEXT("GoalWalkway")));
