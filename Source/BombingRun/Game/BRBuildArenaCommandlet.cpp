@@ -167,7 +167,9 @@ namespace BRArena
 		// --- midfield (the red pass fills the other half). No outer walls: the arena floats, and falling off is lethal.
 		F(-3200, -2800, -1400,   3200,  2800,     0);   // courtyard floor
 		F(-3200,  2800, -1400,   3200,  3600, -1300);   // bottom of the side pit
-		F(-3200,  3600, -1400,   3200,  4400,   400);   // raised side ledge
+		F(-3200,  3600,   300,   3200,  3760,   400);   // narrow side catwalk (rail added in PlaceSide)
+		F(-2000,  3600, -1400,  -1840,  3760,   300);   // catwalk supports
+		F( 2000,  3600, -1400,   2160,  3760,   300);
 		F( 1200,  2000,     0,   1600,  2400,   400);   // cover blocks
 		F( 1200, -2400,     0,   1600, -2000,   400);
 		F( -600,  1700,   800,    600,  2300,   900);   // floating platform over the side
@@ -199,8 +201,9 @@ namespace BRArena
 		C( 3400,  -500,     0,   4800,   500,   900);   // foyer
 		C( 4800, -2400,     0,   5200,  2000,   300);   // T-junction corridor: low and narrow
 		//   left end of the T: switchback stairs down to the lower catwalk level
-		C( 5200, -2600,  -500,   5700, -1200,   300);   // stair shaft (two flights, see the ramps)
-		C( 5700, -1400,  -500,   6000, -1200,  -300);   // crawlway into the goal room (2 m tall)
+		C( 5200, -2600,  -500,   5900, -1200,   300);   // stair shaft (two flights side by side, see the ramps)
+		C( 5600, -1200,  -500,   5900, -1000,   300);   // flat floor at the bottom of the second flight
+		C( 5900, -1200,  -500,   6000, -1000,  -200);   // low passage into the goal room (3 m tall)
 		//   right end of the T: stairs up into the side corridor
 		C( 4800,  2000,     0,   5200,  2800,  1200);
 
@@ -220,7 +223,8 @@ namespace BRArena
 		auto F = [&](float X0, float Y0, float Z0, float X1, float Y1, float Z1) { G.Set(S.P(FVector(X0, Y0, Z0)), S.P(FVector(X1, Y1, Z1)), 1); };
 
 		F( 4000,  -100,     0,   4200,   100,   900);   // foyer pillar
-		F( 5200, -2600,  -500,   5700, -2200,  -250);   // stair landing between the two flights
+		F( 5200, -2600,  -500,   5900, -2200,  -250);   // stair landing between the two flights
+		F( 5520, -2200,  -500,   5600, -1200,   300);   // wall between the two flights
 
 		F( 6000, -2600, -1400,   8800,  2600, -1300);   // pit bottom (under the lethal zone)
 
@@ -309,6 +313,14 @@ namespace BRArena
 			Mesh(Cube, Center, Rotation, FVector((Along.Size() + 40.0f) / 100.0f, Width / 100.0f, Thickness / 100.0f), FName("Blockout/Ramps"), Label);
 		}
 
+		/** A thin waist-high wall from A to B (both at floor height) */
+		void Rail(const FVector& A, const FVector& B, float Height, const FString& Label)
+		{
+			const FVector Along = B - A;
+			const FRotator Rotation = Along.Rotation();
+			Mesh(Cube, (A + B) * 0.5f + FVector(0.0f, 0.0f, Height * 0.5f), Rotation, FVector(Along.Size() / 100.0f, 0.15f, Height / 100.0f), FName("Blockout/Rails"), Label);
+		}
+
 		/** Upright cylinder from Bottom to Bottom + Height */
 		void Column(const FVector& Bottom, float Radius, float Height, const FString& Label)
 		{
@@ -382,16 +394,19 @@ namespace BRArena
 		B.Ramp(S.P(FVector(1000, 1000, 0)), S.P(FVector(1800, 1000, 400)), W(1000), L(TEXT("WalkwayRamp_B")));
 
 		// switchback stairs down from the T-junction, and stairs up into the side corridor
-		B.Ramp(S.P(FVector(5325, -2200, -250)), S.P(FVector(5325, -1200, 0)), W(230), L(TEXT("Stairs_Flight1")));
-		B.Ramp(S.P(FVector(5575, -1200, -500)), S.P(FVector(5575, -2200, -250)), W(230), L(TEXT("Stairs_Flight2")));
+		B.Ramp(S.P(FVector(5360, -2200, -250)), S.P(FVector(5360, -1200, 0)), W(300), L(TEXT("Stairs_Flight1")));
+		B.Ramp(S.P(FVector(5760, -1200, -500)), S.P(FVector(5760, -2200, -250)), W(300), L(TEXT("Stairs_Flight2")));
 		B.Ramp(S.P(FVector(5000, 2000, 0)), S.P(FVector(5000, 2800, 400)), W(400), L(TEXT("Stairs_ToSideCorridor")));
 
 		// narrow walkway from the catwalk behind the goal onto the goal island
 		B.Ramp(S.P(FVector(8300, 0, 400)), S.P(FVector(8500, 0, 400)), 120.0f, L(TEXT("GoalWalkway")));
 
 		// goal room side stairs: lower catwalk up to the upper catwalk
-		B.Ramp(S.P(FVector(6700, -1900, -500)), S.P(FVector(7900, -1900, 400)), W(400), L(TEXT("GoalRoomStairs_A")));
-		B.Ramp(S.P(FVector(6700, 1900, -500)), S.P(FVector(7900, 1900, 400)), W(400), L(TEXT("GoalRoomStairs_B")));
+		B.Ramp(S.P(FVector(6400, -1900, -500)), S.P(FVector(7900, -1900, 400)), W(400), L(TEXT("GoalRoomStairs_A")));
+		B.Ramp(S.P(FVector(6400, 1900, -500)), S.P(FVector(7900, 1900, 400)), W(400), L(TEXT("GoalRoomStairs_B")));
+
+		// rail along the outer edge of the side catwalk
+		B.Rail(S.P(FVector(-3200, 3740, 400)), S.P(FVector(3200, 3740, 400)), 110.0f, L(TEXT("SideCatwalkRail")));
 
 		// stepping stones across the side pit
 		for (float X : { -1600.0f, 0.0f, 1600.0f })
@@ -447,7 +462,7 @@ namespace BRArena
 		B.Glow(S.P(FVector(4600, -1495, 1100)), FVector(W(2400), 10, 60), Upper, L(TEXT("Route_UpperHall")));
 		B.Glow(S.P(FVector(3195, 0, 800)), FVector(10, W(1000), 80), Lower, L(TEXT("Route_CentralDoor")));
 		B.Glow(S.P(FVector(5195, -700, 250)), FVector(10, W(1400), 40), Lower, L(TEXT("Route_TJunction")));
-		B.Glow(S.P(FVector(5850, -1205, -350)), FVector(W(300), 10, 40), Lower, L(TEXT("Route_Crawlway")));
+		B.Glow(S.P(FVector(5950, -995, -250)), FVector(W(100), 10, 40), Lower, L(TEXT("Route_Crawlway")));
 		B.Glow(S.P(FVector(3195, 1100, 1250)), FVector(10, W(800), 80), Side, L(TEXT("Route_MidDoor")));
 		B.Glow(S.P(FVector(3195, 3200, 1300)), FVector(10, W(800), 80), Side, L(TEXT("Route_SideDoor")));
 		B.Glow(S.P(FVector(5200, 3595, 1100)), FVector(W(3600), 10, 60), Side, L(TEXT("Route_SideCorridor")));
