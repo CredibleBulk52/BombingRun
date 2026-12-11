@@ -171,16 +171,20 @@ namespace BRArena
 		F(-2000,  3600, -1400,  -1840,  3760,   300);   // catwalk supports
 		F( 2000,  3600, -1400,   2160,  3760,   300);
 		F( 1200,  2000,     0,   1600,  2400,   400);   // cover blocks
-		F( 1200, -2400,     0,   1600, -2000,   400);
+		// upper-route entry building: runs out from the south tower towards midfield; its roof is a deck
+		// joined by a short bridge to the floating platform (the red side's, mirrored), which it now holds up
+		F( 1000, -2500,     0,   2200, -1700,   900);   // entry building (tunnel carved through it)
+		F(  600, -2300,   800,   1000, -1700,   900);   // bridge from its roof to the floating platform
 		F( -600,  1700,   800,    600,  2300,   900);   // floating platform over the side
 
 		// --- approach to the base: an open-top corridor whose thick walls are walkways at mid level
 		// upper-route balcony: an open deck on legs, reached by the ramp inside the south tower
-		F( 1800, -1700,   300,   3200,  -500,   400);   // balcony deck
+		F( 1800, -1700,   300,   3200,  -250,   400);   // balcony deck
+		F( 1800,  -350,     0,   3200,  -250,   300);   // solid canyon wall under the balcony edge
 		F( 1800, -1700,     0,   1900, -1600,   300);   // ...its legs
 		F( 1800,  -600,     0,   1900,  -500,   300);
 		F( 3100,  -600,     0,   3200,  -500,   300);
-		F( 1800,   500,     0,   3200,  1500,   400);   // walkway / corridor wall (to the mid hall door)
+		F( 1800,   250,     0,   3200,  1500,   400);   // walkway / corridor wall (to the mid hall door); canyon is now 5 m wide
 
 		// --- base exterior
 		F( 3200, -2800, -1400,   9000,  4400,  2000);   // base block (rooms are carved out of it)
@@ -194,7 +198,6 @@ namespace BRArena
 		F( 2400, -1700,  2600,   3000,  1700,  2800);   // high gantry between the towers, over the entrance
 		F( 3200, -2800,  2000,   3400,  -800,  2700);   // roof-edge parapet with a gap in the middle
 		F( 3200,   800,  2000,   3400,  4400,  2700);
-		F( 1700,  -300,     0,   2100,   300,  1500);   // free-standing pylon in front of the door (blocks the run-up)
 		// roof: cover to fight from, and a little beside the drop-in hole
 		F( 4000,  1600,  2000,   4600,  2200,  2400);
 		F( 6400,  -700,  2000,   6700,   700,  2300);
@@ -212,11 +215,11 @@ namespace BRArena
 		C( 7300,  -800,  1900,   8500,   800,  2000);   // roof hole above the goal island
 		// inside the south tower: ground-level door facing midfield, a ramp up, and an exit onto the balcony
 		C( 2300, -2500,     0,   3100, -1800,  1000);   // tower interior
-		C( 2200, -2400,     0,   2300, -1900,   700);   // door from midfield
+		C( 1000, -2400,     0,   2300, -1900,   600);   // entry tunnel from midfield into the tower
 		C( 2900, -1800,   400,   3100, -1700,  1100);   // exit onto the balcony
 
 		// ground level: central door -> foyer (with a pillar) -> narrow T-junction
-		C( 3200,  -500,     0,   3400,   500,   700);   // central door (end of the open-top corridor)
+		C( 3200,  -250,     0,   3400,   250,   700);   // central door (end of the narrow open-top canyon)
 		C( 3400,  -500,     0,   4800,   500,   900);   // foyer
 		C( 4800, -2400,     0,   5200,  2000,   300);   // T-junction corridor: low and narrow
 		//   left end of the T: switchback stairs down to the lower catwalk level
@@ -440,7 +443,7 @@ namespace BRArena
 
 		// rails round the open edges of the balcony
 		B.Rail(S.P(FVector(1810, -1700, 400)), S.P(FVector(1810, -500, 400)), 110.0f, L(TEXT("BalconyRail_Front")));
-		B.Rail(S.P(FVector(1800, -510, 400)), S.P(FVector(3200, -510, 400)), 110.0f, L(TEXT("BalconyRail_Corridor")));
+		B.Rail(S.P(FVector(1800, -260, 400)), S.P(FVector(3200, -260, 400)), 110.0f, L(TEXT("BalconyRail_Corridor")));
 		B.Rail(S.P(FVector(1800, -1690, 400)), S.P(FVector(2200, -1690, 400)), 110.0f, L(TEXT("BalconyRail_Side")));
 
 		// narrow walkway from the catwalk behind the goal onto the goal island
@@ -529,9 +532,11 @@ namespace BRArena
 		// route colours: yellow = upper (fast), cyan = lower (stairs, crawlway), purple = side corridor
 		const FLinearColor Upper(1.0f, 0.8f, 0.1f), Lower(0.1f, 0.9f, 1.0f), Side(0.7f, 0.2f, 1.0f);
 		B.Glow(S.P(FVector(3195, -1100, 1250)), FVector(10, W(800), 80), Upper, L(TEXT("Route_UpperDoor")));
-		B.Glow(S.P(FVector(2195, -2150, 800)), FVector(10, W(500), 80), Upper, L(TEXT("Route_TowerDoor")));
+		B.Glow(S.P(FVector(995, -2150, 700)), FVector(10, W(500), 80), Upper, L(TEXT("Route_TowerDoor")));
+		// the floating platform this side's entry building ties into gets a column under it
+		B.Column(S.P(FVector(0, -2000, 0)), W(200), 800.0f, L(TEXT("FloatingPlatformColumn")));
 		B.Glow(S.P(FVector(4600, -1495, 1100)), FVector(W(2400), 10, 60), Upper, L(TEXT("Route_UpperHall")));
-		B.Glow(S.P(FVector(3195, 0, 800)), FVector(10, W(1000), 80), Lower, L(TEXT("Route_CentralDoor")));
+		B.Glow(S.P(FVector(3195, 0, 800)), FVector(10, W(500), 80), Lower, L(TEXT("Route_CentralDoor")));
 		B.Glow(S.P(FVector(5195, -700, 250)), FVector(10, W(1400), 40), Lower, L(TEXT("Route_TJunction")));
 		B.Glow(S.P(FVector(5950, -995, -250)), FVector(W(100), 10, 40), Lower, L(TEXT("Route_Crawlway")));
 		B.Glow(S.P(FVector(5600, 295, 50)), FVector(W(800), 10, 40), Lower, L(TEXT("Route_LowerRampStrip")));
