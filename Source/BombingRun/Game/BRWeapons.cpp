@@ -1,5 +1,6 @@
 #include "BRWeapons.h"
 #include "BRCharacter.h"
+#include "BombingRunCharacter.h"
 #include "BRTypes.h"
 #include "BRGameState.h"
 #include "ShooterWeaponHolder.h"
@@ -18,6 +19,7 @@
 #include "GameFramework/Controller.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialInterface.h"
 #include "UObject/ConstructorHelpers.h"
 #include "Net/UnrealNetwork.h"
 
@@ -85,6 +87,21 @@ void ABRBeamWeapon::MulticastShowBeam_Implementation(FVector_NetQuantize Start, 
 	if (GunMesh && GunMesh->DoesSocketExist(MuzzleSocketName))
 	{
 		BeamStart = GunMesh->GetSocketLocation(MuzzleSocketName);
+
+		// the first-person gun is drawn squashed toward the camera with its own field of view,
+		// so move the start point to where the muzzle actually appears on screen
+		if (GunMesh == GetFirstPersonMesh())
+		{
+			if (const ABombingRunCharacter* FPChar = Cast<ABombingRunCharacter>(Shooter))
+			{
+				if (UCameraComponent* FPCamera = FPChar->GetFirstPersonCameraComponent())
+				{
+					FMinimalViewInfo ViewInfo;
+					FPCamera->GetCameraView(0.0f, ViewInfo);
+					BeamStart = UGameplayStatics::TransformWorldToFirstPerson(ViewInfo, BeamStart, false);
+				}
+			}
+		}
 	}
 
 	FActorSpawnParameters SpawnParams;
@@ -113,6 +130,13 @@ ABRBeamEffect::ABRBeamEffect()
 	{
 		Beam->SetStaticMesh(CylinderMesh.Object);
 	}
+
+	// unlit glowing material, tinted per team
+	static ConstructorHelpers::FObjectFinder<UMaterialInterface> GlowMaterial(TEXT("/Game/BombingRun/Materials/M_BRGlow.M_BRGlow"));
+	if (GlowMaterial.Succeeded())
+	{
+		Beam->SetMaterial(0, GlowMaterial.Object);
+	}
 }
 
 void ABRBeamEffect::Setup(const FVector& Start, const FVector& End, const FLinearColor& Color)
@@ -126,7 +150,7 @@ void ABRBeamEffect::Setup(const FVector& Start, const FVector& End, const FLinea
 
 	if (UMaterialInstanceDynamic* MID = Beam->CreateDynamicMaterialInstance(0))
 	{
-		MID->SetVectorParameterValue(FName("Color"), Color * 4.0f);
+		MID->SetVectorParameterValue(FName("Color"), Color * 8.0f);
 	}
 }
 
@@ -263,6 +287,11 @@ ABRTeleportDisc::ABRTeleportDisc()
 	{
 		Mesh->SetStaticMesh(CylinderMesh.Object);
 	}
+	static ConstructorHelpers::FObjectFinder<UMaterialInterface> DiscGlowMaterial(TEXT("/Game/BombingRun/Materials/M_BRGlow.M_BRGlow"));
+	if (DiscGlowMaterial.Succeeded())
+	{
+		Mesh->SetMaterial(0, DiscGlowMaterial.Object);
+	}
 
 	Glow = CreateDefaultSubobject<UPointLightComponent>(TEXT("Glow"));
 	Glow->SetupAttachment(Collision);
@@ -359,7 +388,7 @@ void ABRTeleportDisc::ApplyTeamColor()
 	Glow->SetLightColor(Color);
 	if (UMaterialInstanceDynamic* MID = Mesh->CreateDynamicMaterialInstance(0))
 	{
-		MID->SetVectorParameterValue(FName("Color"), Color);
+		MID->SetVectorParameterValue(FName("Color"), Color * 3.0f);
 	}
 }
 
