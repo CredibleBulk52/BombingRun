@@ -118,6 +118,7 @@ protected:
 	UPROPERTY() TObjectPtr<USpinBox> ThrowInBox;
 	UPROPERTY() TObjectPtr<USpinBox> TeamSizeBox;
 	UPROPERTY() TObjectPtr<UCheckBox> FriendlyFireBox;
+	UPROPERTY() TObjectPtr<UComboBoxString> MapChoice;
 
 	// join
 	UPROPERTY() TObjectPtr<UEditableTextBox> AddressBox;

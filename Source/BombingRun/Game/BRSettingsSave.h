@@ -166,6 +166,10 @@ struct FBRMatchSetup
 
 	UPROPERTY(BlueprintReadWrite)
 	bool bFriendlyFire = false;
+
+	/** Map to play, e.g. /Game/BombingRun/Maps/Lvl_BRGreybox (empty = the default arena) */
+	UPROPERTY(BlueprintReadWrite)
+	FString MapPath;
 };
 
 UCLASS()

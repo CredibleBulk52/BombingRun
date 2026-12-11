@@ -10,6 +10,21 @@
 
 class UNetDriver;
 
+/** A map players can pick when hosting */
+USTRUCT(BlueprintType)
+struct FBRArenaMapEntry
+{
+	GENERATED_BODY()
+
+	/** Package path, e.g. /Game/BombingRun/Maps/Lvl_BRGreybox */
+	UPROPERTY(Config, BlueprintReadOnly)
+	FString Path;
+
+	/** Name shown in the menu */
+	UPROPERTY(Config, BlueprintReadOnly)
+	FString DisplayName;
+};
+
 UCLASS(Config=Game)
 class BOMBINGRUN_API UBRGameInstance : public UGameInstance
 {
@@ -24,6 +39,13 @@ public:
 	/** Map that hosts play on */
 	UPROPERTY(Config, BlueprintReadOnly, Category="Menu")
 	FString ArenaMap = TEXT("/Game/BombingRun/Maps/Lvl_BRTestArena");
+
+	/** Maps the host can choose from (set in Config/DefaultGame.ini); the first is the default */
+	UPROPERTY(Config, BlueprintReadOnly, Category="Menu")
+	TArray<FBRArenaMapEntry> ArenaMaps;
+
+	/** Index into ArenaMaps for a map path, or 0 if it is not in the list */
+	int32 FindArenaMapIndex(const FString& Path) const;
 
 	/** Map that shows the main menu */
 	UPROPERTY(Config, BlueprintReadOnly, Category="Menu")

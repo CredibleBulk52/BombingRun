@@ -410,6 +410,22 @@ UWidget* UBRMainMenuWidget::BuildSetupPage()
 {
 	UVerticalBox* Page = MakePage(LOCTEXT("SetupTitle", "Match Setup"));
 
+	// map picker (the list comes from the game instance's config)
+	TArray<FText> MapNames;
+	if (const UBRGameInstance* GI = GetBRGameInstance())
+	{
+		for (const FBRArenaMapEntry& Entry : GI->ArenaMaps)
+		{
+			MapNames.Add(FText::FromString(Entry.DisplayName));
+		}
+	}
+	if (MapNames.Num() == 0)
+	{
+		MapNames.Add(LOCTEXT("DefaultMap", "Default arena"));
+	}
+	MapChoice = MakeChoice(MapNames);
+	AddLabeledRow(Page, LOCTEXT("Map", "Map"), MapChoice);
+
 	AddCentered(Page, MakeText(LOCTEXT("MutatorsHeading", "Mutators"), 20, BRMenuStyle::Accent, true), 4.0f);
 	MutatorBoxes.Reset();
 	MutatorNames.Reset();
@@ -703,6 +719,10 @@ void UBRMainMenuWidget::LoadFromSettings()
 	ThrowInBox->SetValue(Setup.ThrowInPoints);
 	TeamSizeBox->SetValue(Setup.TeamSize);
 	FriendlyFireBox->SetIsChecked(Setup.bFriendlyFire);
+	if (const UBRGameInstance* MapGI = GetBRGameInstance())
+	{
+		MapChoice->SetSelectedIndex(FMath::Clamp(MapGI->FindArenaMapIndex(Setup.MapPath), 0, MapChoice->GetOptionCount() - 1));
+	}
 	AddressBox->SetText(FText::FromString(Settings->LastJoinAddress));
 
 	// profile
@@ -902,6 +922,7 @@ void UBRMainMenuWidget::UpdatePreview()
 		Data.Mode = EBRPreviewMode::Card;
 		Data.CardTitle = TEXT("Match Preview");
 		const int32 Size = FMath::RoundToInt(TeamSizeBox->GetValue());
+		Data.CardLines.Add(FString::Printf(TEXT("Map: %s"), *MapChoice->GetSelectedOption()));
 		Data.CardLines.Add(TEXT("#Rules"));
 		Data.CardLines.Add(FString::Printf(TEXT("First team to %d points wins"), FMath::RoundToInt(ScoreToWinBox->GetValue())));
 		Data.CardLines.Add(FString::Printf(TEXT("Run-in: %d points    Throw-in: %d points"), FMath::RoundToInt(RunInBox->GetValue()), FMath::RoundToInt(ThrowInBox->GetValue())));
@@ -1024,6 +1045,10 @@ void UBRMainMenuWidget::StartMatch()
 	Setup.ThrowInPoints = FMath::RoundToInt(ThrowInBox->GetValue());
 	Setup.TeamSize = FMath::RoundToInt(TeamSizeBox->GetValue());
 	Setup.bFriendlyFire = FriendlyFireBox->IsChecked();
+	if (GI->ArenaMaps.IsValidIndex(MapChoice->GetSelectedIndex()))
+	{
+		Setup.MapPath = GI->ArenaMaps[MapChoice->GetSelectedIndex()].Path;
+	}
 
 	GI->HostMatch(Setup);
 }

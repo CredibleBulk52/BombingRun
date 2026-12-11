@@ -142,6 +142,12 @@ void UBRGameInstance::ApplyAudioSettings()
 	}
 }
 
+int32 UBRGameInstance::FindArenaMapIndex(const FString& Path) const
+{
+	const int32 Index = ArenaMaps.IndexOfByPredicate([&Path](const FBRArenaMapEntry& Entry) { return Entry.Path == Path; });
+	return Index == INDEX_NONE ? 0 : Index;
+}
+
 void UBRGameInstance::HostMatch(const FBRMatchSetup& Setup)
 {
 	if (!Settings)
@@ -156,8 +162,14 @@ void UBRGameInstance::HostMatch(const FBRMatchSetup& Setup)
 	StatusText = FText::GetEmpty();
 
 	const FString Options = FString::Printf(TEXT("listen%s%s"), *BuildPlayerOptions(), *BuildMatchOptions(Setup));
-	UE_LOG(LogBombingRun, Log, TEXT("Hosting %s?%s"), *ArenaMap, *Options);
-	UGameplayStatics::OpenLevel(this, FName(*ArenaMap), true, Options);
+	// the chosen map if it is one of the listed maps, otherwise the default arena
+	FString Map = ArenaMap;
+	if (ArenaMaps.ContainsByPredicate([&Setup](const FBRArenaMapEntry& Entry) { return Entry.Path == Setup.MapPath; }))
+	{
+		Map = Setup.MapPath;
+	}
+	UE_LOG(LogBombingRun, Log, TEXT("Hosting %s?%s"), *Map, *Options);
+	UGameplayStatics::OpenLevel(this, FName(*Map), true, Options);
 }
 
 void UBRGameInstance::JoinMatch(const FString& Address)

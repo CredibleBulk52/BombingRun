@@ -481,6 +481,7 @@ int32 UBRBuildArenaCommandlet::Main(const FString& Params)
 	// a brand new map package (replaces the file if it exists)
 	UPackage* Package = CreatePackage(*MapPath);
 	Package->SetPackageFlags(PKG_ContainsMap);
+	Package->MarkAsFullyLoaded(); // brand new contents, so it is safe to overwrite an existing file
 	const FName WorldName(*FPackageName::GetLongPackageAssetName(MapPath));
 	UWorld* World = UWorld::CreateWorld(EWorldType::Editor, false, WorldName, Package, false);
 	World->SetFlags(RF_Public | RF_Standalone);
