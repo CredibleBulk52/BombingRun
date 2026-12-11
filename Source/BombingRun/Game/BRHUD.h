@@ -20,5 +20,11 @@ protected:
 	/** Draws text centred horizontally at the given height */
 	void DrawDiscCamera(class UFont* Font, float UIScale);
 
+	/** Draws text against the right edge */
+	void DrawRight(const FString& Text, float Y, const FLinearColor& Color, UFont* Font, float Scale = 1.0f);
+
+	/** Draws the player's chosen crosshair in the middle of the screen */
+	void DrawCrosshair(const struct FBRCrosshairSettings& Settings, float UIScale);
+
 	void DrawCentered(const FString& Text, float Y, const FLinearColor& Color, UFont* Font, float Scale = 1.0f);
 };

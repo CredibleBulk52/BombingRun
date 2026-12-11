@@ -1,21 +1,39 @@
-// Menu screens, built entirely in C++ (no widget blueprints): the main menu with its pages, and the in-game Esc menu.
+// Menu screens, built entirely in C++ (no widget blueprints): the start menu with all its pages, and the in-game Esc menu.
 
 #pragma once
 
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
+#include "Components/Button.h"
+#include "BRSettingsSave.h"
 #include "BRMenuWidgets.generated.h"
 
-class UButton;
+class UBorder;
 class UCheckBox;
+class UComboBoxString;
 class UEditableTextBox;
-class UPanelWidget;
+class UInputKeySelector;
 class USpinBox;
 class UTextBlock;
 class UVerticalBox;
 class UWidget;
 class UWidgetSwitcher;
 class UBRGameInstance;
+class UBRCrosshairPreviewWidget;
+
+/** A button that runs a C++ function when clicked, so each one doesn't need its own handler */
+UCLASS()
+class BOMBINGRUN_API UBRMenuButton : public UButton
+{
+	GENERATED_BODY()
+
+public:
+
+	TFunction<void()> OnPressed;
+
+	UFUNCTION()
+	void HandleClicked() { if (OnPressed) { OnPressed(); } }
+};
 
 /** Shared helpers for building simple menu layouts in code */
 UCLASS(Abstract)
@@ -26,17 +44,25 @@ class BOMBINGRUN_API UBRMenuWidgetBase : public UUserWidget
 protected:
 
 	UTextBlock* MakeText(const FText& Text, int32 Size, const FLinearColor& Color = FLinearColor::White, bool bBold = false);
-	UButton* MakeButton(const FText& Label);
-	USpinBox* MakeNumberBox(int32 Min, int32 Max, int32 Value);
+	UBRMenuButton* MakeButton(const FText& Label, TFunction<void()> OnPressed);
+	USpinBox* MakeNumberBox(float Min, float Max, float Step, int32 Decimals);
+	UComboBoxString* MakeChoice(const TArray<FText>& Options);
+	UCheckBox* MakeCheckBox();
 
 	/** Adds a child to a vertical box, centred, with some space below */
 	void AddCentered(UVerticalBox* Box, UWidget* Child, float SpaceBelow = 12.0f);
 
-	/** Adds a "label .... control" row to a vertical box */
-	void AddLabeledRow(UVerticalBox* Box, const FText& Label, UWidget* Control, const FText& ToolTip = FText::GetEmpty());
+	/** Adds a wide button to a vertical box, centred */
+	UBRMenuButton* AddMenuButton(UVerticalBox* Box, const FText& Label, TFunction<void()> OnPressed);
+
+	/** Adds a "label .... control  (note)" row to a vertical box */
+	void AddLabeledRow(UVerticalBox* Box, const FText& Label, UWidget* Control, const FText& Note = FText::GetEmpty());
 
 	/** Adds buttons side by side, centred */
-	void AddButtonRow(UVerticalBox* Box, const TArray<UButton*>& Buttons);
+	void AddButtonRow(UVerticalBox* Box, const TArray<UBRMenuButton*>& Buttons);
+
+	/** A page: vertical box with a heading */
+	UVerticalBox* MakePage(const FText& Heading);
 
 	/** Full-screen dark background holding a centred column; returns the column */
 	UVerticalBox* MakeScreen(float BackgroundOpacity);
@@ -44,11 +70,21 @@ protected:
 	UBRGameInstance* GetBRGameInstance() const;
 };
 
-/** The main menu: title, then pages for Host (match setup), Join, and Player Name */
+/** The start menu: title, then pages for Play, Personalize and Settings */
 UCLASS()
 class BOMBINGRUN_API UBRMainMenuWidget : public UBRMenuWidgetBase
 {
 	GENERATED_BODY()
+
+public:
+
+	enum class EPage : int32
+	{
+		Main, Play, HostSetup, Join,
+		Personalize, Profile, Crosshair, Hud,
+		Settings, Controls, Keys, Video, Audio,
+		Count
+	};
 
 protected:
 
@@ -59,7 +95,10 @@ protected:
 	UPROPERTY() TObjectPtr<UTextBlock> StatusLine;
 	UPROPERTY() TObjectPtr<UTextBlock> PlayingAsLine;
 
-	// match setup page
+	EPage CurrentPage = EPage::Main;
+	TArray<EPage> ParentPages;
+
+	// match setup
 	UPROPERTY() TArray<TObjectPtr<UCheckBox>> MutatorBoxes;
 	TArray<FString> MutatorNames;
 	UPROPERTY() TObjectPtr<USpinBox> ScoreToWinBox;
@@ -68,30 +107,89 @@ protected:
 	UPROPERTY() TObjectPtr<USpinBox> TeamSizeBox;
 	UPROPERTY() TObjectPtr<UCheckBox> FriendlyFireBox;
 
-	// join page
+	// join
 	UPROPERTY() TObjectPtr<UEditableTextBox> AddressBox;
 
-	// name page
+	// profile
 	UPROPERTY() TObjectPtr<UEditableTextBox> NameBox;
+	UPROPERTY() TObjectPtr<UComboBoxString> CharacterChoice;
+	UPROPERTY() TObjectPtr<UComboBoxString> AccentChoice;
+	UPROPERTY() TObjectPtr<UBorder> AccentSwatch;
 
+	// crosshair
+	UPROPERTY() TObjectPtr<UComboBoxString> CrosshairStyleChoice;
+	UPROPERTY() TObjectPtr<USpinBox> CrosshairSizeBox;
+	UPROPERTY() TObjectPtr<USpinBox> CrosshairThicknessBox;
+	UPROPERTY() TObjectPtr<USpinBox> CrosshairGapBox;
+	UPROPERTY() TObjectPtr<UComboBoxString> CrosshairColorChoice;
+	UPROPERTY() TObjectPtr<USpinBox> CrosshairOpacityBox;
+	UPROPERTY() TObjectPtr<UBRCrosshairPreviewWidget> CrosshairPreview;
+
+	// HUD
+	UPROPERTY() TObjectPtr<UComboBoxString> HudLayoutChoice;
+	UPROPERTY() TObjectPtr<USpinBox> HudScaleBox;
+	UPROPERTY() TObjectPtr<USpinBox> HudOpacityBox;
+	UPROPERTY() TObjectPtr<UCheckBox> HudTeamLineBox;
+	UPROPERTY() TObjectPtr<UCheckBox> HudMutatorsBox;
+	UPROPERTY() TObjectPtr<UCheckBox> HudBallStatusBox;
+
+	// controls
+	UPROPERTY() TObjectPtr<USpinBox> SensitivityBox;
+	UPROPERTY() TObjectPtr<UCheckBox> InvertYBox;
+	UPROPERTY() TObjectPtr<USpinBox> FieldOfViewBox;
+
+	// key bindings, one selector per entry in BRKeyBindings::GetBindableKeys()
+	UPROPERTY() TArray<TObjectPtr<UInputKeySelector>> KeySelectors;
+	TArray<FKey> ShownKeys;
+
+	// video
+	UPROPERTY() TObjectPtr<UComboBoxString> WindowModeChoice;
+	UPROPERTY() TObjectPtr<UComboBoxString> ResolutionChoice;
+	UPROPERTY() TObjectPtr<UComboBoxString> FrameCapChoice;
+	UPROPERTY() TObjectPtr<UCheckBox> VSyncBox;
+	TArray<FIntPoint> Resolutions;
+
+	// audio
+	UPROPERTY() TObjectPtr<USpinBox> MasterVolumeBox;
+	UPROPERTY() TObjectPtr<USpinBox> EffectsVolumeBox;
+	UPROPERTY() TObjectPtr<USpinBox> MusicVolumeBox;
+
+	UWidget* BuildTitle();
 	UWidget* BuildMainPage();
+	UWidget* BuildPlayPage();
 	UWidget* BuildSetupPage();
 	UWidget* BuildJoinPage();
-	UWidget* BuildNamePage();
+	UWidget* BuildPersonalizePage();
+	UWidget* BuildProfilePage();
+	UWidget* BuildCrosshairPage();
+	UWidget* BuildHudPage();
+	UWidget* BuildSettingsPage();
+	UWidget* BuildControlsPage();
+	UWidget* BuildKeysPage();
+	UWidget* BuildVideoPage();
+	UWidget* BuildAudioPage();
 
-	/** Copies the saved settings into the boxes */
+	/** Copies the saved settings into every control (also used to throw away unsaved changes) */
 	void LoadFromSettings();
 
-	void ShowPage(int32 Index);
+	/** Reads the crosshair controls into settings */
+	FBRCrosshairSettings ReadCrosshairControls() const;
 
-	UFUNCTION() void OnHostClicked();
-	UFUNCTION() void OnJoinClicked();
-	UFUNCTION() void OnNameClicked();
-	UFUNCTION() void OnQuitClicked();
-	UFUNCTION() void OnBackClicked();
-	UFUNCTION() void OnStartMatchClicked();
-	UFUNCTION() void OnConnectClicked();
-	UFUNCTION() void OnSaveNameClicked();
+	/** Checks the key selectors for a new key, swapping with any other action that had it */
+	void UpdateKeyBindings();
+
+	void ShowPage(EPage Page);
+	void GoBack();
+
+	void StartMatch();
+	void ConnectToHost();
+	void SaveProfile();
+	void SaveCrosshair();
+	void SaveHud();
+	void SaveControls();
+	void ResetKeys();
+	void ApplyVideo();
+	void SaveAudio();
 };
 
 /** The in-game Esc menu: resume or leave */
@@ -105,6 +203,6 @@ protected:
 	virtual void NativeOnInitialized() override;
 	virtual FReply NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent) override;
 
-	UFUNCTION() void OnResumeClicked();
-	UFUNCTION() void OnLeaveClicked();
+	void Resume();
+	void Leave();
 };

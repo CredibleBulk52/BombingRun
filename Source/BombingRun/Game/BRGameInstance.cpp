@@ -3,6 +3,8 @@
 #include "BRMutator.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
+#include "AudioDevice.h"
+#include "HAL/IConsoleManager.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "BombingRun.h"
@@ -21,6 +23,8 @@ void UBRGameInstance::Init()
 	{
 		Settings = Cast<UBRSettingsSave>(UGameplayStatics::CreateSaveGameObject(UBRSettingsSave::StaticClass()));
 	}
+
+	ApplyFrameRateCap();
 
 	if (GEngine)
 	{
@@ -98,6 +102,46 @@ FString UBRGameInstance::BuildMatchOptions(const FBRMatchSetup& Setup)
 		Known.Num() > 0 ? *FString::Join(Known, TEXT(",")) : TEXT("None"));
 }
 
+FString UBRGameInstance::BuildPlayerOptions() const
+{
+	if (!Settings)
+	{
+		return FString();
+	}
+	return FString::Printf(TEXT("?Name=%s?Character=%d?Accent=%d"), *Settings->PlayerName, Settings->CharacterIndex, Settings->AccentColorIndex);
+}
+
+void UBRGameInstance::ApplyFrameRateCap()
+{
+	if (!Settings || GIsEditor)
+	{
+		return;
+	}
+
+	// set from code so it wins over the t.MaxFPS=60 safety line in DefaultEngine.ini
+	if (IConsoleVariable* MaxFPS = IConsoleManager::Get().FindConsoleVariable(TEXT("t.MaxFPS")))
+	{
+		MaxFPS->Set(FMath::Max(0, Settings->FrameRateCap), ECVF_SetByCode);
+	}
+}
+
+void UBRGameInstance::ApplyAudioSettings()
+{
+	if (!Settings)
+	{
+		return;
+	}
+
+	if (UWorld* World = GetWorld())
+	{
+		FAudioDeviceHandle Device = World->GetAudioDevice();
+		if (Device.IsValid())
+		{
+			Device->SetTransientPrimaryVolume(FMath::Clamp(Settings->Audio.MasterVolume, 0.0f, 1.0f));
+		}
+	}
+}
+
 void UBRGameInstance::HostMatch(const FBRMatchSetup& Setup)
 {
 	if (!Settings)
@@ -111,7 +155,7 @@ void UBRGameInstance::HostMatch(const FBRMatchSetup& Setup)
 	bLeavingOnPurpose = false;
 	StatusText = FText::GetEmpty();
 
-	const FString Options = FString::Printf(TEXT("listen?Name=%s%s"), *Settings->PlayerName, *BuildMatchOptions(Setup));
+	const FString Options = FString::Printf(TEXT("listen%s%s"), *BuildPlayerOptions(), *BuildMatchOptions(Setup));
 	UE_LOG(LogBombingRun, Log, TEXT("Hosting %s?%s"), *ArenaMap, *Options);
 	UGameplayStatics::OpenLevel(this, FName(*ArenaMap), true, Options);
 }
@@ -132,7 +176,7 @@ void UBRGameInstance::JoinMatch(const FString& Address)
 	StatusText = FText::Format(NSLOCTEXT("BRMenu", "Connecting", "Connecting to {0}..."), FText::FromString(Clean));
 
 	UE_LOG(LogBombingRun, Log, TEXT("Joining %s"), *Clean);
-	PC->ClientTravel(FString::Printf(TEXT("%s?Name=%s"), *Clean, *Settings->PlayerName), TRAVEL_Absolute);
+	PC->ClientTravel(Clean + BuildPlayerOptions(), TRAVEL_Absolute);
 }
 
 void UBRGameInstance::ReturnToMenu()

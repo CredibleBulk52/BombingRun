@@ -103,6 +103,19 @@ protected:
 	/** Updates name tag text/colour from the player state */
 	void RefreshNameTag();
 
+	/** Team colour on the torso, the player's accent colour on head and legs */
+	void RefreshBodyColors();
+
+	/** What the body colours were last set to, so they are only redone when something changes */
+	uint8 AppliedColorTeam = 254;
+	int32 AppliedAccent = -1;
+
+	/** Mouse sensitivity and invert Y from the player's settings */
+	virtual void DoAim(float Yaw, float Pitch) override;
+
+	/** Field of view from the player's settings */
+	virtual void NotifyControllerChanged() override;
+
 public:
 
 	/** Team rules (no friendly fire) and damage scaling */

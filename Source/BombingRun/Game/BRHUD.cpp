@@ -1,5 +1,7 @@
 #include "BRHUD.h"
 #include "BRBall.h"
+#include "BRCrosshair.h"
+#include "BRGameInstance.h"
 #include "BRCharacter.h"
 #include "BRGameState.h"
 #include "BRPlayerState.h"
@@ -15,6 +17,33 @@ void ABRHUD::DrawCentered(const FString& Text, float Y, const FLinearColor& Colo
 	float W = 0.0f, H = 0.0f;
 	GetTextSize(Text, W, H, Font, Scale);
 	DrawText(Text, Color, (Canvas->ClipX - W) * 0.5f, Y, Font, Scale);
+}
+
+void ABRHUD::DrawRight(const FString& Text, float Y, const FLinearColor& Color, UFont* Font, float Scale)
+{
+	float W = 0.0f, H = 0.0f;
+	GetTextSize(Text, W, H, Font, Scale);
+	DrawText(Text, Color, Canvas->ClipX - W - 20.0f * Canvas->ClipY / 1080.0f, Y, Font, Scale);
+}
+
+void ABRHUD::DrawCrosshair(const FBRCrosshairSettings& Settings, float UIScale)
+{
+	TArray<BRCrosshair::FSegment> Segments;
+	BRCrosshair::Build(Settings, UIScale, Segments);
+
+	const FVector2D Mid(Canvas->ClipX * 0.5f, Canvas->ClipY * 0.5f);
+	const FLinearColor Color = BRCrosshair::GetColor(Settings);
+	const FLinearColor Outline(0.0f, 0.0f, 0.0f, Color.A * 0.5f);
+
+	// thin dark outline first so it shows on bright backgrounds
+	for (const BRCrosshair::FSegment& Seg : Segments)
+	{
+		DrawLine(Mid.X + Seg.A.X, Mid.Y + Seg.A.Y, Mid.X + Seg.B.X, Mid.Y + Seg.B.Y, Outline, Seg.Thickness + 2.0f);
+	}
+	for (const BRCrosshair::FSegment& Seg : Segments)
+	{
+		DrawLine(Mid.X + Seg.A.X, Mid.Y + Seg.A.Y, Mid.X + Seg.B.X, Mid.Y + Seg.B.Y, Color, Seg.Thickness);
+	}
 }
 
 void ABRHUD::DrawDiscCamera(UFont* Font, float UIScale)
@@ -90,59 +119,102 @@ void ABRHUD::DrawHUD()
 		DrawDiscCamera(Small, UIScale);
 	}
 
+	// the player's HUD choices from the Personalize menu
+	FBRHudSettings Hud;
+	FBRCrosshairSettings CrosshairSettings;
+	if (const UBRGameInstance* GI = GetGameInstance<UBRGameInstance>())
+	{
+		if (GI->GetSettings())
+		{
+			Hud = GI->GetSettings()->Hud;
+			CrosshairSettings = GI->GetSettings()->Crosshair;
+		}
+	}
+
+	const float S = UIScale * FMath::Clamp(Hud.Scale, 0.5f, 2.0f);
+	const float Alpha = FMath::Clamp(Hud.Opacity, 0.1f, 1.0f);
+	auto Fade = [Alpha](FLinearColor C) { C.A *= Alpha; return C; };
+	const FLinearColor Grey(0.8f, 0.8f, 0.8f);
+	const float Margin = 20.0f * UIScale;
+
 	// scores
 	const FString Score = FString::Printf(TEXT("RED  %d   :   %d  BLUE"), GS->GetTeamScore(BRTeam::Red), GS->GetTeamScore(BRTeam::Blue));
-	DrawCentered(Score, 20.0f * UIScale, FLinearColor::White, Big, 1.6f * UIScale);
-	DrawCentered(FString::Printf(TEXT("First to %d"), GS->GetRules().ScoreToWin), 60.0f * UIScale, FLinearColor(0.8f, 0.8f, 0.8f), Small, 1.2f * UIScale);
-
-	// your team
-	const ABRPlayerState* MyPS = PlayerOwner ? PlayerOwner->GetPlayerState<ABRPlayerState>() : nullptr;
-	if (MyPS)
+	const FString FirstTo = FString::Printf(TEXT("First to %d"), GS->GetRules().ScoreToWin);
+	switch (Hud.Layout)
 	{
-		const uint8 Team = MyPS->GetTeam();
-		DrawText(FString::Printf(TEXT("You are on %s"), *BRTeam::GetName(Team)), BRTeam::GetColor(Team), 20.0f * UIScale, 20.0f * UIScale, Small, 1.3f * UIScale);
+	case EBRHudLayout::Classic:
+		DrawCentered(Score, 20.0f * S, Fade(FLinearColor::White), Big, 1.6f * S);
+		DrawCentered(FirstTo, 60.0f * S, Fade(Grey), Small, 1.2f * S);
+		break;
+	case EBRHudLayout::Corners:
+		DrawRight(Score, Margin, Fade(FLinearColor::White), Big, 1.2f * S);
+		DrawRight(FirstTo, Margin + 32.0f * S, Fade(Grey), Small, 1.0f * S);
+		break;
+	case EBRHudLayout::Minimal:
+		DrawCentered(Score, 12.0f * S, Fade(FLinearColor::White), Big, 1.1f * S);
+		break;
 	}
 
-	// mutators
-	if (GS->GetActiveMutators().Num() > 0)
+	// info lines: your team, mutators, friendly fire (top-left in Classic, bottom-left in Corners, hidden in Minimal)
+	if (Hud.Layout != EBRHudLayout::Minimal)
 	{
-		DrawText(FString::Printf(TEXT("Mutators: %s"), *FString::Join(GS->GetActiveMutators(), TEXT(", "))), FLinearColor(0.8f, 0.8f, 0.8f), 20.0f * UIScale, 50.0f * UIScale, Small, 1.1f * UIScale);
-	}
-	if (GS->GetRules().bFriendlyFire)
-	{
-		DrawText(TEXT("Friendly fire ON"), FLinearColor(1.0f, 0.6f, 0.2f), 20.0f * UIScale, 75.0f * UIScale, Small, 1.1f * UIScale);
+		TArray<TPair<FString, FLinearColor>> Lines;
+		const ABRPlayerState* MyPS = PlayerOwner ? PlayerOwner->GetPlayerState<ABRPlayerState>() : nullptr;
+		if (MyPS && Hud.bShowTeamLine)
+		{
+			Lines.Add({ FString::Printf(TEXT("You are on %s"), *BRTeam::GetName(MyPS->GetTeam())), BRTeam::GetColor(MyPS->GetTeam()) });
+		}
+		if (Hud.bShowMutators && GS->GetActiveMutators().Num() > 0)
+		{
+			Lines.Add({ FString::Printf(TEXT("Mutators: %s"), *FString::Join(GS->GetActiveMutators(), TEXT(", "))), Grey });
+		}
+		if (GS->GetRules().bFriendlyFire)
+		{
+			Lines.Add({ TEXT("Friendly fire ON"), FLinearColor(1.0f, 0.6f, 0.2f) });
+		}
+
+		const float LineHeight = 26.0f * S;
+		float Y = Hud.Layout == EBRHudLayout::Classic ? Margin : Canvas->ClipY - Margin - LineHeight * Lines.Num() - 60.0f * UIScale;
+		for (const auto& Line : Lines)
+		{
+			DrawText(Line.Key, Fade(Line.Value), Margin, Y, Small, 1.1f * S);
+			Y += LineHeight;
+		}
 	}
 
 	// ball status
-	FString BallText;
-	FLinearColor BallColor = FLinearColor(1.0f, 0.85f, 0.3f);
-	if (const ABRBall* Ball = GS->GetBall())
+	if (Hud.bShowBallStatus)
 	{
-		const ABRCharacter* MyChar = PlayerOwner ? Cast<ABRCharacter>(PlayerOwner->GetPawn()) : nullptr;
-		switch (Ball->GetBallState())
+		FString BallText;
+		FLinearColor BallColor = FLinearColor(1.0f, 0.85f, 0.3f);
+		if (const ABRBall* Ball = GS->GetBall())
 		{
-		case EBRBallState::Home:
-			BallText = TEXT("Ball is at the centre");
-			break;
-		case EBRBallState::Loose:
-			BallText = TEXT("Ball is loose!");
-			break;
-		case EBRBallState::Carried:
-			if (MyChar && Ball->GetCarrier() == MyChar)
+			const ABRCharacter* MyChar = PlayerOwner ? Cast<ABRCharacter>(PlayerOwner->GetPawn()) : nullptr;
+			switch (Ball->GetBallState())
 			{
-				BallText = TEXT("YOU HAVE THE BALL - fire to throw, or run it into the enemy goal");
+			case EBRBallState::Home:
+				BallText = TEXT("Ball is at the centre");
+				break;
+			case EBRBallState::Loose:
+				BallText = TEXT("Ball is loose!");
+				break;
+			case EBRBallState::Carried:
+				if (MyChar && Ball->GetCarrier() == MyChar)
+				{
+					BallText = TEXT("YOU HAVE THE BALL - fire to throw, or run it into the enemy goal");
+				}
+				else if (const ABRCharacter* Carrier = Ball->GetCarrier())
+				{
+					const ABRPlayerState* CarrierPS = Carrier->GetPlayerState<ABRPlayerState>();
+					const uint8 CarrierTeam = CarrierPS ? CarrierPS->GetTeam() : Carrier->GetTeam();
+					BallText = FString::Printf(TEXT("%s has the ball (%s)"), CarrierPS ? *CarrierPS->GetPlayerName() : TEXT("Someone"), *BRTeam::GetName(CarrierTeam));
+					BallColor = BRTeam::GetColor(CarrierTeam);
+				}
+				break;
 			}
-			else if (const ABRCharacter* Carrier = Ball->GetCarrier())
-			{
-				const ABRPlayerState* CarrierPS = Carrier->GetPlayerState<ABRPlayerState>();
-				const uint8 CarrierTeam = CarrierPS ? CarrierPS->GetTeam() : Carrier->GetTeam();
-				BallText = FString::Printf(TEXT("%s has the ball (%s)"), CarrierPS ? *CarrierPS->GetPlayerName() : TEXT("Someone"), *BRTeam::GetName(CarrierTeam));
-				BallColor = BRTeam::GetColor(CarrierTeam);
-			}
-			break;
 		}
+		DrawCentered(BallText, Canvas->ClipY - 140.0f * UIScale, Fade(BallColor), Small, 1.4f * S);
 	}
-	DrawCentered(BallText, Canvas->ClipY - 140.0f * UIScale, BallColor, Small, 1.4f * UIScale);
 
 	// announcement in the middle, shown for a few seconds
 	const FBRAnnouncement& Note = GS->GetAnnouncement();
@@ -150,5 +222,12 @@ void ABRHUD::DrawHUD()
 	if (!Note.Text.IsEmpty() && (Age < 4.0f || GS->GetWinningTeam() != BRTeam::None))
 	{
 		DrawCentered(Note.Text, Canvas->ClipY * 0.3f, BRTeam::GetColor(Note.Team), Big, 2.0f * UIScale);
+	}
+
+	// crosshair (not while looking through the disc, which has its own)
+	const ABRCharacter* MyPawn = PlayerOwner ? Cast<ABRCharacter>(PlayerOwner->GetPawn()) : nullptr;
+	if (MyPawn && !MyPawn->IsDead() && PlayerOwner->GetViewTarget() == MyPawn)
+	{
+		DrawCrosshair(CrosshairSettings, UIScale);
 	}
 }

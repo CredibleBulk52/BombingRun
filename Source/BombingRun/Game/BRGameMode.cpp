@@ -152,6 +152,11 @@ FString ABRGameMode::InitNewPlayer(APlayerController* NewPlayerController, const
 			PS->SetTeam(PickTeamForNewPlayer());
 		}
 
+		// look chosen in the player's Personalize menu (sent on their join URL)
+		PS->SetLook(
+			FMath::Max(0, UGameplayStatics::GetIntOption(Options, TEXT("Character"), PS->GetCharacterIndex())),
+			FMath::Max(0, UGameplayStatics::GetIntOption(Options, TEXT("Accent"), PS->GetAccentColorIndex())));
+
 		if (AShooterPlayerController* ShooterPC = Cast<AShooterPlayerController>(NewPlayerController))
 		{
 			ShooterPC->SetTeam(PS->GetTeam());

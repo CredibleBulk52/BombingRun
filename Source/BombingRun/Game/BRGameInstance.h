@@ -19,7 +19,7 @@ public:
 
 	/** Title shown on the main menu (change it in Config/DefaultGame.ini) */
 	UPROPERTY(Config, BlueprintReadOnly, Category="Menu")
-	FString GameTitle = TEXT("Untitled Arena Game");
+	FString GameTitle = TEXT("Blast/Fumble");
 
 	/** Map that hosts play on */
 	UPROPERTY(Config, BlueprintReadOnly, Category="Menu")
@@ -40,6 +40,15 @@ public:
 
 	/** Sets and saves the player's name (cleaned up so it is safe to send) */
 	void SetPlayerName(const FString& NewName);
+
+	/** Sets the frame rate cap from the saved settings (not in the editor, which stays at the safe 60) */
+	void ApplyFrameRateCap();
+
+	/** Sets the overall game volume from the saved audio settings */
+	void ApplyAudioSettings();
+
+	/** Options every player sends when hosting or joining: name and look, e.g. "?Name=Sam?Accent=2" */
+	FString BuildPlayerOptions() const;
 
 	/** Saves the setup and opens the arena as a host others can join */
 	void HostMatch(const FBRMatchSetup& Setup);

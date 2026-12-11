@@ -19,10 +19,17 @@ public:
 	void TogglePauseMenu();
 	void ClosePauseMenu();
 
+	/** Puts the player's rebound keys into the input setup */
+	void ApplyKeyBindings();
+
 protected:
 
 	UPROPERTY()
 	TObjectPtr<UBRPauseMenuWidget> PauseMenu;
+
+	/** Input setups currently in use (the shipped ones or rebound copies of them) */
+	UPROPERTY()
+	TArray<TObjectPtr<UInputMappingContext>> ActiveContexts;
 
 	virtual void SetupInputComponent() override;
 

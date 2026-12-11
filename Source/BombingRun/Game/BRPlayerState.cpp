@@ -7,6 +7,8 @@ void ABRPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 
 	DOREPLIFETIME(ABRPlayerState, TeamIndex);
 	DOREPLIFETIME(ABRPlayerState, GoalsScored);
+	DOREPLIFETIME(ABRPlayerState, AccentColorIndex);
+	DOREPLIFETIME(ABRPlayerState, CharacterIndex);
 }
 
 void ABRPlayerState::CopyProperties(APlayerState* PlayerState)
@@ -16,5 +18,7 @@ void ABRPlayerState::CopyProperties(APlayerState* PlayerState)
 	if (ABRPlayerState* Other = Cast<ABRPlayerState>(PlayerState))
 	{
 		Other->TeamIndex = TeamIndex;
+		Other->AccentColorIndex = AccentColorIndex;
+		Other->CharacterIndex = CharacterIndex;
 	}
 }

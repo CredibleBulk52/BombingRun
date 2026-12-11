@@ -5,6 +5,10 @@
 #include "BRPlayerState.h"
 #include "BRWeapons.h"
 #include "BRGib.h"
+#include "BRGameInstance.h"
+#include "BRSettingsSave.h"
+#include "Camera/CameraComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "EnhancedInputComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Kismet/GameplayStatics.h"
@@ -99,6 +103,8 @@ void ABRCharacter::Tick(float DeltaSeconds)
 		const FVector CamLoc = GetWorld()->GetFirstPlayerController()->PlayerCameraManager->GetCameraLocation();
 		NameTag->SetWorldRotation((CamLoc - NameTag->GetComponentLocation()).Rotation());
 	}
+
+	RefreshBodyColors();
 
 	// leave the disc camera if the disc gun is no longer in hand
 	if (IsLocallyControlled())
@@ -409,4 +415,58 @@ void ABRCharacter::SetCarriedBall(ABRBall* Ball)
 void ABRCharacter::OnRep_CarriedBall()
 {
 	// nothing yet; the weapon swap replicates through CurrentWeapon
+}
+
+void ABRCharacter::RefreshBodyColors()
+{
+	USkeletalMeshComponent* Body = GetMesh();
+	const ABRPlayerState* PS = GetPlayerState<ABRPlayerState>();
+	if (!Body || !PS || GetNetMode() == NM_DedicatedServer)
+	{
+		return;
+	}
+
+	const uint8 Team = PS->GetTeam();
+	const int32 Accent = PS->GetAccentColorIndex();
+	if (Team == AppliedColorTeam && Accent == AppliedAccent)
+	{
+		return;
+	}
+	AppliedColorTeam = Team;
+	AppliedAccent = Accent;
+
+	// mannequin slots: 0 = head and legs, 1 = torso; both have a "Paint Tint" colour
+	static const FName PaintTint(TEXT("Paint Tint"));
+	for (int32 Slot = 0; Slot < Body->GetNumMaterials(); ++Slot)
+	{
+		UMaterialInstanceDynamic* MID = Body->CreateDynamicMaterialInstance(Slot);
+		if (MID)
+		{
+			MID->SetVectorParameterValue(PaintTint, Slot == 1 ? BRTeam::GetColor(Team) : BRPalette::GetColor(Accent));
+		}
+	}
+}
+
+void ABRCharacter::DoAim(float Yaw, float Pitch)
+{
+	const UBRGameInstance* GI = GetGameInstance<UBRGameInstance>();
+	if (GI && GI->GetSettings())
+	{
+		const FBRControlSettings& Controls = GI->GetSettings()->Controls;
+		Yaw *= Controls.MouseSensitivity;
+		Pitch *= Controls.MouseSensitivity * (Controls.bInvertY ? -1.0f : 1.0f);
+	}
+
+	Super::DoAim(Yaw, Pitch);
+}
+
+void ABRCharacter::NotifyControllerChanged()
+{
+	Super::NotifyControllerChanged();
+
+	const UBRGameInstance* GI = GetGameInstance<UBRGameInstance>();
+	if (IsLocallyControlled() && GetFirstPersonCameraComponent() && GI && GI->GetSettings())
+	{
+		GetFirstPersonCameraComponent()->SetFieldOfView(FMath::Clamp(GI->GetSettings()->Controls.FieldOfView, 70.0f, 120.0f));
+	}
 }
