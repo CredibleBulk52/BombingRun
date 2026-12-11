@@ -255,7 +255,15 @@ namespace BRArena
 		// window in front of the goal (the only place the goal can be shot at from the upper level)
 		// and a doorway at each end onto the side catwalks
 		F( 6500, -2600,   400,   6600,  2600,  1900);
-		C( 6500,  -750,   400,   6600,   750,  1600);   // shooting opening, floor level (an archway later)
+		C( 6500,  -750,   400,   6600,   750,  1100);   // shooting opening, floor level (an archway later), 7 m tall
+		F( 6000, -2600,  1300,   6500,  2600,  1900);   // lower ceiling (9 m) over the enclosed upper deck
+
+		// the lower level is closed in too: a wall at the inner edge of the lower front catwalk,
+		// with an archway straight across from the goal and openings at the sides for the stairs
+		F( 6400, -2600,  -500,   6500,  2600,   300);
+		C( 6400,  -600,  -500,   6500,   600,   100);   // lower archway (6 m tall)
+		C( 6400, -2600,  -500,   6500, -1700,   200);   // side openings to the stairs and side catwalks
+		C( 6400,  1700,  -500,   6500,  2600,   200);
 		C( 6500, -2600,   400,   6600, -2300,  1100);   // doorways to the side catwalks
 		C( 6500,  2300,   400,   6600,  2600,  1100);
 		F( 5200, -2600,  -500,   5900, -2200,  -250);   // stair landing between the two flights
