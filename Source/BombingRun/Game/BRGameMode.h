@@ -16,10 +16,11 @@ class UBRMutator;
 
 /**
  *  Match options can be passed on the map URL, e.g.
- *    ?ScoreToWin=15?RunInPoints=7?ThrowInPoints=3?TeamSize=4
+ *    ?ScoreToWin=15?RunInPoints=7?ThrowInPoints=3?TeamSize=4?FriendlyFire=0
  *    ?Gravity=1.0?Jumps=1?AirControl=0.35?DamageScale=1.0
  *    ?Mutators=LowGravity,QuadJump,AirControl,Instagib,TeleportDisc
- *  These are the hook for a future match-setup menu and mutators.
+ *  The match setup menu (UBRGameInstance::HostMatch) fills these in.
+ *  If ?Mutators= is given it replaces DefaultMutators; otherwise DefaultMutators are used.
  */
 UCLASS()
 class BOMBINGRUN_API ABRGameMode : public AGameMode
@@ -36,7 +37,7 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Bombing Run")
 	FBRGameplayTuning Tuning;
 
-	/** Mutators always on for this game mode (added to any from the ?Mutators= option) */
+	/** Mutators used when no ?Mutators= option is given (e.g. playing the map straight from the editor) */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Bombing Run|Mutators")
 	TArray<FString> DefaultMutators;
 

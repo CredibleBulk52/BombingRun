@@ -25,6 +25,12 @@ public:
 	/** Short name used in match options, e.g. ?Mutators=LowGravity,Instagib */
 	virtual FString GetMutatorName() const PURE_VIRTUAL(UBRMutator::GetMutatorName, return FString(););
 
+	/** Name shown in the match setup menu */
+	virtual FText GetDisplayName() const { return FText::FromString(GetMutatorName()); }
+
+	/** One line describing what it does, shown in the match setup menu */
+	virtual FText GetDescription() const { return FText::GetEmpty(); }
+
 	/** Change gravity, jumps, air control, damage... */
 	virtual void ModifyTuning(FBRGameplayTuning& Tuning) const {}
 
@@ -39,6 +45,8 @@ class BOMBINGRUN_API UBRMutator_LowGravity : public UBRMutator
 	GENERATED_BODY()
 public:
 	virtual FString GetMutatorName() const override { return TEXT("LowGravity"); }
+	virtual FText GetDisplayName() const override { return NSLOCTEXT("BRMutator", "LowGravityName", "Low Gravity"); }
+	virtual FText GetDescription() const override { return NSLOCTEXT("BRMutator", "LowGravityDesc", "Floaty jumps and long throws"); }
 	virtual void ModifyTuning(FBRGameplayTuning& Tuning) const override { Tuning.GravityScale *= 0.35f; }
 };
 
@@ -49,6 +57,8 @@ class BOMBINGRUN_API UBRMutator_QuadJump : public UBRMutator
 	GENERATED_BODY()
 public:
 	virtual FString GetMutatorName() const override { return TEXT("QuadJump"); }
+	virtual FText GetDisplayName() const override { return NSLOCTEXT("BRMutator", "QuadJumpName", "Quad Jump"); }
+	virtual FText GetDescription() const override { return NSLOCTEXT("BRMutator", "QuadJumpDesc", "Jump up to four times before landing"); }
 	virtual void ModifyTuning(FBRGameplayTuning& Tuning) const override { Tuning.MaxJumps = 4; }
 };
 
@@ -59,6 +69,8 @@ class BOMBINGRUN_API UBRMutator_AirControl : public UBRMutator
 	GENERATED_BODY()
 public:
 	virtual FString GetMutatorName() const override { return TEXT("AirControl"); }
+	virtual FText GetDisplayName() const override { return NSLOCTEXT("BRMutator", "AirControlName", "Air Control"); }
+	virtual FText GetDescription() const override { return NSLOCTEXT("BRMutator", "AirControlDesc", "Full steering in mid-air"); }
 	virtual void ModifyTuning(FBRGameplayTuning& Tuning) const override { Tuning.AirControl = 1.0f; }
 };
 
@@ -69,6 +81,8 @@ class BOMBINGRUN_API UBRMutator_Instagib : public UBRMutator
 	GENERATED_BODY()
 public:
 	virtual FString GetMutatorName() const override { return TEXT("Instagib"); }
+	virtual FText GetDisplayName() const override { return NSLOCTEXT("BRMutator", "InstagibName", "Instagib"); }
+	virtual FText GetDescription() const override { return NSLOCTEXT("BRMutator", "InstagibDesc", "One-shot beam rifles only"); }
 	virtual void ModifyStartingWeapons(const ABRGameMode* GameMode, TArray<TSubclassOf<AShooterWeapon>>& Weapons) const override;
 };
 
@@ -79,5 +93,7 @@ class BOMBINGRUN_API UBRMutator_TeleportDisc : public UBRMutator
 	GENERATED_BODY()
 public:
 	virtual FString GetMutatorName() const override { return TEXT("TeleportDisc"); }
+	virtual FText GetDisplayName() const override { return NSLOCTEXT("BRMutator", "TeleportDiscName", "Teleport Disc"); }
+	virtual FText GetDescription() const override { return NSLOCTEXT("BRMutator", "TeleportDiscDesc", "Throw a disc and teleport to it"); }
 	virtual void ModifyStartingWeapons(const ABRGameMode* GameMode, TArray<TSubclassOf<AShooterWeapon>>& Weapons) const override;
 };

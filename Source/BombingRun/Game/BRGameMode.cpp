@@ -35,6 +35,7 @@ void ABRGameMode::InitGame(const FString& MapName, const FString& Options, FStri
 	Rules.RunInPoints = FMath::Max(0, UGameplayStatics::GetIntOption(Options, TEXT("RunInPoints"), Rules.RunInPoints));
 	Rules.ThrowInPoints = FMath::Max(0, UGameplayStatics::GetIntOption(Options, TEXT("ThrowInPoints"), Rules.ThrowInPoints));
 	Rules.MaxPlayersPerTeam = FMath::Clamp(UGameplayStatics::GetIntOption(Options, TEXT("TeamSize"), Rules.MaxPlayersPerTeam), 1, 4);
+	Rules.bFriendlyFire = UGameplayStatics::GetIntOption(Options, TEXT("FriendlyFire"), Rules.bFriendlyFire ? 1 : 0) != 0;
 
 	// mutators adjust the tuning first; explicit options below can still override
 	CreateMutators(Options);
@@ -54,8 +55,8 @@ void ABRGameMode::InitGame(const FString& MapName, const FString& Options, FStri
 	Tuning.AirControl = FMath::Clamp(GetFloatOption(TEXT("AirControl"), Tuning.AirControl), 0.0f, 1.0f);
 	Tuning.DamageScale = FMath::Max(0.0f, GetFloatOption(TEXT("DamageScale"), Tuning.DamageScale));
 
-	UE_LOG(LogBombingRun, Log, TEXT("Bombing Run: first to %d, run-in %d, throw-in %d, %d per team"),
-		Rules.ScoreToWin, Rules.RunInPoints, Rules.ThrowInPoints, Rules.MaxPlayersPerTeam);
+	UE_LOG(LogBombingRun, Log, TEXT("Bombing Run: first to %d, run-in %d, throw-in %d, %d per team, friendly fire %s"),
+		Rules.ScoreToWin, Rules.RunInPoints, Rules.ThrowInPoints, Rules.MaxPlayersPerTeam, Rules.bFriendlyFire ? TEXT("on") : TEXT("off"));
 }
 
 void ABRGameMode::InitGameState()
@@ -89,11 +90,17 @@ TArray<TSubclassOf<UBRMutator>> ABRGameMode::GetMutatorRegistry()
 
 void ABRGameMode::CreateMutators(const FString& Options)
 {
-	TArray<FString> Wanted = DefaultMutators;
-
-	TArray<FString> FromOptions;
-	UGameplayStatics::ParseOption(Options, TEXT("Mutators")).ParseIntoArray(FromOptions, TEXT(","), true);
-	Wanted.Append(FromOptions);
+	// a ?Mutators= option (sent by the match setup menu) replaces the defaults entirely;
+	// without one (e.g. playing the map straight from the editor) the defaults are used
+	TArray<FString> Wanted;
+	if (UGameplayStatics::HasOption(Options, TEXT("Mutators")))
+	{
+		UGameplayStatics::ParseOption(Options, TEXT("Mutators")).ParseIntoArray(Wanted, TEXT(","), true);
+	}
+	else
+	{
+		Wanted = DefaultMutators;
+	}
 
 	ActiveMutators.Reset();
 	for (const TSubclassOf<UBRMutator>& MutatorClass : GetMutatorRegistry())

@@ -289,8 +289,11 @@ float ABRCharacter::TakeDamage(float Damage, FDamageEvent const& DamageEvent, AC
 		return 0.0f;
 	}
 
-	// no friendly fire (but you can still hurt yourself)
-	if (EventInstigator && EventInstigator != GetController())
+	const ABRGameState* GS = GetWorld()->GetGameState<ABRGameState>();
+	const bool bFriendlyFire = GS && GS->GetRules().bFriendlyFire;
+
+	// teammates can't hurt each other unless friendly fire is on (you can always hurt yourself)
+	if (!bFriendlyFire && EventInstigator && EventInstigator != GetController())
 	{
 		if (ABRPlayerState* InstigatorPS = EventInstigator->GetPlayerState<ABRPlayerState>())
 		{
@@ -302,7 +305,7 @@ float ABRCharacter::TakeDamage(float Damage, FDamageEvent const& DamageEvent, AC
 	}
 
 	// global damage multiplier (e.g. for a one-hit-kill mutator)
-	if (ABRGameState* GS = GetWorld()->GetGameState<ABRGameState>())
+	if (GS)
 	{
 		Damage *= GS->GetTuning().DamageScale;
 	}

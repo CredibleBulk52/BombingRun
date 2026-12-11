@@ -49,6 +49,10 @@ struct FBRMatchRules
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rules", meta=(ClampMin=1, ClampMax=4))
 	int32 MaxPlayersPerTeam = 4;
 
+	/** If true, players can hurt and telefrag their own teammates */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rules")
+	bool bFriendlyFire = false;
+
 	/** Seconds a dropped ball sits untouched before returning to the center */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rules", meta=(ClampMin=1, Units="s"))
 	float BallReturnTime = 30.0f;

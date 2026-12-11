@@ -108,6 +108,10 @@ void ABRHUD::DrawHUD()
 	{
 		DrawText(FString::Printf(TEXT("Mutators: %s"), *FString::Join(GS->GetActiveMutators(), TEXT(", "))), FLinearColor(0.8f, 0.8f, 0.8f), 20.0f * UIScale, 50.0f * UIScale, Small, 1.1f * UIScale);
 	}
+	if (GS->GetRules().bFriendlyFire)
+	{
+		DrawText(TEXT("Friendly fire ON"), FLinearColor(1.0f, 0.6f, 0.2f), 20.0f * UIScale, 75.0f * UIScale, Small, 1.1f * UIScale);
+	}
 
 	// ball status
 	FString BallText;

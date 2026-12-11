@@ -216,11 +216,14 @@ void ABRDiscLauncher::FireProjectile(const FVector& TargetLocation)
 		TArray<FHitResult> Hits;
 		GetWorld()->SweepMultiByObjectType(Hits, From, Dest, FQuat::Identity, FCollisionObjectQueryParams(ECC_Pawn), FCollisionShape::MakeCapsule(Radius, HalfHeight), Params);
 
+		const ABRGameState* GS = GetWorld()->GetGameState<ABRGameState>();
+		const bool bFriendlyFire = GS && GS->GetRules().bFriendlyFire;
+
 		TSet<AActor*> Victims;
 		for (const FHitResult& Hit : Hits)
 		{
 			ABRCharacter* Victim = Cast<ABRCharacter>(Hit.GetActor());
-			if (Victim && Victim != Shooter && !Victim->IsDead() && Victim->GetTeam() != GetOwnerTeam(Shooter))
+			if (Victim && Victim != Shooter && !Victim->IsDead() && (bFriendlyFire || Victim->GetTeam() != GetOwnerTeam(Shooter)))
 			{
 				Victims.Add(Victim);
 			}
