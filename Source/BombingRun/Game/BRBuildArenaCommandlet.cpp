@@ -178,12 +178,9 @@ namespace BRArena
 		F( -600,  1700,   800,    600,  2300,   900);   // floating platform over the side
 
 		// --- approach to the base: an open-top corridor whose thick walls are walkways at mid level
-		// upper-route balcony: an open deck on legs, reached by the ramp inside the south tower
-		F( 1800, -1700,   300,   3200,  -250,   900);   // enclosed block on legs; the winding upper hallway is carved through it
+		// upper route: a solid block beside the canyon, reached by the ramp inside the south tower
+		F( 1800, -1700,     0,   3200,  -250,   900);   // solid block; the winding upper hallway is carved through it
 		F( 1800,  -350,     0,   3200,  -250,   300);   // solid canyon wall under the balcony edge
-		F( 1800, -1700,     0,   1900, -1600,   300);   // ...its legs
-		F( 1800,  -600,     0,   1900,  -500,   300);
-		F( 3100,  -600,     0,   3200,  -500,   300);
 		F( 1800,   250,     0,   3200,  1500,   400);   // walkway / corridor wall (to the mid hall door); canyon is now 5 m wide
 
 		// --- base exterior
@@ -253,6 +250,7 @@ namespace BRArena
 		auto C = [&](float X0, float Y0, float Z0, float X1, float Y1, float Z1) { G.Set(S.P(FVector(X0, Y0, Z0)), S.P(FVector(X1, Y1, Z1)), 0); };
 
 		F( 4000,  -100,     0,   4200,   100,   900);   // foyer pillar
+		F( 3200, -1500,   800,   3300,  -700,  1200);   // close the top of the old upper door above the winding hallway
 		F( 4700,  -500,     0,   4800,   500,   900);   // wall closing the far end of the foyer...
 		C( 4700,  -150,     0,   4800,   150,   250);   //   ...with a small door into the T-junction
 
@@ -550,7 +548,6 @@ namespace BRArena
 
 		// route colours: yellow = upper (fast), cyan = lower (stairs, crawlway), purple = side corridor
 		const FLinearColor Upper(1.0f, 0.8f, 0.1f), Lower(0.1f, 0.9f, 1.0f), Side(0.7f, 0.2f, 1.0f);
-		B.Glow(S.P(FVector(3195, -1100, 1250)), FVector(10, W(800), 80), Upper, L(TEXT("Route_UpperDoor")));
 		B.Glow(S.P(FVector(995, -2150, 700)), FVector(10, W(500), 80), Upper, L(TEXT("Route_TowerDoor")));
 		// the floating platform this side's entry building ties into gets a column under it
 		B.Column(S.P(FVector(0, -2000, 0)), W(200), 800.0f, L(TEXT("FloatingPlatformColumn")));
