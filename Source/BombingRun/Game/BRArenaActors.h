@@ -51,6 +51,35 @@ protected:
 	void OnOverlap(UPrimitiveComponent* OverlappedComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult);
 };
 
+/** Invisible box that notes which route a player went through, for timing routes in playtests */
+UCLASS()
+class BOMBINGRUN_API ABRRouteTag : public AActor
+{
+	GENERATED_BODY()
+
+	UPROPERTY(VisibleAnywhere, Category="Components")
+	TObjectPtr<UBoxComponent> Zone;
+
+public:
+
+	ABRRouteTag();
+
+	UPROPERTY(EditAnywhere, Category="Route")
+	FVector Size = FVector(400.0f, 400.0f, 400.0f);
+
+	UPROPERTY(EditAnywhere, Category="Route")
+	FName RouteName;
+
+	virtual void OnConstruction(const FTransform& Transform) override;
+
+protected:
+
+	virtual void BeginPlay() override;
+
+	UFUNCTION()
+	void OnOverlap(UPrimitiveComponent* OverlappedComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult);
+};
+
 /** Throws players in an arc so they land on a target point. Works with any gravity setting. */
 UCLASS()
 class BOMBINGRUN_API ABRJumpPad : public AActor

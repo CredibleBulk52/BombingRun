@@ -183,8 +183,14 @@ namespace BRArena
 		F( 2600,  2800, -1400,   3200,  4400,   400);   // landing in front of the side corridor door
 		F( 3200, -4400, -1400,   6000, -2800,   400);   // jump-pad yard
 		F( 6000, -4400, -1400,   9000, -2800,  2000);   // solid behind the yard
-		F( 5400,  -700,  2000,   5800,   700,  2300);   // roof cover
+		// front roof: low walls to fight from
+		F( 3600, -1800,  2000,   3800,  -600,  2300);
 		F( 4000,  1600,  2000,   4600,  2200,  2400);
+		F( 4300,   200,  2000,   4500,  1200,  2250);
+		// back roof (over the goal room): a little cover beside the drop-in hole
+		F( 6400,  -700,  2000,   6700,   700,  2300);
+		F( 8600, -2200,  2000,   8800, -1200,  2400);
+		F( 8600,  1200,  2000,   8800,  2200,  2400);
 	}
 
 	/** Step 2: rooms and corridors */
@@ -195,6 +201,8 @@ namespace BRArena
 		// goal room: a deep lethal pit; you can only stand on the catwalks and the goal island (added in step 3)
 		C( 6000, -2600, -1400,   8800,  2600,  1900);
 		C( 7300,  -800,  1900,   8500,   800,  2000);   // roof hole above the goal island
+		C( 5200, -2800,  1300,   6000,  4400,  2000);   // lethal gap splitting the roof in two (hazard in PlaceSide)
+		C( 6000, -4400,  1300,   6400,  -2800,  2000);  //   ...continued across the block behind the yard
 
 		// ground level: central door -> foyer (with a pillar) -> narrow T-junction
 		C( 3200,  -500,     0,   3400,   500,   700);   // central door (end of the open-top corridor)
@@ -327,6 +335,19 @@ namespace BRArena
 			Mesh(Cylinder, Bottom + FVector(0.0f, 0.0f, Height * 0.5f), FRotator::ZeroRotator, FVector(Radius / 50.0f, Radius / 50.0f, Height / 100.0f), FName("Blockout/Columns"), Label);
 		}
 
+		/** Invisible box that records which route a player took (for the route timer) */
+		void RouteTag(const FVector& Min, const FVector& Max, const FName Route, const FString& Label)
+		{
+			const FVector Center = (Min + Max) * 0.5f;
+			ABRRouteTag* Actor = Spawn<ABRRouteTag>(Center, FRotator::ZeroRotator, FName("Gameplay/RouteTags"), Label);
+			if (Actor)
+			{
+				Actor->Size = (Max - Min).GetAbs();
+				Actor->RouteName = Route;
+			}
+			Finish(Actor, Center, FRotator::ZeroRotator);
+		}
+
 		void Hazard(const FVector& Min, const FVector& Max, const FString& Label)
 		{
 			const FVector Center = (Min + Max) * 0.5f;
@@ -417,11 +438,22 @@ namespace BRArena
 		// lethal zones
 		B.Hazard(S.P(FVector(-3200, 2800, -1300)), S.P(FVector(3200, 3600, -600)), L(TEXT("SidePit")));
 		B.Hazard(S.P(FVector(6000, -2600, -1300)), S.P(FVector(8800, 2600, -1000)), L(TEXT("GoalRoomPit")));
+		B.Hazard(S.P(FVector(5200, -2800, 1300)), S.P(FVector(6000, 4400, 1500)), L(TEXT("RoofGap")));
+
+		// route tags for the route timer
+		B.RouteTag(S.P(FVector(3400, -500, 0)), S.P(FVector(3800, 500, 900)), FName("Lower"), L(TEXT("Route_Lower")));
+		B.RouteTag(S.P(FVector(4000, -1500, 400)), S.P(FVector(4400, -700, 1200)), FName("Upper"), L(TEXT("Route_Upper")));
+		B.RouteTag(S.P(FVector(3200, 700, 400)), S.P(FVector(3600, 1500, 1200)), FName("MidHall"), L(TEXT("Route_MidHall")));
+		B.RouteTag(S.P(FVector(4000, 2800, 400)), S.P(FVector(4400, 3600, 1200)), FName("Side"), L(TEXT("Route_Side")));
+		B.RouteTag(S.P(FVector(5900, -1200, -500)), S.P(FVector(6000, -1000, -200)), FName("Crawlway"), L(TEXT("Route_Crawlway")));
+		B.RouteTag(S.P(FVector(3200, -2800, 2000)), S.P(FVector(5200, 4400, 3000)), FName("FrontRoof"), L(TEXT("Route_FrontRoof")));
+		B.RouteTag(S.P(FVector(6000, -2800, 2000)), S.P(FVector(9000, 4400, 3000)), FName("GoalRoof"), L(TEXT("Route_GoalRoof")));
+		B.Hazard(S.P(FVector(6000, -4400, 1300)), S.P(FVector(6400, -2800, 1500)), L(TEXT("RoofGapYard")));
 
 		// jump pads
-		B.Pad(S.P(FVector(5600, -3600, 400)), S.P(FVector(5600, -1000, 2000)), L(TEXT("Pad_YardToRoof")));
-		B.Pad(S.P(FVector(2900, 4000, 400)), S.P(FVector(4200, 2400, 2000)), L(TEXT("Pad_LandingToRoof")));
-		B.Pad(S.P(FVector(4800, -2100, 400)), S.P(FVector(5700, -2100, 2000)), L(TEXT("Pad_ShaftToRoof")));
+		// only two ways up, both landing on the front roof: reaching the goal-room roof means jumping the lethal gap
+		B.Pad(S.P(FVector(5600, -3600, 400)), S.P(FVector(4200, -1000, 2000)), L(TEXT("Pad_YardToRoof")));
+		B.Pad(S.P(FVector(4800, -2100, 400)), S.P(FVector(3600, -2400, 2000)), L(TEXT("Pad_ShaftToRoof")));
 
 		// the goal this team defends: above the goal island, facing the front catwalk
 		{

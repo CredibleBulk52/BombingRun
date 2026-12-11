@@ -108,6 +108,9 @@ public:
 	/** Called by a goal when an attacker's throw goes through */
 	void ScoreThrowIn(ABRBall* InBall, ABRGoal* Goal);
 
+	/** Playtest helper: show and record how long the scorer took since picking up the ball, and which route */
+	void LogRouteTime(ABRCharacter* Scorer, const TCHAR* How);
+
 	/** Change gameplay tuning mid-match (for mutators / admin) */
 	UFUNCTION(BlueprintCallable, Category="Bombing Run")
 	void SetTuning(const FBRGameplayTuning& NewTuning);

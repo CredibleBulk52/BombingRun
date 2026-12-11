@@ -8,6 +8,10 @@
 #include "ShooterWeapon.h"
 #include "BRPlayerController.h"
 #include "BRPlayerState.h"
+#include "Engine/Engine.h"
+#include "HAL/FileManager.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 #include "EngineUtils.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerStart.h"
@@ -265,6 +269,28 @@ bool ABRGameMode::IsScoringAllowed() const
 	return GS && GS->GetWinningTeam() == BRTeam::None;
 }
 
+void ABRGameMode::LogRouteTime(ABRCharacter* Scorer, const TCHAR* How)
+{
+	const FString Report = Scorer ? Scorer->GetRouteReport() : FString();
+	if (Report.IsEmpty())
+	{
+		return;
+	}
+
+	const FString Map = UWorld::RemovePIEPrefix(GetWorld()->GetMapName());
+	const FString Line = FString::Printf(TEXT("ROUTE TIME (%s): %s"), How, *Report);
+	UE_LOG(LogTemp, Display, TEXT("%s"), *Line);
+	if (GEngine)
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 8.0f, FColor::Cyan, Line);
+	}
+
+	// keep a running list for comparing routes later: Saved/BRRouteTimes.csv
+	const FString Path = FPaths::ProjectSavedDir() / TEXT("BRRouteTimes.csv");
+	const FString Row = FString::Printf(TEXT("%s,%s,%s,\"%s\"\n"), *FDateTime::Now().ToString(), *Map, How, *Report);
+	FFileHelper::SaveStringToFile(Row, *Path, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM, &IFileManager::Get(), FILEWRITE_Append);
+}
+
 void ABRGameMode::ScoreRunIn(ABRCharacter* Carrier, ABRGoal* Goal)
 {
 	if (!IsScoringAllowed() || !Carrier)
@@ -274,6 +300,8 @@ void ABRGameMode::ScoreRunIn(ABRCharacter* Carrier, ABRGoal* Goal)
 
 	const uint8 Team = Carrier->GetTeam();
 	ABRPlayerState* Scorer = Carrier->GetPlayerState<ABRPlayerState>();
+
+	LogRouteTime(Carrier, TEXT("run in"));
 
 	if (ABRBall* CarriedBall = Carrier->GetCarriedBall())
 	{
@@ -292,6 +320,8 @@ void ABRGameMode::ScoreThrowIn(ABRBall* InBall, ABRGoal* Goal)
 
 	const uint8 Team = InBall->GetLastThrowerTeam();
 	ABRPlayerState* Scorer = InBall->GetLastThrower() ? InBall->GetLastThrower()->GetPlayerState<ABRPlayerState>() : nullptr;
+
+	LogRouteTime(InBall->GetLastThrower(), TEXT("thrown in"));
 
 	InBall->ReturnHome();
 

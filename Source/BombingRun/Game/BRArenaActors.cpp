@@ -225,3 +225,41 @@ void ABRGlowBox::BeginPlay()
 	Super::BeginPlay();
 	BRGlow::Apply(Mesh, Color, Brightness);
 }
+
+// ---------------------------------------------------------------------------------------------
+// Route tag
+
+ABRRouteTag::ABRRouteTag()
+{
+	PrimaryActorTick.bCanEverTick = false;
+
+	Zone = CreateDefaultSubobject<UBoxComponent>(TEXT("Zone"));
+	Zone->SetCollisionProfileName(FName("Trigger"));
+	Zone->SetGenerateOverlapEvents(true);
+	Zone->SetHiddenInGame(true);
+	RootComponent = Zone;
+}
+
+void ABRRouteTag::OnConstruction(const FTransform& Transform)
+{
+	Super::OnConstruction(Transform);
+	Zone->SetBoxExtent(Size * 0.5f);
+}
+
+void ABRRouteTag::BeginPlay()
+{
+	Super::BeginPlay();
+	Zone->SetBoxExtent(Size * 0.5f);
+	if (HasAuthority())
+	{
+		Zone->OnComponentBeginOverlap.AddDynamic(this, &ABRRouteTag::OnOverlap);
+	}
+}
+
+void ABRRouteTag::OnOverlap(UPrimitiveComponent* OverlappedComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
+{
+	if (ABRCharacter* Character = Cast<ABRCharacter>(OtherActor))
+	{
+		Character->NoteRoute(RouteName);
+	}
+}

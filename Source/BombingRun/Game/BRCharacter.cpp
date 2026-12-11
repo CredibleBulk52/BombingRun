@@ -380,6 +380,28 @@ bool ABRCharacter::CanPickUpBall() const
 	return !IsDead() && CarriedBall == nullptr && GetTeam() != BRTeam::None;
 }
 
+void ABRCharacter::NoteRoute(FName Route)
+{
+	if (RouteStartTime >= 0.0f && !Route.IsNone() && (RouteTrail.Num() == 0 || RouteTrail.Last() != Route))
+	{
+		RouteTrail.Add(Route);
+	}
+}
+
+FString ABRCharacter::GetRouteReport() const
+{
+	if (RouteStartTime < 0.0f)
+	{
+		return FString();
+	}
+	TArray<FString> Names;
+	for (const FName& Route : RouteTrail)
+	{
+		Names.Add(Route.ToString());
+	}
+	return FString::Printf(TEXT("%s, %.1f s"), Names.Num() ? *FString::Join(Names, TEXT(" > ")) : TEXT("(no route tags)"), GetWorld()->GetTimeSeconds() - RouteStartTime);
+}
+
 void ABRCharacter::SetCarriedBall(ABRBall* Ball)
 {
 	CarriedBall = Ball;
@@ -387,6 +409,13 @@ void ABRCharacter::SetCarriedBall(ABRBall* Ball)
 	if (!HasAuthority())
 	{
 		return;
+	}
+
+	// route timer starts on every pickup
+	if (Ball)
+	{
+		RouteStartTime = GetWorld()->GetTimeSeconds();
+		RouteTrail.Reset();
 	}
 
 	// stop shooting whatever was in hand

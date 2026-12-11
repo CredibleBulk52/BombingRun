@@ -40,6 +40,10 @@ protected:
 	UPROPERTY(ReplicatedUsing=OnRep_CarriedBall, BlueprintReadOnly, Category="Bombing Run")
 	TObjectPtr<ABRBall> CarriedBall;
 
+	/** Route timer: when this player last picked up the ball (-1 = not timing), and where they went since */
+	float RouteStartTime = -1.0f;
+	TArray<FName> RouteTrail;
+
 	/** Gravity scale before tuning, remembered so mutators scale from it */
 	float BaseGravityScale = 1.0f;
 
@@ -139,4 +143,10 @@ public:
 
 	ABRBall* GetCarriedBall() const { return CarriedBall; }
 	void SetCarriedBall(ABRBall* Ball);
+
+	/** Route timer (server): remember a route this player passed through since picking up the ball */
+	void NoteRoute(FName Route);
+
+	/** Route timer (server): "Upper > GoalRoof, 9.4 s" since the last ball pickup, or empty if not timing */
+	FString GetRouteReport() const;
 };
