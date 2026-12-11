@@ -240,7 +240,6 @@ namespace BRArena
 		C( 5500,  1500,   400,   5800,  2800,  1200);
 		C( 3200,  2800,   400,   7200,  3600,  1200);   // side corridor (flank), with its own outside door
 		C( 6100,  2600,   400,   6300,  2800,  1200);   //   ...a narrow chokepoint onto the upper catwalk
-		C( 5200,  -300,  -500,   6000,   300,   300);   // direct ramp from the T-junction down to the lower goal catwalk
 	}
 
 	/** Step 3: things that sit inside carved rooms */
@@ -250,6 +249,8 @@ namespace BRArena
 		auto C = [&](float X0, float Y0, float Z0, float X1, float Y1, float Z1) { G.Set(S.P(FVector(X0, Y0, Z0)), S.P(FVector(X1, Y1, Z1)), 0); };
 
 		F( 4000,  -100,     0,   4200,   100,   900);   // foyer pillar
+		F( 4700,  -500,     0,   4800,   500,   900);   // wall closing the far end of the foyer...
+		C( 4700,  -150,     0,   4800,   150,   250);   //   ...with a small door into the T-junction
 
 		// the upper front deck is closed in: a wall along its inner edge, up to the ceiling, with one
 		// window in front of the goal (the only place the goal can be shot at from the upper level)
@@ -493,14 +494,11 @@ namespace BRArena
 		B.RouteTag(S.P(FVector(3200, -2800, 2000)), S.P(FVector(9000, 4400, 3000)), FName("Roof"), L(TEXT("Route_Roof")));
 		// one tag at every way into the goal room, so every run gets named
 		B.RouteTag(S.P(FVector(5800, -2000, 400)), S.P(FVector(6000, -1200, 1200)), FName("UpperEntry"), L(TEXT("Route_UpperEntry")));
-		B.RouteTag(S.P(FVector(5400, -300, -500)), S.P(FVector(5800, 300, 300)), FName("LowerRamp"), L(TEXT("Route_LowerRamp")));
 		B.RouteTag(S.P(FVector(6100, 2600, 400)), S.P(FVector(6300, 2800, 1200)), FName("SideEntry"), L(TEXT("Route_SideEntry")));
 		B.RouteTag(S.P(FVector(7300, -800, 1500)), S.P(FVector(8500, 800, 1900)), FName("RoofHole"), L(TEXT("Route_RoofHole")));
 		B.RouteTag(S.P(FVector(2200, -2600, 2600)), S.P(FVector(3200, 2600, 3600)), FName("Towers"), L(TEXT("Route_Towers")));
 
 		// jump pads
-		// the lower route's shortcut: T-junction straight down to the lower catwalk
-		B.Ramp(S.P(FVector(5200, 0, 0)), S.P(FVector(6000, 0, -500)), W(600), L(TEXT("LowerRamp")));
 
 		// two ways up from inside the base (the front is screened by the tower complex)
 		// the yard pad throws you high over the base wall to land right beside the drop-in hole
@@ -558,7 +556,6 @@ namespace BRArena
 		B.Glow(S.P(FVector(3195, 0, 800)), FVector(10, W(500), 80), Lower, L(TEXT("Route_CentralDoor")));
 		B.Glow(S.P(FVector(5195, -700, 250)), FVector(10, W(1400), 40), Lower, L(TEXT("Route_TJunction")));
 		B.Glow(S.P(FVector(5950, -995, -250)), FVector(W(100), 10, 40), Lower, L(TEXT("Route_Crawlway")));
-		B.Glow(S.P(FVector(5600, 295, 50)), FVector(W(800), 10, 40), Lower, L(TEXT("Route_LowerRampStrip")));
 		B.Glow(S.P(FVector(3195, 1100, 1250)), FVector(10, W(800), 80), Side, L(TEXT("Route_MidDoor")));
 		B.Glow(S.P(FVector(3195, 3200, 1300)), FVector(10, W(800), 80), Side, L(TEXT("Route_SideDoor")));
 		B.Glow(S.P(FVector(5200, 3595, 1100)), FVector(W(3600), 10, 60), Side, L(TEXT("Route_SideCorridor")));
