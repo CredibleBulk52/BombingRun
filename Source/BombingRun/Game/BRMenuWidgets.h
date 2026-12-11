@@ -19,7 +19,7 @@ class UVerticalBox;
 class UWidget;
 class UWidgetSwitcher;
 class UBRGameInstance;
-class UBRCrosshairPreviewWidget;
+class UBRPreviewWidget;
 
 /** A button that runs a C++ function when clicked, so each one doesn't need its own handler */
 UCLASS()
@@ -78,25 +78,37 @@ class BOMBINGRUN_API UBRMainMenuWidget : public UBRMenuWidgetBase
 
 public:
 
+	/** Settings pages shown in the middle of the hub, in switcher order */
 	enum class EPage : int32
 	{
-		Main, Play, HostSetup, Join,
-		Personalize, Profile, Crosshair, Hud,
-		Settings, Controls, Keys, Video, Audio,
+		HostSetup, Join,
+		Profile, Crosshair, Hud,
+		Controls, Keys, Video, Audio,
 		Count
 	};
+
+	/** Tabs across the top of the hub */
+	enum class ETab : int32 { Play, Personalize, Settings, Count };
 
 protected:
 
 	virtual void NativeOnInitialized() override;
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 
+	/** Home screen (title + big buttons) or the hub (tabs, categories, page, preview) */
+	UPROPERTY() TObjectPtr<UWidgetSwitcher> Screens;
 	UPROPERTY() TObjectPtr<UWidgetSwitcher> Pages;
 	UPROPERTY() TObjectPtr<UTextBlock> StatusLine;
 	UPROPERTY() TObjectPtr<UTextBlock> PlayingAsLine;
+	UPROPERTY() TObjectPtr<UBRPreviewWidget> Preview;
 
-	EPage CurrentPage = EPage::Main;
-	TArray<EPage> ParentPages;
+	UPROPERTY() TArray<TObjectPtr<UBRMenuButton>> TabButtons;
+	UPROPERTY() TObjectPtr<UVerticalBox> NavBox;
+	UPROPERTY() TArray<TObjectPtr<UBRMenuButton>> NavButtons;
+	TArray<EPage> NavPages;
+
+	EPage CurrentPage = EPage::HostSetup;
+	ETab CurrentTab = ETab::Play;
 
 	// match setup
 	UPROPERTY() TArray<TObjectPtr<UCheckBox>> MutatorBoxes;
@@ -123,7 +135,6 @@ protected:
 	UPROPERTY() TObjectPtr<USpinBox> CrosshairGapBox;
 	UPROPERTY() TObjectPtr<UComboBoxString> CrosshairColorChoice;
 	UPROPERTY() TObjectPtr<USpinBox> CrosshairOpacityBox;
-	UPROPERTY() TObjectPtr<UBRCrosshairPreviewWidget> CrosshairPreview;
 
 	// HUD
 	UPROPERTY() TObjectPtr<UComboBoxString> HudLayoutChoice;
@@ -154,16 +165,14 @@ protected:
 	UPROPERTY() TObjectPtr<USpinBox> EffectsVolumeBox;
 	UPROPERTY() TObjectPtr<USpinBox> MusicVolumeBox;
 
-	UWidget* BuildTitle();
-	UWidget* BuildMainPage();
-	UWidget* BuildPlayPage();
+	UWidget* BuildTitle(float Size);
+	UWidget* BuildHome();
+	UWidget* BuildHub();
 	UWidget* BuildSetupPage();
 	UWidget* BuildJoinPage();
-	UWidget* BuildPersonalizePage();
 	UWidget* BuildProfilePage();
 	UWidget* BuildCrosshairPage();
 	UWidget* BuildHudPage();
-	UWidget* BuildSettingsPage();
 	UWidget* BuildControlsPage();
 	UWidget* BuildKeysPage();
 	UWidget* BuildVideoPage();
@@ -178,8 +187,17 @@ protected:
 	/** Checks the key selectors for a new key, swapping with any other action that had it */
 	void UpdateKeyBindings();
 
+	void ShowHome();
+	void ShowTab(ETab Tab);
 	void ShowPage(EPage Page);
-	void GoBack();
+
+	/** Fills the preview panel for the current page from the (unsaved) controls */
+	void UpdatePreview();
+
+	/** Gives a row of buttons the selected/unselected look */
+	static void SetSelected(UBRMenuButton* Button, bool bSelected);
+
+	virtual FReply NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent) override;
 
 	void StartMatch();
 	void ConnectToHost();

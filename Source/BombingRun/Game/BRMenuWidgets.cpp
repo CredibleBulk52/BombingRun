@@ -4,6 +4,7 @@
 #include "BRGameMode.h"
 #include "BRKeyBindings.h"
 #include "BRMenuDrawing.h"
+#include "Engine/LocalPlayer.h"
 #include "BRMutator.h"
 #include "BRPlayerController.h"
 #include "BRTypes.h"
@@ -92,6 +93,7 @@ USpinBox* UBRMenuWidgetBase::MakeNumberBox(float Min, float Max, float Step, int
 	Box->SetMinFractionalDigits(Decimals);
 	Box->SetMaxFractionalDigits(Decimals);
 	Box->SetValue(Min);
+	Box->SetForegroundColor(FSlateColor(FLinearColor(0.02f, 0.02f, 0.03f)));
 	return Box;
 }
 
@@ -113,6 +115,20 @@ UCheckBox* UBRMenuWidgetBase::MakeCheckBox()
 
 void UBRMenuWidgetBase::AddCentered(UVerticalBox* Box, UWidget* Child, float SpaceBelow)
 {
+	// long text wraps to the page width instead of running off the side
+	if (UTextBlock* Text = Cast<UTextBlock>(Child))
+	{
+		if (Text->GetText().ToString().Len() > 50)
+		{
+			Text->SetAutoWrapText(true);
+			Text->SetJustification(ETextJustify::Center);
+			UVerticalBoxSlot* WrapSlot = Box->AddChildToVerticalBox(Text);
+			WrapSlot->SetHorizontalAlignment(HAlign_Fill);
+			WrapSlot->SetPadding(FMargin(0.0f, 0.0f, 0.0f, SpaceBelow));
+			return;
+		}
+	}
+
 	UVerticalBoxSlot* RowSlot = Box->AddChildToVerticalBox(Child);
 	RowSlot->SetHorizontalAlignment(HAlign_Center);
 	RowSlot->SetPadding(FMargin(0.0f, 0.0f, 0.0f, SpaceBelow));
@@ -142,16 +158,18 @@ void UBRMenuWidgetBase::AddLabeledRow(UVerticalBox* Box, const FText& Label, UWi
 	ControlSize->AddChild(Control);
 	Row->AddChildToHorizontalBox(ControlSize)->SetVerticalAlignment(VAlign_Center);
 
-	if (!Note.IsEmpty())
-	{
-		UHorizontalBoxSlot* NoteSlot = Row->AddChildToHorizontalBox(MakeText(Note, 14, BRMenuStyle::Dim));
-		NoteSlot->SetVerticalAlignment(VAlign_Center);
-		NoteSlot->SetPadding(FMargin(12.0f, 0.0f, 0.0f, 0.0f));
-	}
-
 	UVerticalBoxSlot* RowSlot = Box->AddChildToVerticalBox(Row);
 	RowSlot->SetHorizontalAlignment(HAlign_Left);
 	RowSlot->SetPadding(FMargin(0.0f, 3.0f));
+
+	if (!Note.IsEmpty())
+	{
+		UTextBlock* NoteText = MakeText(Note, 13, BRMenuStyle::Dim);
+		NoteText->SetAutoWrapText(true);
+		UVerticalBoxSlot* NoteSlot = Box->AddChildToVerticalBox(NoteText);
+		NoteSlot->SetHorizontalAlignment(HAlign_Fill);
+		NoteSlot->SetPadding(FMargin(BRMenuStyle::LabelWidth, 0.0f, 0.0f, 4.0f));
+	}
 }
 
 void UBRMenuWidgetBase::AddButtonRow(UVerticalBox* Box, const TArray<UBRMenuButton*>& Buttons)
@@ -208,54 +226,52 @@ void UBRMainMenuWidget::NativeOnInitialized()
 	Super::NativeOnInitialized();
 	SetIsFocusable(true);
 
-	ParentPages.Init(EPage::Main, static_cast<int32>(EPage::Count));
-	ParentPages[static_cast<int32>(EPage::HostSetup)] = EPage::Play;
-	ParentPages[static_cast<int32>(EPage::Join)] = EPage::Play;
-	ParentPages[static_cast<int32>(EPage::Profile)] = EPage::Personalize;
-	ParentPages[static_cast<int32>(EPage::Crosshair)] = EPage::Personalize;
-	ParentPages[static_cast<int32>(EPage::Hud)] = EPage::Personalize;
-	ParentPages[static_cast<int32>(EPage::Controls)] = EPage::Settings;
-	ParentPages[static_cast<int32>(EPage::Keys)] = EPage::Settings;
-	ParentPages[static_cast<int32>(EPage::Video)] = EPage::Settings;
-	ParentPages[static_cast<int32>(EPage::Audio)] = EPage::Settings;
+	UOverlay* Root = WidgetTree->ConstructWidget<UOverlay>(UOverlay::StaticClass());
+	WidgetTree->RootWidget = Root;
 
-	UVerticalBox* Column = MakeScreen(1.0f);
-	AddCentered(Column, BuildTitle(), 32.0f);
+	UBorder* Background = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass());
+	Background->SetBrushColor(BRMenuStyle::Background);
+	UOverlaySlot* BackgroundSlot = Root->AddChildToOverlay(Background);
+	BackgroundSlot->SetHorizontalAlignment(HAlign_Fill);
+	BackgroundSlot->SetVerticalAlignment(VAlign_Fill);
 
-	// pages, in the same order as EPage
-	Pages = WidgetTree->ConstructWidget<UWidgetSwitcher>(UWidgetSwitcher::StaticClass());
-	Pages->AddChild(BuildMainPage());
-	Pages->AddChild(BuildPlayPage());
-	Pages->AddChild(BuildSetupPage());
-	Pages->AddChild(BuildJoinPage());
-	Pages->AddChild(BuildPersonalizePage());
-	Pages->AddChild(BuildProfilePage());
-	Pages->AddChild(BuildCrosshairPage());
-	Pages->AddChild(BuildHudPage());
-	Pages->AddChild(BuildSettingsPage());
-	Pages->AddChild(BuildControlsPage());
-	Pages->AddChild(BuildKeysPage());
-	Pages->AddChild(BuildVideoPage());
-	Pages->AddChild(BuildAudioPage());
-	AddCentered(Column, Pages, 24.0f);
+	Screens = WidgetTree->ConstructWidget<UWidgetSwitcher>(UWidgetSwitcher::StaticClass());
+	UOverlaySlot* ScreensSlot = Root->AddChildToOverlay(Screens);
+	ScreensSlot->SetHorizontalAlignment(HAlign_Center);
+	ScreensSlot->SetVerticalAlignment(VAlign_Center);
+	Screens->AddChild(BuildHome());
+	Screens->AddChild(BuildHub());
 
+	// one status line under everything (errors, "Saved", "Connecting...")
 	StatusLine = MakeText(FText::GetEmpty(), 16, BRMenuStyle::Accent);
-	AddCentered(Column, StatusLine, 0.0f);
+	UOverlaySlot* StatusSlot = Root->AddChildToOverlay(StatusLine);
+	StatusSlot->SetHorizontalAlignment(HAlign_Center);
+	StatusSlot->SetVerticalAlignment(VAlign_Bottom);
+	StatusSlot->SetPadding(FMargin(0.0f, 0.0f, 0.0f, 30.0f));
 
 	LoadFromSettings();
-	ShowPage(EPage::Main);
+	ShowHome();
+
+	// testing aid: -MenuPage=N opens straight to a settings page (0 = Host ... 8 = Audio)
+	int32 StartPage = -1;
+	if (FParse::Value(FCommandLine::Get(), TEXT("MenuPage="), StartPage) && StartPage >= 0 && StartPage < static_cast<int32>(EPage::Count))
+	{
+		const EPage Page = static_cast<EPage>(StartPage);
+		ShowTab(Page <= EPage::Join ? ETab::Play : (Page <= EPage::Hud ? ETab::Personalize : ETab::Settings));
+		ShowPage(Page);
+	}
 }
 
-UWidget* UBRMainMenuWidget::BuildTitle()
+UWidget* UBRMainMenuWidget::BuildTitle(float FontSize)
 {
 	const UBRGameInstance* GI = GetBRGameInstance();
 	const FString Title = GI ? GI->GameTitle : TEXT("Blast/Fumble");
 
-	auto TitleWord = [this](const FString& Word, const FLinearColor& Color)
+	auto TitleWord = [this, FontSize](const FString& Word, const FLinearColor& Color)
 	{
-		UTextBlock* Text = MakeText(FText::FromString(Word.ToUpper()), 76, Color, true);
-		FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Bold", 76);
-		Font.OutlineSettings.OutlineSize = 3;
+		UTextBlock* Text = MakeText(FText::FromString(Word.ToUpper()), FontSize, Color, true);
+		FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Bold", FontSize);
+		Font.OutlineSettings.OutlineSize = FMath::Max(1, FMath::RoundToInt(FontSize / 25.0f));
 		Font.OutlineSettings.OutlineColor = FLinearColor(0.0f, 0.0f, 0.0f, 0.9f);
 		Font.LetterSpacing = 80;
 		Text->SetFont(Font);
@@ -271,12 +287,12 @@ UWidget* UBRMainMenuWidget::BuildTitle()
 		Row->AddChildToHorizontalBox(TitleWord(First, BRMenuStyle::TitleRed))->SetVerticalAlignment(VAlign_Center);
 
 		USizeBox* BoltSize = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass());
-		BoltSize->SetWidthOverride(84.0f);
-		BoltSize->SetHeightOverride(110.0f);
+		BoltSize->SetWidthOverride(FontSize * 1.1f);
+		BoltSize->SetHeightOverride(FontSize * 1.45f);
 		BoltSize->AddChild(WidgetTree->ConstructWidget<UBRBoltWidget>(UBRBoltWidget::StaticClass()));
 		UHorizontalBoxSlot* BoltSlot = Row->AddChildToHorizontalBox(BoltSize);
 		BoltSlot->SetVerticalAlignment(VAlign_Center);
-		BoltSlot->SetPadding(FMargin(6.0f, 0.0f));
+		BoltSlot->SetPadding(FMargin(FontSize * 0.08f, 0.0f));
 
 		Row->AddChildToHorizontalBox(TitleWord(Second, BRMenuStyle::TitleBlue))->SetVerticalAlignment(VAlign_Center);
 	}
@@ -287,31 +303,107 @@ UWidget* UBRMainMenuWidget::BuildTitle()
 	return Row;
 }
 
-UWidget* UBRMainMenuWidget::BuildMainPage()
+UWidget* UBRMainMenuWidget::BuildHome()
 {
-	UVerticalBox* Page = MakePage(FText::GetEmpty());
+	UVerticalBox* Home = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+	AddCentered(Home, BuildTitle(76.0f), 32.0f);
 
 	PlayingAsLine = MakeText(FText::GetEmpty(), 16, BRMenuStyle::Dim);
-	AddCentered(Page, PlayingAsLine, 16.0f);
+	AddCentered(Home, PlayingAsLine, 16.0f);
 
-	AddMenuButton(Page, LOCTEXT("Play", "Play"), [this]() { ShowPage(EPage::Play); });
-	AddMenuButton(Page, LOCTEXT("Personalize", "Personalize"), [this]() { ShowPage(EPage::Personalize); });
-	AddMenuButton(Page, LOCTEXT("Settings", "Settings"), [this]() { ShowPage(EPage::Settings); });
-	AddMenuButton(Page, LOCTEXT("Quit", "Quit"), [this]()
+	AddMenuButton(Home, LOCTEXT("Play", "Play"), [this]() { ShowTab(ETab::Play); });
+	AddMenuButton(Home, LOCTEXT("Personalize", "Personalize"), [this]() { ShowTab(ETab::Personalize); });
+	AddMenuButton(Home, LOCTEXT("Settings", "Settings"), [this]() { ShowTab(ETab::Settings); });
+	AddMenuButton(Home, LOCTEXT("Quit", "Quit"), [this]()
 	{
 		UKismetSystemLibrary::QuitGame(this, GetOwningPlayer(), EQuitPreference::Quit, false);
 	});
-	return Page;
+	return Home;
 }
 
-UWidget* UBRMainMenuWidget::BuildPlayPage()
+UWidget* UBRMainMenuWidget::BuildHub()
 {
-	UVerticalBox* Page = MakePage(LOCTEXT("PlayTitle", "Play"));
-	AddMenuButton(Page, LOCTEXT("Host", "Host Game"), [this]() { ShowPage(EPage::HostSetup); });
-	AddMenuButton(Page, LOCTEXT("Join", "Join Game"), [this]() { ShowPage(EPage::Join); });
-	AddCentered(Page, MakeText(LOCTEXT("BrowserSoon", "A game browser is coming later. For now, join by IP address."), 14, BRMenuStyle::Dim), 12.0f);
-	AddMenuButton(Page, LOCTEXT("Back", "Back"), [this]() { GoBack(); });
-	return Page;
+	UVerticalBox* Hub = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+
+	// top bar: small title, tabs, main menu button
+	UHorizontalBox* TopBar = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+	UHorizontalBoxSlot* TitleSlot = TopBar->AddChildToHorizontalBox(BuildTitle(30.0f));
+	TitleSlot->SetVerticalAlignment(VAlign_Center);
+	TitleSlot->SetPadding(FMargin(0.0f, 0.0f, 40.0f, 0.0f));
+
+	const TArray<FText> TabNames = { LOCTEXT("TabPlay", "PLAY"), LOCTEXT("TabPersonalize", "PERSONALIZE"), LOCTEXT("TabSettings", "SETTINGS") };
+	TabButtons.Reset();
+	for (int32 i = 0; i < TabNames.Num(); ++i)
+	{
+		UBRMenuButton* Tab = MakeButton(TabNames[i], [this, i]() { ShowTab(static_cast<ETab>(i)); });
+		USizeBox* TabSize = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass());
+		TabSize->SetWidthOverride(200.0f);
+		TabSize->SetHeightOverride(46.0f);
+		TabSize->AddChild(Tab);
+		UHorizontalBoxSlot* TabSlot = TopBar->AddChildToHorizontalBox(TabSize);
+		TabSlot->SetVerticalAlignment(VAlign_Center);
+		TabSlot->SetPadding(FMargin(4.0f, 0.0f));
+		TabButtons.Add(Tab);
+	}
+
+	UBRMenuButton* HomeButton = MakeButton(LOCTEXT("MainMenu", "Main Menu"), [this]() { ShowHome(); });
+	USizeBox* HomeSize = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass());
+	HomeSize->SetWidthOverride(170.0f);
+	HomeSize->SetHeightOverride(40.0f);
+	HomeSize->AddChild(HomeButton);
+	UHorizontalBoxSlot* HomeSlot = TopBar->AddChildToHorizontalBox(HomeSize);
+	HomeSlot->SetVerticalAlignment(VAlign_Center);
+	HomeSlot->SetPadding(FMargin(40.0f, 0.0f, 0.0f, 0.0f));
+
+	UVerticalBoxSlot* TopSlot = Hub->AddChildToVerticalBox(TopBar);
+	TopSlot->SetHorizontalAlignment(HAlign_Center);
+	TopSlot->SetPadding(FMargin(0.0f, 0.0f, 0.0f, 10.0f));
+
+	// a thin gold rule under the tabs
+	UBorder* Rule = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass());
+	Rule->SetBrushColor(BRMenuStyle::Accent);
+	USizeBox* RuleSize = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass());
+	RuleSize->SetHeightOverride(2.0f);
+	RuleSize->AddChild(Rule);
+	UVerticalBoxSlot* RuleSlot = Hub->AddChildToVerticalBox(RuleSize);
+	RuleSlot->SetHorizontalAlignment(HAlign_Fill);
+	RuleSlot->SetPadding(FMargin(0.0f, 0.0f, 0.0f, 20.0f));
+
+	// body: categories | page | preview
+	UHorizontalBox* Body = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+
+	NavBox = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+	USizeBox* NavSize = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass());
+	NavSize->SetWidthOverride(230.0f);
+	NavSize->AddChild(NavBox);
+	Body->AddChildToHorizontalBox(NavSize)->SetPadding(FMargin(0.0f, 0.0f, 30.0f, 0.0f));
+
+	// pages, in the same order as EPage
+	Pages = WidgetTree->ConstructWidget<UWidgetSwitcher>(UWidgetSwitcher::StaticClass());
+	Pages->AddChild(BuildSetupPage());
+	Pages->AddChild(BuildJoinPage());
+	Pages->AddChild(BuildProfilePage());
+	Pages->AddChild(BuildCrosshairPage());
+	Pages->AddChild(BuildHudPage());
+	Pages->AddChild(BuildControlsPage());
+	Pages->AddChild(BuildKeysPage());
+	Pages->AddChild(BuildVideoPage());
+	Pages->AddChild(BuildAudioPage());
+	USizeBox* PageSize = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass());
+	PageSize->SetWidthOverride(BRMenuStyle::LabelWidth + BRMenuStyle::ControlWidth + 140.0f);
+	PageSize->SetHeightOverride(620.0f);
+	PageSize->AddChild(Pages);
+	Body->AddChildToHorizontalBox(PageSize)->SetPadding(FMargin(0.0f, 0.0f, 30.0f, 0.0f));
+
+	Preview = WidgetTree->ConstructWidget<UBRPreviewWidget>(UBRPreviewWidget::StaticClass());
+	USizeBox* PreviewSize = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass());
+	PreviewSize->SetWidthOverride(480.0f);
+	PreviewSize->SetHeightOverride(400.0f);
+	PreviewSize->AddChild(Preview);
+	Body->AddChildToHorizontalBox(PreviewSize)->SetVerticalAlignment(VAlign_Top);
+
+	Hub->AddChildToVerticalBox(Body)->SetHorizontalAlignment(HAlign_Center);
+	return Hub;
 }
 
 UWidget* UBRMainMenuWidget::BuildSetupPage()
@@ -343,7 +435,6 @@ UWidget* UBRMainMenuWidget::BuildSetupPage()
 	AddLabeledRow(Page, LOCTEXT("FriendlyFire", "Friendly fire"), FriendlyFireBox, LOCTEXT("FriendlyFireTip", "Shots and teleports can kill teammates"));
 
 	AddButtonRow(Page, {
-		MakeButton(LOCTEXT("Back", "Back"), [this]() { GoBack(); }),
 		MakeButton(LOCTEXT("StartMatch", "Start Match"), [this]() { StartMatch(); }),
 	});
 	return Page;
@@ -354,6 +445,7 @@ UWidget* UBRMainMenuWidget::BuildJoinPage()
 	UVerticalBox* Page = MakePage(LOCTEXT("JoinTitle", "Join a Game"));
 
 	AddressBox = WidgetTree->ConstructWidget<UEditableTextBox>(UEditableTextBox::StaticClass());
+	AddressBox->SetForegroundColor(FLinearColor(0.02f, 0.02f, 0.03f));
 	AddressBox->SetHintText(LOCTEXT("AddressHint", "e.g. 192.168.1.20"));
 	USizeBox* Size = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass());
 	Size->SetWidthOverride(BRMenuStyle::ButtonWidth * 1.4f);
@@ -363,19 +455,8 @@ UWidget* UBRMainMenuWidget::BuildJoinPage()
 	AddCentered(Page, MakeText(LOCTEXT("AddressNote", "Same house: use the host's local IP. Over the internet the host needs UDP port 7777 forwarded."), 14, BRMenuStyle::Dim), 0.0f);
 
 	AddButtonRow(Page, {
-		MakeButton(LOCTEXT("Back", "Back"), [this]() { GoBack(); }),
 		MakeButton(LOCTEXT("Connect", "Join"), [this]() { ConnectToHost(); }),
 	});
-	return Page;
-}
-
-UWidget* UBRMainMenuWidget::BuildPersonalizePage()
-{
-	UVerticalBox* Page = MakePage(LOCTEXT("PersonalizeTitle", "Personalize"));
-	AddMenuButton(Page, LOCTEXT("Profile", "Name & Character"), [this]() { ShowPage(EPage::Profile); });
-	AddMenuButton(Page, LOCTEXT("Crosshair", "Crosshair"), [this]() { ShowPage(EPage::Crosshair); });
-	AddMenuButton(Page, LOCTEXT("Hud", "HUD"), [this]() { ShowPage(EPage::Hud); });
-	AddMenuButton(Page, LOCTEXT("Back", "Back"), [this]() { GoBack(); });
 	return Page;
 }
 
@@ -384,6 +465,7 @@ UWidget* UBRMainMenuWidget::BuildProfilePage()
 	UVerticalBox* Page = MakePage(LOCTEXT("ProfileTitle", "Name & Character"));
 
 	NameBox = WidgetTree->ConstructWidget<UEditableTextBox>(UEditableTextBox::StaticClass());
+	NameBox->SetForegroundColor(FLinearColor(0.02f, 0.02f, 0.03f));
 	NameBox->SetHintText(LOCTEXT("NameHint", "Up to 20 letters or numbers"));
 	AddLabeledRow(Page, LOCTEXT("DisplayName", "Display name"), NameBox);
 
@@ -406,7 +488,7 @@ UWidget* UBRMainMenuWidget::BuildProfilePage()
 	AddLabeledRow(Page, FText::GetEmpty(), SwatchSize);
 
 	AddButtonRow(Page, {
-		MakeButton(LOCTEXT("Back", "Back"), [this]() { GoBack(); }),
+		MakeButton(LOCTEXT("Revert", "Undo Changes"), [this]() { LoadFromSettings(); }),
 		MakeButton(LOCTEXT("Save", "Save"), [this]() { SaveProfile(); }),
 	});
 	return Page;
@@ -415,13 +497,6 @@ UWidget* UBRMainMenuWidget::BuildProfilePage()
 UWidget* UBRMainMenuWidget::BuildCrosshairPage()
 {
 	UVerticalBox* Page = MakePage(LOCTEXT("CrosshairTitle", "Crosshair"));
-
-	CrosshairPreview = WidgetTree->ConstructWidget<UBRCrosshairPreviewWidget>(UBRCrosshairPreviewWidget::StaticClass());
-	USizeBox* PreviewSize = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass());
-	PreviewSize->SetWidthOverride(160.0f);
-	PreviewSize->SetHeightOverride(160.0f);
-	PreviewSize->AddChild(CrosshairPreview);
-	AddCentered(Page, PreviewSize, 12.0f);
 
 	CrosshairStyleChoice = MakeChoice(BRCrosshair::GetStyleNames());
 	AddLabeledRow(Page, LOCTEXT("Style", "Style"), CrosshairStyleChoice);
@@ -443,7 +518,7 @@ UWidget* UBRMainMenuWidget::BuildCrosshairPage()
 	AddLabeledRow(Page, LOCTEXT("Opacity", "Opacity"), CrosshairOpacityBox);
 
 	AddButtonRow(Page, {
-		MakeButton(LOCTEXT("Back", "Back"), [this]() { GoBack(); }),
+		MakeButton(LOCTEXT("Revert", "Undo Changes"), [this]() { LoadFromSettings(); }),
 		MakeButton(LOCTEXT("Save", "Save"), [this]() { SaveCrosshair(); }),
 	});
 	return Page;
@@ -473,20 +548,9 @@ UWidget* UBRMainMenuWidget::BuildHudPage()
 	AddLabeledRow(Page, LOCTEXT("ShowBall", "Show ball status"), HudBallStatusBox);
 
 	AddButtonRow(Page, {
-		MakeButton(LOCTEXT("Back", "Back"), [this]() { GoBack(); }),
+		MakeButton(LOCTEXT("Revert", "Undo Changes"), [this]() { LoadFromSettings(); }),
 		MakeButton(LOCTEXT("Save", "Save"), [this]() { SaveHud(); }),
 	});
-	return Page;
-}
-
-UWidget* UBRMainMenuWidget::BuildSettingsPage()
-{
-	UVerticalBox* Page = MakePage(LOCTEXT("SettingsTitle", "Settings"));
-	AddMenuButton(Page, LOCTEXT("Controls", "Mouse & View"), [this]() { ShowPage(EPage::Controls); });
-	AddMenuButton(Page, LOCTEXT("Keys", "Key Bindings"), [this]() { ShowPage(EPage::Keys); });
-	AddMenuButton(Page, LOCTEXT("Video", "Video"), [this]() { ShowPage(EPage::Video); });
-	AddMenuButton(Page, LOCTEXT("Audio", "Audio"), [this]() { ShowPage(EPage::Audio); });
-	AddMenuButton(Page, LOCTEXT("Back", "Back"), [this]() { GoBack(); });
 	return Page;
 }
 
@@ -502,7 +566,7 @@ UWidget* UBRMainMenuWidget::BuildControlsPage()
 	AddLabeledRow(Page, LOCTEXT("Fov", "Field of view"), FieldOfViewBox, LOCTEXT("FovNote", "Degrees, 90 = normal"));
 
 	AddButtonRow(Page, {
-		MakeButton(LOCTEXT("Back", "Back"), [this]() { GoBack(); }),
+		MakeButton(LOCTEXT("Revert", "Undo Changes"), [this]() { LoadFromSettings(); }),
 		MakeButton(LOCTEXT("Save", "Save"), [this]() { SaveControls(); }),
 	});
 	return Page;
@@ -536,7 +600,6 @@ UWidget* UBRMainMenuWidget::BuildKeysPage()
 	AddCentered(Page, ScrollSize, 0.0f);
 
 	AddButtonRow(Page, {
-		MakeButton(LOCTEXT("Back", "Back"), [this]() { GoBack(); }),
 		MakeButton(LOCTEXT("ResetKeys", "Reset to Defaults"), [this]() { ResetKeys(); }),
 	});
 	return Page;
@@ -570,7 +633,7 @@ UWidget* UBRMainMenuWidget::BuildVideoPage()
 	AddCentered(Page, MakeText(LOCTEXT("VideoNote", "Graphics quality stays on safe settings for now. Video changes only take effect in the real game, not editor test windows."), 14, BRMenuStyle::Dim), 0.0f);
 
 	AddButtonRow(Page, {
-		MakeButton(LOCTEXT("Back", "Back"), [this]() { GoBack(); }),
+		MakeButton(LOCTEXT("Revert", "Undo Changes"), [this]() { LoadFromSettings(); }),
 		MakeButton(LOCTEXT("Apply", "Apply"), [this]() { ApplyVideo(); }),
 	});
 	return Page;
@@ -588,7 +651,7 @@ UWidget* UBRMainMenuWidget::BuildAudioPage()
 	AddLabeledRow(Page, LOCTEXT("Music", "Music volume"), MusicVolumeBox, LOCTEXT("SoundLater", "Used once sounds are added"));
 
 	AddButtonRow(Page, {
-		MakeButton(LOCTEXT("Back", "Back"), [this]() { GoBack(); }),
+		MakeButton(LOCTEXT("Revert", "Undo Changes"), [this]() { LoadFromSettings(); }),
 		MakeButton(LOCTEXT("Save", "Save"), [this]() { SaveAudio(); }),
 	});
 	return Page;
@@ -606,20 +669,17 @@ void UBRMainMenuWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTim
 		StatusLine->SetText(GI->GetStatusText());
 	}
 
-	// live previews
-	switch (CurrentPage)
+	if (Screens->GetActiveWidgetIndex() == 1)
 	{
-	case EPage::Crosshair:
-		CrosshairPreview->SetSettings(ReadCrosshairControls());
-		break;
-	case EPage::Profile:
-		AccentSwatch->SetBrushColor(BRPalette::GetColor(AccentChoice->GetSelectedIndex()));
-		break;
-	case EPage::Keys:
-		UpdateKeyBindings();
-		break;
-	default:
-		break;
+		if (CurrentPage == EPage::Profile)
+		{
+			AccentSwatch->SetBrushColor(BRPalette::GetColor(AccentChoice->GetSelectedIndex()));
+		}
+		if (CurrentPage == EPage::Keys)
+		{
+			UpdateKeyBindings();
+		}
+		UpdatePreview();
 	}
 }
 
@@ -724,25 +784,222 @@ FBRCrosshairSettings UBRMainMenuWidget::ReadCrosshairControls() const
 	return Crosshair;
 }
 
+void UBRMainMenuWidget::SetSelected(UBRMenuButton* Button, bool bSelected)
+{
+	if (Button)
+	{
+		Button->SetBackgroundColor(bSelected ? FLinearColor(0.95f, 0.65f, 0.1f, 1.0f) : BRMenuStyle::ButtonColor);
+	}
+}
+
+void UBRMainMenuWidget::ShowHome()
+{
+	// anything not saved is thrown away
+	LoadFromSettings();
+	Screens->SetActiveWidgetIndex(0);
+}
+
+void UBRMainMenuWidget::ShowTab(ETab Tab)
+{
+	CurrentTab = Tab;
+	Screens->SetActiveWidgetIndex(1);
+	for (int32 i = 0; i < TabButtons.Num(); ++i)
+	{
+		SetSelected(TabButtons[i], i == static_cast<int32>(Tab));
+	}
+
+	struct FCategory { FText Label; EPage Page; };
+	TArray<FCategory> Categories;
+	switch (Tab)
+	{
+	case ETab::Play:
+		Categories = {
+			{ LOCTEXT("CatHost", "Host Game"), EPage::HostSetup },
+			{ LOCTEXT("CatJoin", "Join Game"), EPage::Join },
+		};
+		break;
+	case ETab::Personalize:
+		Categories = {
+			{ LOCTEXT("CatProfile", "Name & Character"), EPage::Profile },
+			{ LOCTEXT("CatCrosshair", "Crosshair"), EPage::Crosshair },
+			{ LOCTEXT("CatHud", "HUD Layout"), EPage::Hud },
+		};
+		break;
+	default:
+		Categories = {
+			{ LOCTEXT("CatControls", "Mouse & View"), EPage::Controls },
+			{ LOCTEXT("CatKeys", "Key Bindings"), EPage::Keys },
+			{ LOCTEXT("CatVideo", "Video"), EPage::Video },
+			{ LOCTEXT("CatAudio", "Audio"), EPage::Audio },
+		};
+		break;
+	}
+
+	// rebuild the category list down the left
+	NavBox->ClearChildren();
+	NavButtons.Reset();
+	NavPages.Reset();
+	for (const FCategory& Category : Categories)
+	{
+		const EPage Page = Category.Page;
+		UBRMenuButton* Button = MakeButton(Category.Label, [this, Page]() { ShowPage(Page); });
+		USizeBox* Size = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass());
+		Size->SetHeightOverride(50.0f);
+		Size->AddChild(Button);
+		NavBox->AddChildToVerticalBox(Size)->SetPadding(FMargin(0.0f, 0.0f, 0.0f, 8.0f));
+		NavButtons.Add(Button);
+		NavPages.Add(Page);
+	}
+
+	if (Categories.Num() > 0)
+	{
+		ShowPage(Categories[0].Page);
+	}
+}
+
 void UBRMainMenuWidget::ShowPage(EPage Page)
 {
 	CurrentPage = Page;
 	Pages->SetActiveWidgetIndex(static_cast<int32>(Page));
+	for (int32 i = 0; i < NavButtons.Num(); ++i)
+	{
+		SetSelected(NavButtons[i], NavPages[i] == Page);
+	}
 
 	if (UBRGameInstance* GI = GetBRGameInstance())
 	{
-		// clear old errors when moving around, except while a join is in progress
-		if (Page != EPage::Join && Page != EPage::Play)
+		// clear old messages when moving around, except while a join is in progress
+		if (Page != EPage::Join)
 		{
 			GI->SetStatusText(FText::GetEmpty());
 		}
 	}
 }
 
-void UBRMainMenuWidget::GoBack()
+FReply UBRMainMenuWidget::NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent)
 {
-	LoadFromSettings();
-	ShowPage(ParentPages[static_cast<int32>(CurrentPage)]);
+	if (InKeyEvent.GetKey() == EKeys::Escape && Screens->GetActiveWidgetIndex() == 1)
+	{
+		ShowHome();
+		return FReply::Handled();
+	}
+	return Super::NativeOnKeyDown(InGeometry, InKeyEvent);
+}
+
+void UBRMainMenuWidget::UpdatePreview()
+{
+	const UBRGameInstance* GI = GetBRGameInstance();
+	const UBRSettingsSave* Settings = GI ? GI->GetSettings() : nullptr;
+
+	FBRPreviewData Data;
+	Data.PlayerName = UBRGameInstance::CleanPlayerName(NameBox->GetText().ToString());
+	Data.Crosshair = Settings ? Settings->Crosshair : FBRCrosshairSettings();
+
+	switch (CurrentPage)
+	{
+	case EPage::HostSetup:
+	{
+		Data.Mode = EBRPreviewMode::Card;
+		Data.CardTitle = TEXT("Match Preview");
+		const int32 Size = FMath::RoundToInt(TeamSizeBox->GetValue());
+		Data.CardLines.Add(TEXT("#Rules"));
+		Data.CardLines.Add(FString::Printf(TEXT("First team to %d points wins"), FMath::RoundToInt(ScoreToWinBox->GetValue())));
+		Data.CardLines.Add(FString::Printf(TEXT("Run-in: %d points    Throw-in: %d points"), FMath::RoundToInt(RunInBox->GetValue()), FMath::RoundToInt(ThrowInBox->GetValue())));
+		Data.CardLines.Add(FString::Printf(TEXT("Up to %d vs %d players"), Size, Size));
+		Data.CardLines.Add(FriendlyFireBox->IsChecked() ? TEXT("Friendly fire ON: watch your aim") : TEXT("Friendly fire off"));
+		Data.CardLines.Add(FString());
+		Data.CardLines.Add(TEXT("#Mutators"));
+		bool bAny = false;
+		for (int32 i = 0; i < MutatorBoxes.Num(); ++i)
+		{
+			if (MutatorBoxes[i]->IsChecked())
+			{
+				const UBRMutator* Mutator = ABRGameMode::GetMutatorRegistry()[i]->GetDefaultObject<UBRMutator>();
+				Data.CardLines.Add(FString::Printf(TEXT("%s: %s"), *Mutator->GetDisplayName().ToString(), *Mutator->GetDescription().ToString()));
+				bAny = true;
+			}
+		}
+		if (!bAny)
+		{
+			Data.CardLines.Add(TEXT("None: standard rules"));
+		}
+		break;
+	}
+	case EPage::Join:
+		Data.Mode = EBRPreviewMode::Card;
+		Data.CardTitle = TEXT("Joining a Game");
+		Data.CardLines = {
+			TEXT("#You will join as"),
+			Data.PlayerName,
+			FString(),
+			TEXT("#Finding the address"),
+			TEXT("Same house: the host's local IP,"),
+			TEXT("like 192.168.1.20 (from their network settings)."),
+			TEXT("Testing on one PC: 127.0.0.1"),
+			TEXT("Over the internet: the host's public IP, and"),
+			TEXT("they forward UDP port 7777 on their router."),
+			FString(),
+			TEXT("#Coming later"),
+			TEXT("A game browser that finds games for you."),
+		};
+		break;
+	case EPage::Profile:
+		Data.Mode = EBRPreviewMode::Character;
+		Data.Accent = BRPalette::GetColor(AccentChoice->GetSelectedIndex());
+		break;
+	case EPage::Crosshair:
+		Data.Mode = EBRPreviewMode::Crosshair;
+		Data.Crosshair = ReadCrosshairControls();
+		break;
+	case EPage::Hud:
+		Data.Mode = EBRPreviewMode::Hud;
+		Data.Hud.Layout = static_cast<EBRHudLayout>(FMath::Max(0, HudLayoutChoice->GetSelectedIndex()));
+		Data.Hud.Scale = HudScaleBox->GetValue();
+		Data.Hud.Opacity = HudOpacityBox->GetValue();
+		Data.Hud.bShowTeamLine = HudTeamLineBox->IsChecked();
+		Data.Hud.bShowMutators = HudMutatorsBox->IsChecked();
+		Data.Hud.bShowBallStatus = HudBallStatusBox->IsChecked();
+		break;
+	case EPage::Controls:
+		Data.Mode = EBRPreviewMode::FieldOfView;
+		Data.FieldOfView = FieldOfViewBox->GetValue();
+		Data.Sensitivity = SensitivityBox->GetValue();
+		break;
+	case EPage::Keys:
+	{
+		Data.Mode = EBRPreviewMode::Card;
+		Data.CardTitle = TEXT("Your Keys");
+		const TArray<BRKeyBindings::FBindableKey>& Bindable = BRKeyBindings::GetBindableKeys();
+		for (int32 i = 0; i < Bindable.Num() && i < ShownKeys.Num(); ++i)
+		{
+			const bool bChanged = ShownKeys[i] != Bindable[i].DefaultKey;
+			Data.CardLines.Add(FString::Printf(TEXT("%s:  %s%s"), *Bindable[i].Label.ToString(), *ShownKeys[i].GetDisplayName().ToString(), bChanged ? TEXT("   (changed)") : TEXT("")));
+		}
+		break;
+	}
+	case EPage::Video:
+	{
+		Data.Mode = EBRPreviewMode::Video;
+		const int32 ResIndex = ResolutionChoice->GetSelectedIndex();
+		if (Resolutions.IsValidIndex(ResIndex))
+		{
+			Data.Resolution = Resolutions[ResIndex];
+		}
+		Data.VideoLine1 = WindowModeChoice->GetSelectedOption();
+		Data.VideoLine2 = FString::Printf(TEXT("Frame limit: %s    VSync: %s"), *FrameCapChoice->GetSelectedOption(), VSyncBox->IsChecked() ? TEXT("on") : TEXT("off"));
+		break;
+	}
+	case EPage::Audio:
+		Data.Mode = EBRPreviewMode::Audio;
+		Data.MasterVolume = MasterVolumeBox->GetValue();
+		Data.EffectsVolume = EffectsVolumeBox->GetValue();
+		Data.MusicVolume = MusicVolumeBox->GetValue();
+		break;
+	default:
+		break;
+	}
+
+	Preview->SetData(Data);
 }
 
 void UBRMainMenuWidget::StartMatch()
@@ -796,7 +1053,8 @@ void UBRMainMenuWidget::SaveProfile()
 	GI->GetSettings()->CharacterIndex = FMath::Max(0, CharacterChoice->GetSelectedIndex());
 	GI->GetSettings()->AccentColorIndex = FMath::Max(0, AccentChoice->GetSelectedIndex());
 	GI->SetPlayerName(NameBox->GetText().ToString()); // also saves
-	GoBack();
+	LoadFromSettings();
+	GI->SetStatusText(LOCTEXT("Saved", "Saved."));
 }
 
 void UBRMainMenuWidget::SaveCrosshair()
@@ -805,8 +1063,8 @@ void UBRMainMenuWidget::SaveCrosshair()
 	{
 		GI->GetSettings()->Crosshair = ReadCrosshairControls();
 		GI->SaveSettings();
+		GI->SetStatusText(LOCTEXT("Saved", "Saved."));
 	}
-	GoBack();
 }
 
 void UBRMainMenuWidget::SaveHud()
@@ -821,8 +1079,8 @@ void UBRMainMenuWidget::SaveHud()
 		Hud.bShowMutators = HudMutatorsBox->IsChecked();
 		Hud.bShowBallStatus = HudBallStatusBox->IsChecked();
 		GI->SaveSettings();
+		GI->SetStatusText(LOCTEXT("Saved", "Saved."));
 	}
-	GoBack();
 }
 
 void UBRMainMenuWidget::SaveControls()
@@ -834,8 +1092,8 @@ void UBRMainMenuWidget::SaveControls()
 		Controls.bInvertY = InvertYBox->IsChecked();
 		Controls.FieldOfView = FieldOfViewBox->GetValue();
 		GI->SaveSettings();
+		GI->SetStatusText(LOCTEXT("Saved", "Saved."));
 	}
-	GoBack();
 }
 
 void UBRMainMenuWidget::UpdateKeyBindings()
@@ -951,8 +1209,8 @@ void UBRMainMenuWidget::SaveAudio()
 		Audio.MusicVolume = MusicVolumeBox->GetValue();
 		GI->SaveSettings();
 		GI->ApplyAudioSettings();
+		GI->SetStatusText(LOCTEXT("Saved", "Saved."));
 	}
-	GoBack();
 }
 
 // ---------------------------------------------------------------------------
