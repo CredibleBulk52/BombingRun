@@ -7,6 +7,9 @@
 #include "Components/StaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "Camera/CameraComponent.h"
+#include "GameFramework/PlayerController.h"
 #include "GameFramework/ProjectileMovementComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -146,6 +149,13 @@ ABRDiscLauncher::ABRDiscLauncher()
 	DiscClass = ABRTeleportDisc::StaticClass();
 }
 
+void ABRDiscLauncher::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+	DOREPLIFETIME_CONDITION(ABRDiscLauncher, ActiveDisc, COND_OwnerOnly);
+}
+
 void ABRDiscLauncher::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	// the disc goes away with its gun (e.g. when the owner dies)
@@ -169,8 +179,36 @@ void ABRDiscLauncher::FireProjectile(const FVector& TargetLocation)
 	// second press: teleport to the disc
 	if (IsValid(ActiveDisc))
 	{
+		const FVector From = Shooter->GetActorLocation();
 		const FVector Dest = ActiveDisc->GetActorLocation() + FVector(0.0f, 0.0f, 100.0f);
-		if (Shooter->TeleportTo(Dest, Shooter->GetActorRotation()))
+
+		// anyone from the other team caught in the path is killed
+		float Radius = 34.0f, HalfHeight = 88.0f;
+		if (const ACharacter* ShooterChar = Cast<ACharacter>(Shooter))
+		{
+			ShooterChar->GetCapsuleComponent()->GetScaledCapsuleSize(Radius, HalfHeight);
+		}
+		FCollisionQueryParams Params(SCENE_QUERY_STAT(BRTelefrag), false, Shooter);
+		TArray<FHitResult> Hits;
+		GetWorld()->SweepMultiByObjectType(Hits, From, Dest, FQuat::Identity, FCollisionObjectQueryParams(ECC_Pawn), FCollisionShape::MakeCapsule(Radius, HalfHeight), Params);
+
+		TSet<AActor*> Victims;
+		for (const FHitResult& Hit : Hits)
+		{
+			ABRCharacter* Victim = Cast<ABRCharacter>(Hit.GetActor());
+			if (Victim && Victim != Shooter && !Victim->IsDead() && Victim->GetTeam() != GetOwnerTeam(Shooter))
+			{
+				Victims.Add(Victim);
+			}
+		}
+		for (AActor* Victim : Victims)
+		{
+			UGameplayStatics::ApplyDamage(Victim, TeleportKillDamage, Shooter->GetController(), this, UDamageType::StaticClass());
+		}
+
+		// arrive facing where you were looking (the disc camera uses the same view)
+		const FRotator Facing(0.0f, Shooter->GetControlRotation().Yaw, 0.0f);
+		if (Shooter->TeleportTo(Dest, Facing))
 		{
 			ActiveDisc->Destroy();
 			ActiveDisc = nullptr;
@@ -240,6 +278,45 @@ ABRTeleportDisc::ABRTeleportDisc()
 	Movement->Bounciness = 0.3f;
 	Movement->Friction = 0.6f;
 	Movement->ProjectileGravityScale = 1.0f;
+
+	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
+	Camera->SetupAttachment(Collision);
+	Camera->SetRelativeLocation(FVector(0.0f, 0.0f, 40.0f));
+	Camera->SetUsingAbsoluteRotation(true);
+	Camera->SetFieldOfView(100.0f);
+
+	PrimaryActorTick.bCanEverTick = true;
+}
+
+void ABRTeleportDisc::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+
+	// the disc camera looks wherever its thrower is aiming
+	if (const APawn* Thrower = GetInstigator())
+	{
+		if (Thrower->IsLocallyControlled() && Thrower->GetController())
+		{
+			Camera->SetWorldRotation(Thrower->GetControlRotation());
+		}
+	}
+}
+
+void ABRTeleportDisc::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	// if someone was looking through this disc, give them their own eyes back
+	if (APawn* Thrower = GetInstigator())
+	{
+		if (APlayerController* PC = Cast<APlayerController>(Thrower->GetController()))
+		{
+			if (PC->IsLocalController() && PC->GetViewTarget() == this)
+			{
+				PC->SetViewTarget(Thrower);
+			}
+		}
+	}
+
+	Super::EndPlay(EndPlayReason);
 }
 
 void ABRTeleportDisc::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const

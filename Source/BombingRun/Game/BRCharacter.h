@@ -10,6 +10,8 @@
 class ABRBall;
 class UTextRenderComponent;
 class AShooterWeapon;
+class UInputAction;
+class ABRTeleportDisc;
 
 UCLASS()
 class BOMBINGRUN_API ABRCharacter : public AShooterCharacter
@@ -41,6 +43,21 @@ protected:
 	/** Gravity scale before tuning, remembered so mutators scale from it */
 	float BaseGravityScale = 1.0f;
 
+	/** Running speed before tuning */
+	float BaseWalkSpeed = 0.0f;
+
+	/** Button that looks through the teleport disc's camera */
+	UPROPERTY(EditAnywhere, Category="Input")
+	TObjectPtr<UInputAction> DiscViewAction;
+
+	/** Set when the killing blow blows the body apart (instagib, teleport) */
+	UPROPERTY(Replicated)
+	bool bGibbed = false;
+
+	/** Direction the killing blow came from, for flinging the pieces */
+	UPROPERTY(Replicated)
+	FVector_NetQuantizeNormal GibDirection;
+
 public:
 
 	ABRCharacter();
@@ -54,6 +71,19 @@ protected:
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void OnRep_PlayerState() override;
 	virtual void PossessedBy(AController* NewController) override;
+	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
+
+	/** Look through the disc camera, or back to normal */
+	void ToggleDiscView();
+
+	/** The disc this player has out, if any (owning client and server) */
+	ABRTeleportDisc* GetMyDisc() const;
+
+	/** Gib instead of ragdoll when needed */
+	virtual void HandleDeathPresentation() override;
+
+	/** Throws body pieces around (local effect) */
+	void SpawnGibs();
 
 	/** While carrying the ball, the fire button throws instead of shooting */
 	virtual void HandleStartFiring() override;

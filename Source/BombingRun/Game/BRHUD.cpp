@@ -3,6 +3,7 @@
 #include "BRCharacter.h"
 #include "BRGameState.h"
 #include "BRPlayerState.h"
+#include "BRWeapons.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/Font.h"
@@ -14,6 +15,59 @@ void ABRHUD::DrawCentered(const FString& Text, float Y, const FLinearColor& Colo
 	float W = 0.0f, H = 0.0f;
 	GetTextSize(Text, W, H, Font, Scale);
 	DrawText(Text, Color, (Canvas->ClipX - W) * 0.5f, Y, Font, Scale);
+}
+
+void ABRHUD::DrawDiscCamera(UFont* Font, float UIScale)
+{
+	const FVector2D Mid(Canvas->ClipX * 0.5f, Canvas->ClipY * 0.5f);
+	const float Radius = Canvas->ClipY * 0.46f;
+	const float Far = Canvas->ClipX + Canvas->ClipY;
+	const FLinearColor Black(0.0f, 0.0f, 0.0f, 1.0f);
+
+	// black out everything outside a circle with lots of thick spokes
+	const int32 Spokes = 180;
+	const float Thickness = Radius * 2.0f * PI / Spokes * 4.0f;
+	for (int32 i = 0; i < Spokes; ++i)
+	{
+		const float Angle = 2.0f * PI * i / Spokes;
+		const FVector2D Dir(FMath::Cos(Angle), FMath::Sin(Angle));
+		const FVector2D Start = Mid + Dir * (Radius + Thickness * 0.5f);
+		const FVector2D End = Mid + Dir * Far;
+		DrawLine(Start.X, Start.Y, End.X, End.Y, Black, Thickness);
+	}
+
+	// lens rim
+	const FLinearColor Rim(0.6f, 0.9f, 1.0f, 0.8f);
+	const int32 RimSegments = 96;
+	for (int32 i = 0; i < RimSegments; ++i)
+	{
+		const float A0 = 2.0f * PI * i / RimSegments;
+		const float A1 = 2.0f * PI * (i + 1) / RimSegments;
+		const FVector2D P0 = Mid + FVector2D(FMath::Cos(A0), FMath::Sin(A0)) * Radius;
+		const FVector2D P1 = Mid + FVector2D(FMath::Cos(A1), FMath::Sin(A1)) * Radius;
+		DrawLine(P0.X, P0.Y, P1.X, P1.Y, Rim, 2.0f);
+	}
+
+	// crosshair with a gap in the middle
+	const float Gap = 12.0f * UIScale;
+	const float Arm = Radius * 0.85f;
+	DrawLine(Mid.X - Arm, Mid.Y, Mid.X - Gap, Mid.Y, Rim, 1.5f);
+	DrawLine(Mid.X + Gap, Mid.Y, Mid.X + Arm, Mid.Y, Rim, 1.5f);
+	DrawLine(Mid.X, Mid.Y - Arm, Mid.X, Mid.Y - Gap, Rim, 1.5f);
+	DrawLine(Mid.X, Mid.Y + Gap, Mid.X, Mid.Y + Arm, Rim, 1.5f);
+
+	// small tick marks along the crosshair
+	for (int32 i = 1; i <= 4; ++i)
+	{
+		const float D = Arm * i / 5.0f;
+		const float T = 6.0f * UIScale;
+		DrawLine(Mid.X - D, Mid.Y - T, Mid.X - D, Mid.Y + T, Rim, 1.0f);
+		DrawLine(Mid.X + D, Mid.Y - T, Mid.X + D, Mid.Y + T, Rim, 1.0f);
+		DrawLine(Mid.X - T, Mid.Y - D, Mid.X + T, Mid.Y - D, Rim, 1.0f);
+		DrawLine(Mid.X - T, Mid.Y + D, Mid.X + T, Mid.Y + D, Rim, 1.0f);
+	}
+
+	DrawCentered(TEXT("DISC CAMERA  -  fire to teleport, right click to return"), Canvas->ClipY - 50.0f * UIScale, Rim, Font, 1.1f * UIScale);
 }
 
 void ABRHUD::DrawHUD()
@@ -29,6 +83,12 @@ void ABRHUD::DrawHUD()
 	UFont* Big = GEngine->GetLargeFont();
 	UFont* Small = GEngine->GetMediumFont();
 	const float UIScale = Canvas->ClipY / 1080.0f;
+
+	// looking through the teleport disc: dark lens edge and a crosshair
+	if (PlayerOwner && Cast<ABRTeleportDisc>(PlayerOwner->GetViewTarget()))
+	{
+		DrawDiscCamera(Small, UIScale);
+	}
 
 	// scores
 	const FString Score = FString::Printf(TEXT("RED  %d   :   %d  BLUE"), GS->GetTeamScore(BRTeam::Red), GS->GetTeamScore(BRTeam::Blue));

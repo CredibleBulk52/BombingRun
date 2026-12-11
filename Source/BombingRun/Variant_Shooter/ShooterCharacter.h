@@ -144,7 +144,7 @@ protected:
 	void OnRep_CurrentWeapon();
 
 	/** Plays the visual/physical side of death on whichever machine runs it */
-	void HandleDeathPresentation();
+	virtual void HandleDeathPresentation();
 
 public:
 

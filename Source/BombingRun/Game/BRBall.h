@@ -107,6 +107,22 @@ protected:
 	/** Falling off the map sends the ball home instead of deleting it */
 	virtual void FellOutOfWorld(const class UDamageType& DmgType) override;
 
+public:
+	/** Shots knock a loose ball off course */
+	virtual float TakeDamage(float Damage, struct FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser) override;
+
+protected:
+	/** Speed a shot adds to a loose ball, per point of damage (capped below) */
+	UPROPERTY(EditAnywhere, Category="Ball")
+	float ShotPushPerDamage = 30.0f;
+
+	UPROPERTY(EditAnywhere, Category="Ball", meta=(Units="cm/s"))
+	float MinShotPush = 400.0f;
+
+	UPROPERTY(EditAnywhere, Category="Ball", meta=(Units="cm/s"))
+	float MaxShotPush = 1500.0f;
+
+
 	UFUNCTION()
 	void OnBallOverlap(UPrimitiveComponent* OverlappedComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult);
 

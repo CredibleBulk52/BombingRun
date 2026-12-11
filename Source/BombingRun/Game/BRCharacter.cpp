@@ -3,6 +3,11 @@
 #include "BRGameMode.h"
 #include "BRGameState.h"
 #include "BRPlayerState.h"
+#include "BRWeapons.h"
+#include "BRGib.h"
+#include "EnhancedInputComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Kismet/GameplayStatics.h"
 #include "ShooterWeapon.h"
 #include "Components/TextRenderComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -28,6 +33,8 @@ void ABRCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
 	DOREPLIFETIME(ABRCharacter, CarriedBall);
+	DOREPLIFETIME(ABRCharacter, bGibbed);
+	DOREPLIFETIME(ABRCharacter, GibDirection);
 }
 
 void ABRCharacter::BeginPlay()
@@ -35,6 +42,7 @@ void ABRCharacter::BeginPlay()
 	Super::BeginPlay();
 
 	BaseGravityScale = GetCharacterMovement()->GravityScale;
+	BaseWalkSpeed = GetCharacterMovement()->MaxWalkSpeed;
 
 	// pick up the current gameplay tuning (works on server and clients)
 	if (ABRGameState* GS = GetWorld()->GetGameState<ABRGameState>())
@@ -90,6 +98,104 @@ void ABRCharacter::Tick(float DeltaSeconds)
 	{
 		const FVector CamLoc = GetWorld()->GetFirstPlayerController()->PlayerCameraManager->GetCameraLocation();
 		NameTag->SetWorldRotation((CamLoc - NameTag->GetComponentLocation()).Rotation());
+	}
+
+	// leave the disc camera if the disc gun is no longer in hand
+	if (IsLocallyControlled())
+	{
+		APlayerController* PC = Cast<APlayerController>(GetController());
+		if (PC && PC->GetViewTarget() != this && Cast<ABRTeleportDisc>(PC->GetViewTarget()) && (IsDead() || !GetMyDisc()))
+		{
+			PC->SetViewTarget(this);
+		}
+	}
+}
+
+void ABRCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
+{
+	Super::SetupPlayerInputComponent(PlayerInputComponent);
+
+	if (UEnhancedInputComponent* EIC = Cast<UEnhancedInputComponent>(PlayerInputComponent))
+	{
+		if (DiscViewAction)
+		{
+			EIC->BindAction(DiscViewAction, ETriggerEvent::Started, this, &ABRCharacter::ToggleDiscView);
+		}
+	}
+}
+
+ABRTeleportDisc* ABRCharacter::GetMyDisc() const
+{
+	const ABRDiscLauncher* Launcher = Cast<ABRDiscLauncher>(CurrentWeapon);
+	return Launcher ? Launcher->GetActiveDisc() : nullptr;
+}
+
+void ABRCharacter::ToggleDiscView()
+{
+	APlayerController* PC = Cast<APlayerController>(GetController());
+	if (!PC || IsDead())
+	{
+		return;
+	}
+
+	if (PC->GetViewTarget() != this)
+	{
+		PC->SetViewTarget(this);
+	}
+	else if (ABRTeleportDisc* Disc = GetMyDisc())
+	{
+		PC->SetViewTarget(Disc);
+	}
+}
+
+void ABRCharacter::HandleDeathPresentation()
+{
+	const bool bFirstTime = !bDeathHandledLocally;
+
+	Super::HandleDeathPresentation();
+
+	if (bFirstTime && bGibbed)
+	{
+		SpawnGibs();
+	}
+}
+
+void ABRCharacter::SpawnGibs()
+{
+	// nothing to see on a dedicated server
+	if (GetNetMode() == NM_DedicatedServer)
+	{
+		return;
+	}
+
+	USkeletalMeshComponent* Body = GetMesh();
+	auto BoneLoc = [Body, this](FName Bone, const FVector& Fallback)
+	{
+		return (Body && Body->DoesSocketExist(Bone)) ? Body->GetSocketLocation(Bone) : GetActorLocation() + Fallback;
+	};
+
+	const FLinearColor Color = BRTeam::GetColor(GetTeam()) * 0.6f + FLinearColor(0.25f, 0.25f, 0.25f);
+	const FVector Center = GetActorLocation();
+	const FVector Push = FVector(GibDirection) * 500.0f;
+
+	// head, torso, two arms, two legs
+	ABRGib::SpawnPiece(this, EBRGibShape::Head, BoneLoc("head", FVector(0, 0, 70)), BoneLoc("head", FVector(0, 0, 90)), Color, Center, Push);
+	ABRGib::SpawnPiece(this, EBRGibShape::Torso, BoneLoc("pelvis", FVector(0, 0, 0)), BoneLoc("neck_01", FVector(0, 0, 60)), Color, Center, Push);
+	ABRGib::SpawnPiece(this, EBRGibShape::Limb, BoneLoc("upperarm_l", FVector(0, -25, 50)), BoneLoc("hand_l", FVector(0, -60, 10)), Color, Center, Push);
+	ABRGib::SpawnPiece(this, EBRGibShape::Limb, BoneLoc("upperarm_r", FVector(0, 25, 50)), BoneLoc("hand_r", FVector(0, 60, 10)), Color, Center, Push);
+	ABRGib::SpawnPiece(this, EBRGibShape::Limb, BoneLoc("thigh_l", FVector(0, -12, -5)), BoneLoc("foot_l", FVector(0, -12, -85)), Color, Center, Push);
+	ABRGib::SpawnPiece(this, EBRGibShape::Limb, BoneLoc("thigh_r", FVector(0, 12, -5)), BoneLoc("foot_r", FVector(0, 12, -85)), Color, Center, Push);
+
+	// the body itself is gone
+	if (Body)
+	{
+		Body->SetVisibility(false, true);
+		Body->SetSimulatePhysics(false);
+		Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	}
+	if (CurrentWeapon)
+	{
+		CurrentWeapon->SetActorHiddenInGame(true);
 	}
 }
 
@@ -201,6 +307,18 @@ float ABRCharacter::TakeDamage(float Damage, FDamageEvent const& DamageEvent, AC
 		Damage *= GS->GetTuning().DamageScale;
 	}
 
+	// a killing beam or teleport blows the body apart
+	if (!IsDead() && Damage >= GetCurrentHP() && (Cast<ABRBeamWeapon>(DamageCauser) || Cast<ABRDiscLauncher>(DamageCauser)))
+	{
+		bGibbed = true;
+		FVector From = DamageCauser->GetActorLocation();
+		if (EventInstigator && EventInstigator->GetPawn())
+		{
+			From = EventInstigator->GetPawn()->GetActorLocation();
+		}
+		GibDirection = (GetActorLocation() - From).GetSafeNormal();
+	}
+
 	return Super::TakeDamage(Damage, DamageEvent, EventInstigator, DamageCauser);
 }
 
@@ -209,6 +327,10 @@ void ABRCharacter::ApplyTuning(const FBRGameplayTuning& Tuning)
 	UCharacterMovementComponent* Move = GetCharacterMovement();
 	Move->GravityScale = BaseGravityScale * Tuning.GravityScale;
 	Move->AirControl = Tuning.AirControl;
+	if (BaseWalkSpeed > 0.0f)
+	{
+		Move->MaxWalkSpeed = BaseWalkSpeed * Tuning.WalkSpeedScale;
+	}
 	JumpMaxCount = Tuning.MaxJumps;
 }
 

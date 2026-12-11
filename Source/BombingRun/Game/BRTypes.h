@@ -83,4 +83,8 @@ struct FBRGameplayTuning
 	/** Multiplier on all weapon damage (huge values give one-hit kills) */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Tuning", meta=(ClampMin=0))
 	float DamageScale = 1.0f;
+
+	/** Multiplier on ground running speed */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Tuning", meta=(ClampMin=0.1))
+	float WalkSpeedScale = 1.1f;
 };

@@ -11,6 +11,7 @@ class USphereComponent;
 class UStaticMeshComponent;
 class UProjectileMovementComponent;
 class UPointLightComponent;
+class UCameraComponent;
 class ABRTeleportDisc;
 
 /**
@@ -65,12 +66,20 @@ protected:
 	UPROPERTY(EditAnywhere, Category="Disc")
 	TSubclassOf<ABRTeleportDisc> DiscClass;
 
-	/** The disc currently out in the world (server) */
-	UPROPERTY()
+	/** The disc currently out in the world (server and owner) */
+	UPROPERTY(Replicated)
 	TObjectPtr<ABRTeleportDisc> ActiveDisc;
+
+	/** Damage dealt to enemies standing in the teleport path */
+	UPROPERTY(EditAnywhere, Category="Disc")
+	float TeleportKillDamage = 100000.0f;
 
 public:
 	ABRDiscLauncher();
+
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+	ABRTeleportDisc* GetActiveDisc() const { return ActiveDisc; }
 
 protected:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
@@ -97,6 +106,10 @@ class BOMBINGRUN_API ABRTeleportDisc : public AActor
 	UPROPERTY(VisibleAnywhere, Category="Components")
 	TObjectPtr<UProjectileMovementComponent> Movement;
 
+	/** What the thrower sees when looking through the disc */
+	UPROPERTY(VisibleAnywhere, Category="Components")
+	TObjectPtr<UCameraComponent> Camera;
+
 	/** Owner's team, for colour and for who may destroy it */
 	UPROPERTY(ReplicatedUsing=OnRep_Team)
 	uint8 Team = 255;
@@ -106,11 +119,13 @@ public:
 
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual float TakeDamage(float Damage, struct FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser) override;
+	virtual void Tick(float DeltaSeconds) override;
 
 	void SetTeam(uint8 InTeam);
 
 protected:
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 	UFUNCTION()
 	void OnRep_Team();

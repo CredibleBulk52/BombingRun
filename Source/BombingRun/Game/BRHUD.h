@@ -18,5 +18,7 @@ public:
 protected:
 
 	/** Draws text centred horizontally at the given height */
+	void DrawDiscCamera(class UFont* Font, float UIScale);
+
 	void DrawCentered(const FString& Text, float Y, const FLinearColor& Color, UFont* Font, float Scale = 1.0f);
 };

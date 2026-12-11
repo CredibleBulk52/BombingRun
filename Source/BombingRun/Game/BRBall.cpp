@@ -8,11 +8,14 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "TimerManager.h"
+#include "Engine/DamageEvents.h"
 #include "UObject/ConstructorHelpers.h"
 #include "Net/UnrealNetwork.h"
 
 ABRBall::ABRBall()
 {
+	SetCanBeDamaged(true);
+
 	bReplicates = true;
 	SetReplicatingMovement(true);
 	bAlwaysRelevant = true;
@@ -225,6 +228,43 @@ void ABRBall::Release(const FVector& StartLocation, const FVector& Velocity, boo
 	GetWorld()->GetTimerManager().SetTimer(ReturnTimer, this, &ABRBall::ReturnHome, ReturnTime, false);
 }
 
+float ABRBall::TakeDamage(float Damage, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
+{
+	if (!HasAuthority() || BallState != EBRBallState::Loose || Damage <= 0.0f)
+	{
+		return 0.0f;
+	}
+
+	// which way was the shot going?
+	FVector Dir = FVector::ZeroVector;
+	if (DamageEvent.IsOfType(FPointDamageEvent::ClassID))
+	{
+		Dir = static_cast<const FPointDamageEvent&>(DamageEvent).ShotDirection;
+	}
+	if (Dir.IsNearlyZero() && DamageCauser)
+	{
+		Dir = DamageCauser->GetVelocity();
+	}
+	if (Dir.IsNearlyZero() && DamageCauser)
+	{
+		Dir = GetActorLocation() - DamageCauser->GetActorLocation();
+	}
+	Dir = Dir.GetSafeNormal();
+	if (Dir.IsNearlyZero())
+	{
+		return 0.0f;
+	}
+
+	const float Push = FMath::Clamp(Damage * ShotPushPerDamage, MinShotPush, MaxShotPush);
+
+	// wake the movement up again if the ball had come to rest
+	Movement->SetUpdatedComponent(Collision);
+	Movement->Activate(true);
+	Movement->Velocity = Movement->Velocity + Dir * Push;
+
+	return Damage;
+}
+
 void ABRBall::OnBallStopped(const FHitResult& ImpactResult)
 {
 	// once it stops rolling it's no longer a throw
@@ -292,6 +332,9 @@ void ABRBall::UpdateStatePresentation()
 
 	// a carried ball shouldn't bump into things or trigger goals by itself
 	Collision->SetCollisionEnabled(bCarried ? ECollisionEnabled::NoCollision : ECollisionEnabled::QueryOnly);
+
+	// only a loose ball can be shot
+	Collision->SetCollisionResponseToChannel(ECC_GameTraceChannel1, BallState == EBRBallState::Loose ? ECR_Block : ECR_Ignore);
 
 	if (HasAuthority())
 	{
