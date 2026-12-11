@@ -155,22 +155,23 @@ namespace BRArena
 	{
 		auto F = [&](float X0, float Y0, float Z0, float X1, float Y1, float Z1) { G.Set(S.P(FVector(X0, Y0, Z0)), S.P(FVector(X1, Y1, Z1)), 1); };
 
-		// --- midfield (the red pass fills the other half)
+		// --- midfield (the red pass fills the other half). No outer walls: the arena floats, and falling off is lethal.
 		F(-3200, -2800, -1400,   3200,  2800,     0);   // courtyard floor
 		F(-3200,  2800, -1400,   3200,  3600, -1300);   // bottom of the side pit
 		F(-3200,  3600, -1400,   3200,  4400,   400);   // raised side ledge
-		F(-9400,  4400, -1400,   9400,  4800,  4000);   // outer side wall
-		F( 9000, -4800, -1400,   9400,  4800,  4000);   // outer end wall
-		F( 1500,   700,     0,   1900,  1300,   400);   // cover blocks
-		F( 1500, -1300,     0,   1900,  -700,   400);
+		F( 1200,  2000,     0,   1600,  2400,   400);   // cover blocks
+		F( 1200, -2400,     0,   1600, -2000,   400);
 		F( -600,  1700,   800,    600,  2300,   900);   // floating platform over the side
+
+		// --- approach to the base: an open-top corridor whose thick walls are walkways at mid level
+		F( 1800, -1500,     0,   3200,  -500,   400);   // walkway / corridor wall (to the upper hallway door)
+		F( 1800,   500,     0,   3200,  1500,   400);   // walkway / corridor wall (to the mid hall door)
 
 		// --- base exterior
 		F( 3200, -2800, -1400,   9000,  4400,  2000);   // base block (rooms are carved out of it)
 		F( 2600,  2800, -1400,   3200,  4400,   400);   // landing in front of the side corridor door
 		F( 3200, -4400, -1400,   6000, -2800,   400);   // jump-pad yard
 		F( 6000, -4400, -1400,   9000, -2800,  2000);   // solid behind the yard
-		F( 2600, -1300,   300,   3200,  -500,   400);   // end of the upper bridge
 		F( 5400,  -700,  2000,   5800,   700,  2300);   // roof cover
 		F( 4000,  1600,  2000,   4600,  2200,  2400);
 	}
@@ -180,20 +181,25 @@ namespace BRArena
 	{
 		auto C = [&](float X0, float Y0, float Z0, float X1, float Y1, float Z1) { G.Set(S.P(FVector(X0, Y0, Z0)), S.P(FVector(X1, Y1, Z1)), 0); };
 
-		C( 6000, -2600,  -800,   8800,  2600,  1900);   // goal room
-		C( 7000,  -800,  1900,   8200,   800,  2000);   // roof hole above the goal
-		C( 7400, -2600, -1400,   7900,  2600,  -800);   // lethal trench in front of the goal
-		C( 3200, -1300,   400,   6000,  -500,  1200);   // upper hallway (fast route)
-		C( 4400, -2500,   400,   5200, -1500,  2000);   // jump-pad shaft up to the roof
-		C( 4400, -1500,   400,   5200, -1300,  1200);   //   ...its opening off the upper hallway
-		C( 3200,   600,     0,   3400,  1600,   700);   // lower door
-		C( 3400,   200,     0,   4800,  2000,   900);   // foyer
-		C( 3600,   200,  -800,   4800,   800,     0);   // stairwell down to the tunnel
-		C( 3400, -2400,  -800,   4200,   800,  -200);   // lower tunnel, first leg
-		C( 3400, -2400,  -800,   6000, -1600,  -200);   // lower tunnel, second leg into the goal room
-		C( 3200,  2800,   400,   7200,  3600,  1200);   // side corridor (flank)
-		C( 6400,  2600,   400,   7200,  2800,  1200);   //   ...its opening into the goal room
-		C( 4000,  2000,     0,   4800,  2800,  1200);   // foyer to side corridor link
+		// goal room: a deep lethal pit; you can only stand on the catwalks (added in step 3)
+		C( 6000, -2600, -1400,   8800,  2600,  1900);
+		C( 7300,  -800,  1900,   8500,   800,  2000);   // roof hole above the goal
+
+		// ground level: central door -> foyer -> stairs down -> lower tunnel -> up onto the lower catwalk
+		C( 3200,  -500,     0,   3400,   500,   700);   // central door (end of the open-top corridor)
+		C( 3400,  -500,     0,   4800,   500,   900);   // foyer
+		C( 4800,  -500,  -800,   5800,   500,   900);   // stairwell down
+		C( 5000, -2400,  -800,   5800,  -500,  -200);   // tunnel, bends toward the side
+		C( 5000, -2400,  -800,   6000, -1600,   200);   // tunnel end, climbs up into the goal room
+
+		// mid level: two doors either side of the corridor
+		C( 3200, -1500,   400,   6000,  -700,  1200);   // upper hallway (fast route) onto the upper catwalk
+		C( 4400, -2500,   400,   5200, -1700,  2000);   // jump-pad shaft up to the roof
+		C( 4400, -1700,   400,   5200, -1500,  1200);   //   ...its opening off the upper hallway
+		C( 3200,   700,   400,   4400,  1500,  1200);   // mid hall
+		C( 3600,  1500,   400,   4400,  2800,  1200);   //   ...turning into the side corridor
+		C( 3200,  2800,   400,   7200,  3600,  1200);   // side corridor (flank), with its own outside door
+		C( 6400,  2600,   400,   7200,  2800,  1200);   //   ...its opening onto the upper catwalk
 	}
 
 	/** Step 3: things that sit inside carved rooms */
@@ -201,12 +207,23 @@ namespace BRArena
 	{
 		auto F = [&](float X0, float Y0, float Z0, float X1, float Y1, float Z1) { G.Set(S.P(FVector(X0, Y0, Z0)), S.P(FVector(X1, Y1, Z1)), 1); };
 
-		F( 7400, -2600, -1400,   7900,  2600, -1300);   // trench bottom
-		F( 7400, -2200,  -900,   7900, -1700,  -800);   // bridges over the trench
-		F( 7400,  1700,  -900,   7900,  2200,  -800);
-		F( 6000, -2600,   300,   6700,  2600,   400);   // front balcony
-		F( 6700, -2600,   300,   8800, -1900,   400);   // side balconies
-		F( 6700,  1900,   300,   8800,  2600,   400);
+		F( 6000, -2600, -1400,   8800,  2600, -1300);   // pit bottom (under the lethal zone)
+
+		// lower catwalk ring (walk height -300), all the way round, including behind the goal
+		F( 6000, -2600,  -400,   6400,  2600,  -300);   // front
+		F( 8300, -2600,  -400,   8800,  2600,  -300);   // behind the goal
+		F( 6400, -2600,  -400,   8300, -2100,  -300);   // sides
+		F( 6400,  2100,  -400,   8300,  2600,  -300);
+
+		// upper catwalk ring (walk height 400), narrower and against the walls
+		F( 6000, -2600,   300,   6600,  2600,   400);   // front (upper hallway arrives here)
+		F( 6600, -2600,   300,   8800, -2300,   400);   // sides
+		F( 6600,  2300,   300,   8800,  2600,   400);
+		F( 8500, -2300,   300,   8800,  2300,   400);   // behind the goal
+
+		// landings at the top of the side stairs
+		F( 7900, -2600,   300,   8300, -1700,   400);
+		F( 7900,  1700,   300,   8300,  2600,   400);
 	}
 
 	class FBuilder
@@ -341,10 +358,17 @@ namespace BRArena
 		const FLinearColor Color = BRTeam::GetColor(S.Team());
 		auto L = [&](const TCHAR* Name) { return FString::Printf(TEXT("%s_%s"), *Team, Name); };
 
-		// ramps
-		B.Ramp(S.P(FVector(1400, -900, 0)), S.P(FVector(2600, -900, 400)), 800.0f, L(TEXT("BridgeRamp")));
-		B.Ramp(S.P(FVector(3600, 500, -800)), S.P(FVector(4800, 500, 0)), 600.0f, L(TEXT("TunnelStairs")));
-		B.Ramp(S.P(FVector(4400, 2000, 0)), S.P(FVector(4400, 2800, 400)), 800.0f, L(TEXT("FoyerToCorridorRamp")));
+		// ramps up onto the corridor walkways from the midfield
+		B.Ramp(S.P(FVector(1000, -1000, 0)), S.P(FVector(1800, -1000, 400)), 1000.0f, L(TEXT("WalkwayRamp_A")));
+		B.Ramp(S.P(FVector(1000, 1000, 0)), S.P(FVector(1800, 1000, 400)), 1000.0f, L(TEXT("WalkwayRamp_B")));
+
+		// stairs inside the base
+		B.Ramp(S.P(FVector(5800, 0, -800)), S.P(FVector(4800, 0, 0)), 1000.0f, L(TEXT("FoyerStairsDown")));
+		B.Ramp(S.P(FVector(5200, -2000, -800)), S.P(FVector(6000, -2000, -300)), 800.0f, L(TEXT("TunnelRampUp")));
+
+		// goal room side stairs: lower catwalk up to the upper catwalk
+		B.Ramp(S.P(FVector(6700, -1900, -300)), S.P(FVector(7900, -1900, 400)), 400.0f, L(TEXT("GoalRoomStairs_A")));
+		B.Ramp(S.P(FVector(6700, 1900, -300)), S.P(FVector(7900, 1900, 400)), 400.0f, L(TEXT("GoalRoomStairs_B")));
 
 		// stepping stones across the side pit
 		for (float X : { -1600.0f, 0.0f, 1600.0f })
@@ -354,17 +378,16 @@ namespace BRArena
 
 		// lethal zones
 		B.Hazard(S.P(FVector(-3200, 2800, -1300)), S.P(FVector(3200, 3600, -600)), L(TEXT("SidePit")));
-		B.Hazard(S.P(FVector(7400, -2600, -1300)), S.P(FVector(7900, 2600, -1000)), L(TEXT("GoalTrench")));
+		B.Hazard(S.P(FVector(6000, -2600, -1300)), S.P(FVector(8800, 2600, -900)), L(TEXT("GoalRoomPit")));
 
 		// jump pads
 		B.Pad(S.P(FVector(5600, -3600, 400)), S.P(FVector(5600, -1000, 2000)), L(TEXT("Pad_YardToRoof")));
 		B.Pad(S.P(FVector(2900, 4000, 400)), S.P(FVector(4200, 2400, 2000)), L(TEXT("Pad_LandingToRoof")));
-		B.Pad(S.P(FVector(4800, -2000, 400)), S.P(FVector(5700, -2000, 2000)), L(TEXT("Pad_ShaftToRoof")));
-		B.Pad(S.P(FVector(6900, 1000, -800)), S.P(FVector(7600, 2250, 400)), L(TEXT("Pad_GoalFloorToBalcony")));
+		B.Pad(S.P(FVector(4800, -2100, 400)), S.P(FVector(5700, -2100, 2000)), L(TEXT("Pad_ShaftToRoof")));
 
-		// the goal this team defends: high up in front of the back wall, facing the midfield
+		// the goal this team defends: hanging over the pit, with a catwalk behind it
 		{
-			const FVector Location = S.P(FVector(8400, 0, 500));
+			const FVector Location = S.P(FVector(7900, 0, 500));
 			const FRotator Rotation(0.0f, S.Yaw(90.0f), 0.0f);
 			ABRGoal* Goal = B.Spawn<ABRGoal>(Location, Rotation, FName("Gameplay"), L(TEXT("Goal")));
 			if (Goal)
@@ -374,10 +397,10 @@ namespace BRArena
 			B.Finish(Goal, Location, Rotation);
 		}
 
-		// player starts on the balconies, facing out of the base
+		// player starts on the upper catwalk, facing out of the base
 		const FVector Starts[] = {
-			FVector(6350, -2000, 500), FVector(6350, -1000, 500), FVector(6350, 1000, 500), FVector(6350, 2000, 500),
-			FVector(7600, -2250, 500), FVector(7600, 2250, 500), FVector(8400, -2250, 500), FVector(8400, 2250, 500) };
+			FVector(6300, -1800, 500), FVector(6300, -900, 500), FVector(6300, 900, 500), FVector(6300, 1800, 500),
+			FVector(7300, -2450, 500), FVector(7300, 2450, 500), FVector(8650, -1200, 500), FVector(8650, 1200, 500) };
 		int32 Index = 0;
 		for (const FVector& Start : Starts)
 		{
@@ -392,18 +415,20 @@ namespace BRArena
 		}
 
 		// team-colour markers so you can tell which base you are looking at
-		B.Glow(S.P(FVector(3195, -900, 1600)), FVector(10, 600, 600), Color, L(TEXT("Banner_Upper")));
-		B.Glow(S.P(FVector(3195, 1100, 800)), FVector(10, 1000, 100), Color, L(TEXT("Stripe_LowerDoor")));
+		B.Glow(S.P(FVector(3195, 0, 1300)), FVector(10, 1000, 500), Color, L(TEXT("Banner_Front")));
+		B.Glow(S.P(FVector(3195, -1100, 1250)), FVector(10, 800, 80), Color, L(TEXT("Stripe_UpperDoor")));
+		B.Glow(S.P(FVector(3195, 1100, 1250)), FVector(10, 800, 80), Color, L(TEXT("Stripe_MidDoor")));
 		B.Glow(S.P(FVector(3195, 3200, 1300)), FVector(10, 800, 100), Color, L(TEXT("Stripe_SideDoor")));
 		B.Glow(S.P(FVector(8795, 0, 1300)), FVector(10, 1600, 300), Color, L(TEXT("Banner_GoalRoom")));
 
 		// lights inside the base
 		B.Light(S.P(FVector(7400, 0, 1400)), 20000.0f, 5000.0f, L(TEXT("Light_GoalRoom")));
-		B.Light(S.P(FVector(7400, 0, -400)), 8000.0f, 3000.0f, L(TEXT("Light_GoalFloor")));
-		B.Light(S.P(FVector(4100, 1300, 700)), 8000.0f, 2500.0f, L(TEXT("Light_Foyer")));
-		B.Light(S.P(FVector(3800, -1000, -350)), 6000.0f, 2000.0f, L(TEXT("Light_Tunnel1")));
-		B.Light(S.P(FVector(5000, -2000, -350)), 6000.0f, 2000.0f, L(TEXT("Light_Tunnel2")));
-		B.Light(S.P(FVector(4600, -900, 1000)), 6000.0f, 2500.0f, L(TEXT("Light_UpperHall")));
+		B.Light(S.P(FVector(7400, 0, 0)), 8000.0f, 3500.0f, L(TEXT("Light_GoalCatwalks")));
+		B.Light(S.P(FVector(4100, 0, 700)), 8000.0f, 2500.0f, L(TEXT("Light_Foyer")));
+		B.Light(S.P(FVector(5400, -1000, -400)), 6000.0f, 2000.0f, L(TEXT("Light_Tunnel1")));
+		B.Light(S.P(FVector(5600, -2000, -300)), 6000.0f, 2000.0f, L(TEXT("Light_Tunnel2")));
+		B.Light(S.P(FVector(4600, -1100, 1000)), 6000.0f, 2500.0f, L(TEXT("Light_UpperHall")));
+		B.Light(S.P(FVector(3800, 1100, 1000)), 6000.0f, 2500.0f, L(TEXT("Light_MidHall")));
 		B.Light(S.P(FVector(5200, 3200, 1000)), 6000.0f, 2500.0f, L(TEXT("Light_SideCorridor")));
 	}
 
@@ -411,6 +436,9 @@ namespace BRArena
 	{
 		// raised round platform in the middle, with the ball on top
 		B.Column(FVector(0, 0, 0), 700.0f, 250.0f, TEXT("CentrePlatform"));
+
+		// the arena has no outer walls: a wide lethal sea far below catches anyone who falls off
+		B.Hazard(FVector(-15000, -11000, -2600), FVector(15000, 11000, -1500), TEXT("FallZone"));
 		{
 			const FVector Location(0, 0, 330);
 			ABRBall* Ball = B.Spawn<ABRBall>(Location, FRotator::ZeroRotator, FName("Gameplay"), TEXT("Ball"));
@@ -489,7 +517,7 @@ int32 UBRBuildArenaCommandlet::Main(const FString& Params)
 	AWorldSettings* Settings = World->GetWorldSettings();
 	Settings->DefaultGameMode = GameModeClass;
 	Settings->bEnableWorldBoundsChecks = true;
-	Settings->KillZ = -2500.0f;
+	Settings->KillZ = -4000.0f;
 
 	FBuilder Builder;
 	Builder.World = World;
