@@ -25,6 +25,12 @@ public class BombingRun : ModuleRules
 
 		PrivateDependencyModuleNames.AddRange(new string[] { });
 
+		// the map-building commandlet uses editor code
+		if (Target.bBuildEditor)
+		{
+			PrivateDependencyModuleNames.Add("UnrealEd");
+		}
+
 		PublicIncludePaths.AddRange(new string[] {
 			"BombingRun",
 			"BombingRun/Variant_Horror",

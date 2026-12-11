@@ -42,6 +42,9 @@ public:
 
 	uint8 GetDefendingTeam() const { return DefendingTeam; }
 
+	/** For map building tools: set before the goal finishes spawning */
+	void SetDefendingTeam(uint8 Team) { DefendingTeam = Team; }
+
 protected:
 
 	virtual void BeginPlay() override;

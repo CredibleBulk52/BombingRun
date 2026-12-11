@@ -1,0 +1,564 @@
+#include "BRBuildArenaCommandlet.h"
+#include "BombingRun.h"
+
+#if WITH_EDITOR
+#include "BRArenaActors.h"
+#include "BRBall.h"
+#include "BRGoal.h"
+#include "BRTypes.h"
+#include "Components/LightComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Components/SkyAtmosphereComponent.h"
+#include "Components/SkyLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/DirectionalLight.h"
+#include "Engine/ExponentialHeightFog.h"
+#include "Engine/PointLight.h"
+#include "Engine/SkyLight.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
+#include "Engine/World.h"
+#include "GameFramework/GameModeBase.h"
+#include "GameFramework/PlayerStart.h"
+#include "GameFramework/WorldSettings.h"
+#include "EngineUtils.h"
+#include "Misc/FileHelper.h"
+#include "Misc/PackageName.h"
+#include "Misc/Paths.h"
+#include "UObject/Package.h"
+#include "UObject/SavePackage.h"
+#endif
+
+UBRBuildArenaCommandlet::UBRBuildArenaCommandlet()
+{
+	IsClient = false;
+	IsServer = false;
+	IsEditor = true;
+	LogToConsole = true;
+}
+
+#if WITH_EDITOR
+
+/*
+ * THE LAYOUT
+ *
+ * Everything is written for the BLUE base, which sits at +X. The red base is the same thing turned
+ * 180 degrees around the centre (x, y) -> (-x, -y), so both teams get exactly the same map.
+ * Units are cm. Floors: midfield 0, "mid level" (ledges, bridges, upper hallway, balconies) 400,
+ * roof 2000, goal room floor and lower tunnel -800.
+ *
+ * Solid geometry is made by filling and carving a 1 m grid, then merging it into as few boxes as possible.
+ */
+namespace BRArena
+{
+	const FVector GridMin(-9400.0f, -4800.0f, -1400.0f);
+	const FVector GridMax(9400.0f, 4800.0f, 4000.0f);
+	constexpr float Cell = 100.0f;
+
+	/** Turns blue-side coordinates into red-side ones when bRed is set */
+	struct FSide
+	{
+		bool bRed = false;
+		FVector P(const FVector& V) const { return bRed ? FVector(-V.X, -V.Y, V.Z) : V; }
+		float Yaw(float InYaw) const { return bRed ? InYaw + 180.0f : InYaw; }
+		uint8 Team() const { return bRed ? BRTeam::Red : BRTeam::Blue; }
+		FName Tag() const { return bRed ? FName("Red") : FName("Blue"); }
+	};
+
+	struct FGrid
+	{
+		int32 NX = 0, NY = 0, NZ = 0;
+		TArray<uint8> Solid;
+
+		FGrid()
+		{
+			NX = FMath::RoundToInt((GridMax.X - GridMin.X) / Cell);
+			NY = FMath::RoundToInt((GridMax.Y - GridMin.Y) / Cell);
+			NZ = FMath::RoundToInt((GridMax.Z - GridMin.Z) / Cell);
+			Solid.SetNumZeroed(NX * NY * NZ);
+		}
+
+		int32 Index(int32 X, int32 Y, int32 Z) const { return X + NX * (Y + NY * Z); }
+
+		FIntVector ToCell(const FVector& P) const
+		{
+			return FIntVector(
+				FMath::Clamp(FMath::RoundToInt((P.X - GridMin.X) / Cell), 0, NX),
+				FMath::Clamp(FMath::RoundToInt((P.Y - GridMin.Y) / Cell), 0, NY),
+				FMath::Clamp(FMath::RoundToInt((P.Z - GridMin.Z) / Cell), 0, NZ));
+		}
+
+		void Set(const FVector& A, const FVector& B, uint8 Value)
+		{
+			const FIntVector Lo = ToCell(A.ComponentMin(B));
+			const FIntVector Hi = ToCell(A.ComponentMax(B));
+			for (int32 Z = Lo.Z; Z < Hi.Z; ++Z)
+				for (int32 Y = Lo.Y; Y < Hi.Y; ++Y)
+					for (int32 X = Lo.X; X < Hi.X; ++X)
+						Solid[Index(X, Y, Z)] = Value;
+		}
+
+		/** Merges solid cells into boxes (min, max corners in cm) */
+		void MakeBoxes(TArray<TPair<FVector, FVector>>& OutBoxes) const
+		{
+			TArray<uint8> Done;
+			Done.SetNumZeroed(Solid.Num());
+			auto Free = [&](int32 X, int32 Y, int32 Z) { const int32 I = Index(X, Y, Z); return Solid[I] && !Done[I]; };
+
+			for (int32 Z = 0; Z < NZ; ++Z)
+			for (int32 Y = 0; Y < NY; ++Y)
+			for (int32 X = 0; X < NX; ++X)
+			{
+				if (!Free(X, Y, Z))
+				{
+					continue;
+				}
+				int32 EX = X;
+				while (EX + 1 < NX && Free(EX + 1, Y, Z)) { ++EX; }
+
+				int32 EY = Y;
+				for (;;)
+				{
+					if (EY + 1 >= NY) break;
+					bool bRow = true;
+					for (int32 I = X; I <= EX && bRow; ++I) { bRow = Free(I, EY + 1, Z); }
+					if (!bRow) break;
+					++EY;
+				}
+
+				int32 EZ = Z;
+				for (;;)
+				{
+					if (EZ + 1 >= NZ) break;
+					bool bSlab = true;
+					for (int32 J = Y; J <= EY && bSlab; ++J)
+						for (int32 I = X; I <= EX && bSlab; ++I)
+							bSlab = Free(I, J, EZ + 1);
+					if (!bSlab) break;
+					++EZ;
+				}
+
+				for (int32 K = Z; K <= EZ; ++K)
+					for (int32 J = Y; J <= EY; ++J)
+						for (int32 I = X; I <= EX; ++I)
+							Done[Index(I, J, K)] = 1;
+
+				OutBoxes.Add(TPair<FVector, FVector>(
+					GridMin + FVector(X, Y, Z) * Cell,
+					GridMin + FVector(EX + 1, EY + 1, EZ + 1) * Cell));
+			}
+		}
+	};
+
+	/** Step 1: solid shapes */
+	void Fills(FGrid& G, const FSide& S)
+	{
+		auto F = [&](float X0, float Y0, float Z0, float X1, float Y1, float Z1) { G.Set(S.P(FVector(X0, Y0, Z0)), S.P(FVector(X1, Y1, Z1)), 1); };
+
+		// --- midfield (the red pass fills the other half)
+		F(-3200, -2800, -1400,   3200,  2800,     0);   // courtyard floor
+		F(-3200,  2800, -1400,   3200,  3600, -1300);   // bottom of the side pit
+		F(-3200,  3600, -1400,   3200,  4400,   400);   // raised side ledge
+		F(-9400,  4400, -1400,   9400,  4800,  4000);   // outer side wall
+		F( 9000, -4800, -1400,   9400,  4800,  4000);   // outer end wall
+		F( 1500,   700,     0,   1900,  1300,   400);   // cover blocks
+		F( 1500, -1300,     0,   1900,  -700,   400);
+		F( -600,  1700,   800,    600,  2300,   900);   // floating platform over the side
+
+		// --- base exterior
+		F( 3200, -2800, -1400,   9000,  4400,  2000);   // base block (rooms are carved out of it)
+		F( 2600,  2800, -1400,   3200,  4400,   400);   // landing in front of the side corridor door
+		F( 3200, -4400, -1400,   6000, -2800,   400);   // jump-pad yard
+		F( 6000, -4400, -1400,   9000, -2800,  2000);   // solid behind the yard
+		F( 2600, -1300,   300,   3200,  -500,   400);   // end of the upper bridge
+		F( 5400,  -700,  2000,   5800,   700,  2300);   // roof cover
+		F( 4000,  1600,  2000,   4600,  2200,  2400);
+	}
+
+	/** Step 2: rooms and corridors */
+	void Carves(FGrid& G, const FSide& S)
+	{
+		auto C = [&](float X0, float Y0, float Z0, float X1, float Y1, float Z1) { G.Set(S.P(FVector(X0, Y0, Z0)), S.P(FVector(X1, Y1, Z1)), 0); };
+
+		C( 6000, -2600,  -800,   8800,  2600,  1900);   // goal room
+		C( 7000,  -800,  1900,   8200,   800,  2000);   // roof hole above the goal
+		C( 7400, -2600, -1400,   7900,  2600,  -800);   // lethal trench in front of the goal
+		C( 3200, -1300,   400,   6000,  -500,  1200);   // upper hallway (fast route)
+		C( 4400, -2500,   400,   5200, -1500,  2000);   // jump-pad shaft up to the roof
+		C( 4400, -1500,   400,   5200, -1300,  1200);   //   ...its opening off the upper hallway
+		C( 3200,   600,     0,   3400,  1600,   700);   // lower door
+		C( 3400,   200,     0,   4800,  2000,   900);   // foyer
+		C( 3600,   200,  -800,   4800,   800,     0);   // stairwell down to the tunnel
+		C( 3400, -2400,  -800,   4200,   800,  -200);   // lower tunnel, first leg
+		C( 3400, -2400,  -800,   6000, -1600,  -200);   // lower tunnel, second leg into the goal room
+		C( 3200,  2800,   400,   7200,  3600,  1200);   // side corridor (flank)
+		C( 6400,  2600,   400,   7200,  2800,  1200);   //   ...its opening into the goal room
+		C( 4000,  2000,     0,   4800,  2800,  1200);   // foyer to side corridor link
+	}
+
+	/** Step 3: things that sit inside carved rooms */
+	void InnerFills(FGrid& G, const FSide& S)
+	{
+		auto F = [&](float X0, float Y0, float Z0, float X1, float Y1, float Z1) { G.Set(S.P(FVector(X0, Y0, Z0)), S.P(FVector(X1, Y1, Z1)), 1); };
+
+		F( 7400, -2600, -1400,   7900,  2600, -1300);   // trench bottom
+		F( 7400, -2200,  -900,   7900, -1700,  -800);   // bridges over the trench
+		F( 7400,  1700,  -900,   7900,  2200,  -800);
+		F( 6000, -2600,   300,   6700,  2600,   400);   // front balcony
+		F( 6700, -2600,   300,   8800, -1900,   400);   // side balconies
+		F( 6700,  1900,   300,   8800,  2600,   400);
+	}
+
+	class FBuilder
+	{
+	public:
+		UWorld* World = nullptr;
+		UStaticMesh* Cube = nullptr;
+		UStaticMesh* Cylinder = nullptr;
+		UMaterialInterface* GridMaterial = nullptr;
+		int32 Count = 0;
+
+		template <typename T>
+		T* Spawn(const FVector& Location, const FRotator& Rotation, const FName Folder, const FString& Label)
+		{
+			FActorSpawnParameters Params;
+			Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+			Params.bDeferConstruction = true;
+			T* Actor = World->SpawnActor<T>(T::StaticClass(), Location, Rotation, Params);
+			if (Actor)
+			{
+				Actor->SetFolderPath(Folder);
+				Actor->SetActorLabel(Label);
+				++Count;
+			}
+			return Actor;
+		}
+
+		template <typename T>
+		void Finish(T* Actor, const FVector& Location, const FRotator& Rotation)
+		{
+			if (Actor)
+			{
+				Actor->FinishSpawning(FTransform(Rotation, Location));
+			}
+		}
+
+		AStaticMeshActor* Mesh(UStaticMesh* InMesh, const FVector& Center, const FRotator& Rotation, const FVector& Scale, const FName Folder, const FString& Label)
+		{
+			AStaticMeshActor* Actor = Spawn<AStaticMeshActor>(Center, Rotation, Folder, Label);
+			Finish(Actor, Center, Rotation);
+			if (Actor)
+			{
+				UStaticMeshComponent* Comp = Actor->GetStaticMeshComponent();
+				Comp->SetMobility(EComponentMobility::Static);
+				Comp->SetStaticMesh(InMesh);
+				Comp->SetMaterial(0, GridMaterial);
+				Actor->SetActorScale3D(Scale);
+			}
+			return Actor;
+		}
+
+		void Box(const FVector& Min, const FVector& Max, const FName Folder)
+		{
+			Mesh(Cube, (Min + Max) * 0.5f, FRotator::ZeroRotator, (Max - Min) / 100.0f, Folder, FString::Printf(TEXT("Block_%d"), Count));
+		}
+
+		/** A sloped slab whose top surface runs from Low to High (centre line of each end) */
+		void Ramp(const FVector& Low, const FVector& High, float Width, const FString& Label)
+		{
+			const float Thickness = 100.0f;
+			const FVector Along = High - Low;
+			const FRotator Rotation = FRotationMatrix::MakeFromXZ(Along, FVector::UpVector).Rotator();
+			const FVector Up = Rotation.RotateVector(FVector::UpVector);
+			const FVector Center = (Low + High) * 0.5f - Up * (Thickness * 0.5f);
+			Mesh(Cube, Center, Rotation, FVector((Along.Size() + 40.0f) / 100.0f, Width / 100.0f, Thickness / 100.0f), FName("Blockout/Ramps"), Label);
+		}
+
+		/** Upright cylinder from Bottom to Bottom + Height */
+		void Column(const FVector& Bottom, float Radius, float Height, const FString& Label)
+		{
+			Mesh(Cylinder, Bottom + FVector(0.0f, 0.0f, Height * 0.5f), FRotator::ZeroRotator, FVector(Radius / 50.0f, Radius / 50.0f, Height / 100.0f), FName("Blockout/Columns"), Label);
+		}
+
+		void Hazard(const FVector& Min, const FVector& Max, const FString& Label)
+		{
+			const FVector Center = (Min + Max) * 0.5f;
+			ABRHazardVolume* Actor = Spawn<ABRHazardVolume>(Center, FRotator::ZeroRotator, FName("Gameplay/Hazards"), Label);
+			if (Actor)
+			{
+				Actor->Size = (Max - Min).GetAbs();
+			}
+			Finish(Actor, Center, FRotator::ZeroRotator);
+		}
+
+		/** Jump pad sitting on Floor that lands players on Landing */
+		void Pad(const FVector& Floor, const FVector& Landing, const FString& Label)
+		{
+			const FVector Location = Floor + FVector(0.0f, 0.0f, 60.0f);
+			ABRJumpPad* Actor = Spawn<ABRJumpPad>(Location, FRotator::ZeroRotator, FName("Gameplay/JumpPads"), Label);
+			if (Actor)
+			{
+				Actor->Target = Landing - Location;
+			}
+			Finish(Actor, Location, FRotator::ZeroRotator);
+		}
+
+		void Glow(const FVector& Center, const FVector& Size, const FLinearColor& Color, const FString& Label)
+		{
+			ABRGlowBox* Actor = Spawn<ABRGlowBox>(Center, FRotator::ZeroRotator, FName("Gameplay/Markers"), Label);
+			if (Actor)
+			{
+				Actor->Color = Color;
+				Actor->SetActorScale3D(Size / 100.0f);
+			}
+			Finish(Actor, Center, FRotator::ZeroRotator);
+			if (Actor)
+			{
+				Actor->SetActorScale3D(Size / 100.0f);
+			}
+		}
+
+		void Light(const FVector& Location, float Intensity, float Radius, const FString& Label)
+		{
+			APointLight* Actor = Spawn<APointLight>(Location, FRotator::ZeroRotator, FName("Lighting"), Label);
+			Finish(Actor, Location, FRotator::ZeroRotator);
+			if (Actor)
+			{
+				UPointLightComponent* LightComp = Cast<UPointLightComponent>(Actor->GetLightComponent());
+				LightComp->SetMobility(EComponentMobility::Movable);
+				LightComp->SetIntensityUnits(ELightUnits::Unitless);
+				LightComp->SetIntensity(Intensity);
+				LightComp->SetAttenuationRadius(Radius);
+				LightComp->SetCastShadows(false);
+			}
+		}
+	};
+
+	/** Gameplay pieces, lights and extra shapes for one side */
+	void PlaceSide(FBuilder& B, const FSide& S)
+	{
+		const FString Team = S.bRed ? TEXT("Red") : TEXT("Blue");
+		const FLinearColor Color = BRTeam::GetColor(S.Team());
+		auto L = [&](const TCHAR* Name) { return FString::Printf(TEXT("%s_%s"), *Team, Name); };
+
+		// ramps
+		B.Ramp(S.P(FVector(1400, -900, 0)), S.P(FVector(2600, -900, 400)), 800.0f, L(TEXT("BridgeRamp")));
+		B.Ramp(S.P(FVector(3600, 500, -800)), S.P(FVector(4800, 500, 0)), 600.0f, L(TEXT("TunnelStairs")));
+		B.Ramp(S.P(FVector(4400, 2000, 0)), S.P(FVector(4400, 2800, 400)), 800.0f, L(TEXT("FoyerToCorridorRamp")));
+
+		// stepping stones across the side pit
+		for (float X : { -1600.0f, 0.0f, 1600.0f })
+		{
+			B.Column(S.P(FVector(X, 3200, -1300)), 200.0f, 1300.0f, L(*FString::Printf(TEXT("SteppingStone_%d"), int32(X))));
+		}
+
+		// lethal zones
+		B.Hazard(S.P(FVector(-3200, 2800, -1300)), S.P(FVector(3200, 3600, -600)), L(TEXT("SidePit")));
+		B.Hazard(S.P(FVector(7400, -2600, -1300)), S.P(FVector(7900, 2600, -1000)), L(TEXT("GoalTrench")));
+
+		// jump pads
+		B.Pad(S.P(FVector(5600, -3600, 400)), S.P(FVector(5600, -1000, 2000)), L(TEXT("Pad_YardToRoof")));
+		B.Pad(S.P(FVector(2900, 4000, 400)), S.P(FVector(4200, 2400, 2000)), L(TEXT("Pad_LandingToRoof")));
+		B.Pad(S.P(FVector(4800, -2000, 400)), S.P(FVector(5700, -2000, 2000)), L(TEXT("Pad_ShaftToRoof")));
+		B.Pad(S.P(FVector(6900, 1000, -800)), S.P(FVector(7600, 2250, 400)), L(TEXT("Pad_GoalFloorToBalcony")));
+
+		// the goal this team defends: high up in front of the back wall, facing the midfield
+		{
+			const FVector Location = S.P(FVector(8400, 0, 500));
+			const FRotator Rotation(0.0f, S.Yaw(90.0f), 0.0f);
+			ABRGoal* Goal = B.Spawn<ABRGoal>(Location, Rotation, FName("Gameplay"), L(TEXT("Goal")));
+			if (Goal)
+			{
+				Goal->SetDefendingTeam(S.Team());
+			}
+			B.Finish(Goal, Location, Rotation);
+		}
+
+		// player starts on the balconies, facing out of the base
+		const FVector Starts[] = {
+			FVector(6350, -2000, 500), FVector(6350, -1000, 500), FVector(6350, 1000, 500), FVector(6350, 2000, 500),
+			FVector(7600, -2250, 500), FVector(7600, 2250, 500), FVector(8400, -2250, 500), FVector(8400, 2250, 500) };
+		int32 Index = 0;
+		for (const FVector& Start : Starts)
+		{
+			const FVector Location = S.P(Start);
+			const FRotator Rotation(0.0f, S.Yaw(180.0f), 0.0f);
+			APlayerStart* PS = B.Spawn<APlayerStart>(Location, Rotation, FName("Gameplay/PlayerStarts"), L(*FString::Printf(TEXT("Start_%d"), Index++)));
+			if (PS)
+			{
+				PS->PlayerStartTag = S.Tag();
+			}
+			B.Finish(PS, Location, Rotation);
+		}
+
+		// team-colour markers so you can tell which base you are looking at
+		B.Glow(S.P(FVector(3195, -900, 1600)), FVector(10, 600, 600), Color, L(TEXT("Banner_Upper")));
+		B.Glow(S.P(FVector(3195, 1100, 800)), FVector(10, 1000, 100), Color, L(TEXT("Stripe_LowerDoor")));
+		B.Glow(S.P(FVector(3195, 3200, 1300)), FVector(10, 800, 100), Color, L(TEXT("Stripe_SideDoor")));
+		B.Glow(S.P(FVector(8795, 0, 1300)), FVector(10, 1600, 300), Color, L(TEXT("Banner_GoalRoom")));
+
+		// lights inside the base
+		B.Light(S.P(FVector(7400, 0, 1400)), 20000.0f, 5000.0f, L(TEXT("Light_GoalRoom")));
+		B.Light(S.P(FVector(7400, 0, -400)), 8000.0f, 3000.0f, L(TEXT("Light_GoalFloor")));
+		B.Light(S.P(FVector(4100, 1300, 700)), 8000.0f, 2500.0f, L(TEXT("Light_Foyer")));
+		B.Light(S.P(FVector(3800, -1000, -350)), 6000.0f, 2000.0f, L(TEXT("Light_Tunnel1")));
+		B.Light(S.P(FVector(5000, -2000, -350)), 6000.0f, 2000.0f, L(TEXT("Light_Tunnel2")));
+		B.Light(S.P(FVector(4600, -900, 1000)), 6000.0f, 2500.0f, L(TEXT("Light_UpperHall")));
+		B.Light(S.P(FVector(5200, 3200, 1000)), 6000.0f, 2500.0f, L(TEXT("Light_SideCorridor")));
+	}
+
+	void PlaceShared(FBuilder& B)
+	{
+		// raised round platform in the middle, with the ball on top
+		B.Column(FVector(0, 0, 0), 700.0f, 250.0f, TEXT("CentrePlatform"));
+		{
+			const FVector Location(0, 0, 330);
+			ABRBall* Ball = B.Spawn<ABRBall>(Location, FRotator::ZeroRotator, FName("Gameplay"), TEXT("Ball"));
+			B.Finish(Ball, Location, FRotator::ZeroRotator);
+		}
+
+		// sun, sky and haze
+		{
+			const FRotator SunRotation(-50.0f, 35.0f, 0.0f);
+			ADirectionalLight* Sun = B.Spawn<ADirectionalLight>(FVector(0, 0, 3000), SunRotation, FName("Lighting"), TEXT("Sun"));
+			B.Finish(Sun, FVector(0, 0, 3000), SunRotation);
+			if (Sun)
+			{
+				Sun->GetLightComponent()->SetMobility(EComponentMobility::Movable);
+				Sun->GetLightComponent()->SetIntensity(6.0f);
+			}
+		}
+		{
+			ASkyAtmosphere* Sky = B.Spawn<ASkyAtmosphere>(FVector::ZeroVector, FRotator::ZeroRotator, FName("Lighting"), TEXT("SkyAtmosphere"));
+			B.Finish(Sky, FVector::ZeroVector, FRotator::ZeroRotator);
+		}
+		{
+			ASkyLight* SkyLight = B.Spawn<ASkyLight>(FVector(0, 0, 3200), FRotator::ZeroRotator, FName("Lighting"), TEXT("SkyLight"));
+			B.Finish(SkyLight, FVector(0, 0, 3200), FRotator::ZeroRotator);
+			if (SkyLight)
+			{
+				USkyLightComponent* Comp = SkyLight->GetLightComponent();
+				Comp->SetMobility(EComponentMobility::Movable);
+				Comp->bRealTimeCapture = true;
+				Comp->SetIntensity(1.5f);
+			}
+		}
+		{
+			AExponentialHeightFog* Fog = B.Spawn<AExponentialHeightFog>(FVector(0, 0, -1000), FRotator::ZeroRotator, FName("Lighting"), TEXT("HeightFog"));
+			B.Finish(Fog, FVector(0, 0, -1000), FRotator::ZeroRotator);
+		}
+	}
+}
+
+int32 UBRBuildArenaCommandlet::Main(const FString& Params)
+{
+	using namespace BRArena;
+
+	FString MapPath = TEXT("/Game/BombingRun/Maps/Lvl_BRGreybox");
+	FParse::Value(*Params, TEXT("Map="), MapPath);
+
+	UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+	UStaticMesh* Cylinder = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+	UMaterialInterface* GridMaterial = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/LevelPrototyping/Materials/MI_PrototypeGrid_Gray.MI_PrototypeGrid_Gray"));
+	UClass* GameModeClass = LoadClass<AGameModeBase>(nullptr, TEXT("/Game/BombingRun/Blueprints/BP_BRGameMode.BP_BRGameMode_C"));
+	if (!Cube || !Cylinder || !GridMaterial || !GameModeClass)
+	{
+		UE_LOG(LogBombingRun, Error, TEXT("BRBuildArena: could not load meshes, grid material or BP_BRGameMode"));
+		return 1;
+	}
+
+	// build the solid shape on the grid
+	FGrid Grid;
+	const FSide Blue{ false };
+	const FSide Red{ true };
+	Fills(Grid, Blue);       Fills(Grid, Red);
+	Carves(Grid, Blue);      Carves(Grid, Red);
+	InnerFills(Grid, Blue);  InnerFills(Grid, Red);
+
+	TArray<TPair<FVector, FVector>> Boxes;
+	Grid.MakeBoxes(Boxes);
+
+	// a brand new map package (replaces the file if it exists)
+	UPackage* Package = CreatePackage(*MapPath);
+	Package->SetPackageFlags(PKG_ContainsMap);
+	const FName WorldName(*FPackageName::GetLongPackageAssetName(MapPath));
+	UWorld* World = UWorld::CreateWorld(EWorldType::Editor, false, WorldName, Package, false);
+	World->SetFlags(RF_Public | RF_Standalone);
+
+	AWorldSettings* Settings = World->GetWorldSettings();
+	Settings->DefaultGameMode = GameModeClass;
+	Settings->bEnableWorldBoundsChecks = true;
+	Settings->KillZ = -2500.0f;
+
+	FBuilder Builder;
+	Builder.World = World;
+	Builder.Cube = Cube;
+	Builder.Cylinder = Cylinder;
+	Builder.GridMaterial = GridMaterial;
+
+	for (const TPair<FVector, FVector>& Box : Boxes)
+	{
+		Builder.Box(Box.Key, Box.Value, FName("Blockout/Blocks"));
+	}
+	PlaceShared(Builder);
+	PlaceSide(Builder, Blue);
+	PlaceSide(Builder, Red);
+
+	UE_LOG(LogBombingRun, Display, TEXT("BRBuildArena: %d blocks, %d actors in total"), Boxes.Num(), Builder.Count);
+
+	// write a plain list of every piece's bounds (for drawing a preview picture of the layout)
+	{
+		FString Csv = TEXT("Kind,Label,MinX,MinY,MinZ,MaxX,MaxY,MaxZ\n");
+		for (TActorIterator<AActor> It(World); It; ++It)
+		{
+			FString Kind;
+			if (It->IsA<AStaticMeshActor>()) Kind = TEXT("Solid");
+			else if (It->IsA<ABRHazardVolume>()) Kind = TEXT("Hazard");
+			else if (It->IsA<ABRJumpPad>()) Kind = TEXT("Pad");
+			else if (It->IsA<APlayerStart>()) Kind = TEXT("Start");
+			else if (It->IsA<ABRGoal>()) Kind = TEXT("Goal");
+			else if (It->IsA<ABRBall>()) Kind = TEXT("Ball");
+			else continue;
+			FBox Bounds = Kind == TEXT("Hazard")
+				? FBox::BuildAABB(It->GetActorLocation(), Cast<ABRHazardVolume>(*It)->Size * 0.5f)
+				: It->GetComponentsBoundingBox(true);
+			if (Kind == TEXT("Start") || Kind == TEXT("Goal") || Kind == TEXT("Ball") || !Bounds.IsValid)
+			{
+				Bounds = FBox::BuildAABB(It->GetActorLocation(), FVector(50.0f));
+			}
+			FString Extra;
+			if (const ABRJumpPad* Pad = Cast<ABRJumpPad>(*It))
+			{
+				const FVector T = Pad->GetActorTransform().TransformPosition(Pad->Target);
+				Extra = FString::Printf(TEXT(",%.0f,%.0f,%.0f"), T.X, T.Y, T.Z);
+			}
+			Csv += FString::Printf(TEXT("%s,%s,%.0f,%.0f,%.0f,%.0f,%.0f,%.0f%s\n"), *Kind, *It->GetActorLabel(),
+				Bounds.Min.X, Bounds.Min.Y, Bounds.Min.Z, Bounds.Max.X, Bounds.Max.Y, Bounds.Max.Z, *Extra);
+		}
+		FFileHelper::SaveStringToFile(Csv, *(FPaths::ProjectSavedDir() / TEXT("BRArenaLayout.csv")));
+	}
+
+	const FString Filename = FPackageName::LongPackageNameToFilename(MapPath, FPackageName::GetMapPackageExtension());
+	FSavePackageArgs SaveArgs;
+	SaveArgs.TopLevelFlags = RF_Public | RF_Standalone;
+	const bool bSaved = UPackage::SavePackage(Package, World, *Filename, SaveArgs);
+
+	World->DestroyWorld(false);
+
+	if (!bSaved)
+	{
+		UE_LOG(LogBombingRun, Error, TEXT("BRBuildArena: failed to save %s"), *Filename);
+		return 1;
+	}
+	UE_LOG(LogBombingRun, Display, TEXT("BRBuildArena: saved %s"), *Filename);
+	return 0;
+}
+
+#else
+
+int32 UBRBuildArenaCommandlet::Main(const FString& Params)
+{
+	return 1;
+}
+
+#endif
