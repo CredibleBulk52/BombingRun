@@ -224,6 +224,8 @@ namespace BRArena
 		C( 4400, -1700,   400,   5200, -1500,  1200);   //   ...its opening off the upper hallway
 		C( 3200,   700,   400,   4400,  1500,  1200);   // mid hall
 		C( 3600,  1500,   400,   4400,  2800,  1200);   //   ...turning into the side corridor
+		C( 4400,   700,   400,   5800,  1500,  1200);   //   ...and carrying on deeper, a quicker way to the side entry
+		C( 5500,  1500,   400,   5800,  2800,  1200);
 		C( 3200,  2800,   400,   7200,  3600,  1200);   // side corridor (flank), with its own outside door
 		C( 6100,  2600,   400,   6300,  2800,  1200);   //   ...a narrow chokepoint onto the upper catwalk
 		C( 5200,  -300,  -500,   6000,   300,   300);   // direct ramp from the T-junction down to the lower goal catwalk
@@ -364,13 +366,14 @@ namespace BRArena
 		}
 
 		/** Jump pad sitting on Floor that lands players on Landing */
-		void Pad(const FVector& Floor, const FVector& Landing, const FString& Label)
+		void Pad(const FVector& Floor, const FVector& Landing, const FString& Label, float ArcHeight = 300.0f)
 		{
 			const FVector Location = Floor + FVector(0.0f, 0.0f, 60.0f);
 			ABRJumpPad* Actor = Spawn<ABRJumpPad>(Location, FRotator::ZeroRotator, FName("Gameplay/JumpPads"), Label);
 			if (Actor)
 			{
 				Actor->Target = Landing - Location;
+				Actor->ArcHeight = ArcHeight;
 			}
 			Finish(Actor, Location, FRotator::ZeroRotator);
 		}
@@ -462,7 +465,8 @@ namespace BRArena
 		B.Ramp(S.P(FVector(5200, 0, 0)), S.P(FVector(6000, 0, -500)), W(600), L(TEXT("LowerRamp")));
 
 		// two ways up from inside the base (the front is screened by the tower complex)
-		B.Pad(S.P(FVector(5600, -3600, 400)), S.P(FVector(5600, -1000, 2000)), L(TEXT("Pad_YardToRoof")));
+		// the yard pad throws you high over the base wall to land right beside the drop-in hole
+		B.Pad(S.P(FVector(5600, -3600, 400)), S.P(FVector(7100, -1100, 2000)), L(TEXT("Pad_YardToRoof")), 1100.0f);
 		B.Pad(S.P(FVector(4800, -2100, 400)), S.P(FVector(5700, -2100, 2000)), L(TEXT("Pad_ShaftToRoof")));
 
 		// smoke stacks on the roof, between the towers and the drop-in hole
