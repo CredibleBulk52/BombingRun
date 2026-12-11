@@ -7,13 +7,17 @@
 #include "BRGoal.h"
 #include "BRTypes.h"
 #include "Components/LightComponent.h"
+#include "Engine/CollisionProfile.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/SkyLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/DirectionalLight.h"
 #include "Engine/ExponentialHeightFog.h"
+#include "Components/ExponentialHeightFogComponent.h"
+#include "Engine/PostProcessVolume.h"
 #include "Engine/PointLight.h"
+#include "Engine/LevelStreamingAlwaysLoaded.h"
 #include "Engine/SkyLight.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
@@ -89,6 +93,24 @@ namespace BRArena
 
 		int32 Index(int32 X, int32 Y, int32 Z) const { return X + NX * (Y + NY * Z); }
 
+		/** Marks the solid cells inside a box as "under hand-placed art": they still collide but are not drawn */
+		void MarkArt(const FBox& Region)
+		{
+			const FIntVector Lo = ToCell(Region.Min);
+			const FIntVector Hi = ToCell(Region.Max);
+			for (int32 Z = Lo.Z; Z < Hi.Z; ++Z)
+				for (int32 Y = Lo.Y; Y < Hi.Y; ++Y)
+					for (int32 X = Lo.X; X < Hi.X; ++X)
+						if (Solid[Index(X, Y, Z)]) Solid[Index(X, Y, Z)] = 2;
+		}
+
+		/** Solid cell? Anything outside the grid counts as open air */
+		bool IsSolid(int32 X, int32 Y, int32 Z) const
+		{
+			return X >= 0 && Y >= 0 && Z >= 0 && X < NX && Y < NY && Z < NZ && Solid[Index(X, Y, Z)] != 0;
+		}
+		FVector CellMin(int32 X, int32 Y, int32 Z) const { return GridMin + FVector(X, Y, Z) * Cell; }
+
 		FIntVector ToCell(const FVector& P) const
 		{
 			return FIntVector(
@@ -108,17 +130,19 @@ namespace BRArena
 		}
 
 		/** Merges solid cells into boxes (min, max corners in cm) */
-		void MakeBoxes(TArray<TPair<FVector, FVector>>& OutBoxes) const
+		void MakeBoxes(TArray<TPair<FVector, FVector>>& OutBoxes, TArray<uint8>* OutValues = nullptr) const
 		{
 			TArray<uint8> Done;
 			Done.SetNumZeroed(Solid.Num());
-			auto Free = [&](int32 X, int32 Y, int32 Z) { const int32 I = Index(X, Y, Z); return Solid[I] && !Done[I]; };
+			uint8 V = 0;   // only cells of the same kind merge (1 = normal, 2 = under hand-placed art)
+			auto Free = [&](int32 X, int32 Y, int32 Z) { const int32 I = Index(X, Y, Z); return Solid[I] == V && !Done[I]; };
 
 			for (int32 Z = 0; Z < NZ; ++Z)
 			for (int32 Y = 0; Y < NY; ++Y)
 			for (int32 X = 0; X < NX; ++X)
 			{
-				if (!Free(X, Y, Z))
+				V = Solid[Index(X, Y, Z)];
+				if (!V || !Free(X, Y, Z))
 				{
 					continue;
 				}
@@ -155,6 +179,7 @@ namespace BRArena
 				OutBoxes.Add(TPair<FVector, FVector>(
 					GridMin + FVector(X, Y, Z) * Cell,
 					GridMin + FVector(EX + 1, EY + 1, EZ + 1) * Cell));
+				if (OutValues) OutValues->Add(V);
 			}
 		}
 	};
@@ -303,7 +328,38 @@ namespace BRArena
 		UStaticMesh* Cube = nullptr;
 		UStaticMesh* Cylinder = nullptr;
 		UMaterialInterface* GridMaterial = nullptr;
+
+		/** Sky foundry materials (fall back to the grey grid when one is missing) */
+		UMaterialInterface* MatStructure = nullptr;
+		UMaterialInterface* MatCladding = nullptr;
+		UMaterialInterface* MatConcrete = nullptr;
+		UMaterialInterface* MatTread = nullptr;
+		UMaterialInterface* MatTrim = nullptr;
+		UMaterialInterface* MatStripe = nullptr;
+		/** Plain dark metal for blocks hidden behind kit panels */
+		UMaterialInterface* MatBacking = nullptr;
+		UMaterialInterface* Or(UMaterialInterface* M) const { return M ? M : GridMaterial; }
+
+		/** Picks a surface for a grid block from its shape and where it is (the layout is the same
+		 *  for both bases, so work in the blue base's unscaled layout coordinates) */
+		UMaterialInterface* PickBlockMaterial(const FVector& Min, const FVector& Max) const
+		{
+			const FVector Size = Max - Min;
+			const FVector C = (Min + Max) * 0.5f;
+			const float X = (C.X < 0.0f ? -C.X : C.X) / FSide::Scale;
+			const float Y = (C.X < 0.0f ? -C.Y : C.Y) / FSide::Scale;
+			if (Max.Z <= -1200.0f) return Or(MatConcrete);                                       // pit floors, deep foundations
+			if (Size.Z <= 150.0f && FMath::Max(Size.X, Size.Y) >= 200.0f) return Or(MatTread);   // thin decks and catwalks
+			if (Size.X <= 300.0f && Size.Y <= 300.0f && Size.Z >= 300.0f) return Or(MatTrim);    // posts, legs and supports
+			const bool bTower = X >= 2200.0f && X <= 3200.0f && FMath::Abs(Y) >= 1700.0f && FMath::Abs(Y) <= 2600.0f;
+			const bool bEntry = X >= 1000.0f && X <= 2200.0f && Y >= -2500.0f && Y <= -1700.0f;
+			const bool bGantry = X >= 2400.0f && X <= 3000.0f && Min.Z >= 2500.0f;
+			if (bTower || bEntry || bGantry) return Or(MatCladding);
+			return Or(MatStructure);
+		}
 		int32 Count = 0;
+		/** Where kit panels cover the blocks */
+		FBox SkinnedRegion = FBox(ForceInit);
 
 		/** Every ramp placed, for the join check written next to the layout list */
 		struct FRampInfo { FString Label; FVector Low; FVector High; float Width; };
@@ -334,7 +390,7 @@ namespace BRArena
 			}
 		}
 
-		AStaticMeshActor* Mesh(UStaticMesh* InMesh, const FVector& Center, const FRotator& Rotation, const FVector& Scale, const FName Folder, const FString& Label)
+		AStaticMeshActor* Mesh(UStaticMesh* InMesh, const FVector& Center, const FRotator& Rotation, const FVector& Scale, const FName Folder, const FString& Label, UMaterialInterface* Material = nullptr)
 		{
 			AStaticMeshActor* Actor = Spawn<AStaticMeshActor>(Center, Rotation, Folder, Label);
 			Finish(Actor, Center, Rotation);
@@ -343,15 +399,54 @@ namespace BRArena
 				UStaticMeshComponent* Comp = Actor->GetStaticMeshComponent();
 				Comp->SetMobility(EComponentMobility::Static);
 				Comp->SetStaticMesh(InMesh);
-				Comp->SetMaterial(0, GridMaterial);
+				if (Material) Comp->SetMaterial(0, Material);
+					else if (InMesh == Cube || InMesh == Cylinder) Comp->SetMaterial(0, GridMaterial);   // kit meshes keep their own materials
 				Actor->SetActorScale3D(Scale);
 			}
 			return Actor;
 		}
 
+		/** A block that collides but is not drawn: hand-placed art covers it */
+		void HiddenBox(const FVector& Min, const FVector& Max)
+		{
+			AStaticMeshActor* A = Mesh(Cube, (Min + Max) * 0.5f, FRotator::ZeroRotator, (Max - Min) / 100.0f, FName("Blockout/UnderArt"), FString::Printf(TEXT("ArtBlock_%d"), Count), Or(MatBacking));
+			if (A)
+			{
+				A->GetStaticMeshComponent()->SetVisibility(false);
+				A->GetStaticMeshComponent()->SetCastShadow(false);
+				A->SetActorHiddenInGame(true);
+			}
+		}
+
 		void Box(const FVector& Min, const FVector& Max, const FName Folder)
 		{
-			Mesh(Cube, (Min + Max) * 0.5f, FRotator::ZeroRotator, (Max - Min) / 100.0f, Folder, FString::Printf(TEXT("Block_%d"), Count));
+			// blocks under kit panels go dark, so any gap or recess in the panels reads as shadow
+			UMaterialInterface* M = SkinnedRegion.Intersect(FBox(Min, Max)) ? Or(MatBacking) : PickBlockMaterial(Min, Max);
+			Mesh(Cube, (Min + Max) * 0.5f, FRotator::ZeroRotator, (Max - Min) / 100.0f, Folder, FString::Printf(TEXT("Block_%d"), Count), M);
+		}
+
+		/** Decoration only: no collision, so trims and pipes can never snag a player */
+		AStaticMeshActor* Deco(UStaticMesh* InMesh, const FVector& Center, const FRotator& Rotation, const FVector& Scale, UMaterialInterface* Material, const FString& Label)
+		{
+			AStaticMeshActor* Actor = Mesh(InMesh, Center, Rotation, Scale, FName("Dressing"), Label, Material);
+			if (Actor)
+			{
+				Actor->GetStaticMeshComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				Actor->GetStaticMeshComponent()->SetCollisionProfileName(UCollisionProfile::NoCollision_ProfileName);
+			}
+			return Actor;
+		}
+		void DecoBox(const FVector& Min, const FVector& Max, UMaterialInterface* Material, const FString& Label)
+		{
+			const FVector Lo = Min.ComponentMin(Max), Hi = Min.ComponentMax(Max);
+			Deco(Cube, (Lo + Hi) * 0.5f, FRotator::ZeroRotator, (Hi - Lo) / 100.0f, Material, Label);
+		}
+		/** A horizontal pipe from A to B */
+		void Pipe(const FVector& A, const FVector& B, float Radius, UMaterialInterface* Material, const FString& Label)
+		{
+			const FVector Along = B - A;
+			const FRotator Rotation = Along.Rotation() + FRotator(-90.0f, 0.0f, 0.0f);
+			Deco(Cylinder, (A + B) * 0.5f, Rotation, FVector(Radius / 50.0f, Radius / 50.0f, Along.Size() / 100.0f), Material, Label);
 		}
 
 		/** A sloped slab whose top surface runs from Low to High (centre line of each end) */
@@ -368,7 +463,7 @@ namespace BRArena
 			const float Extra = 40.0f;
 			const FVector Dir = Along.GetSafeNormal();
 			const FVector Center = (Low + High) * 0.5f - Dir * (Extra * 0.5f) - Up * (Thickness * 0.5f);
-			Mesh(Cube, Center, Rotation, FVector((Along.Size() + Extra) / 100.0f, Width / 100.0f, Thickness / 100.0f), FName("Blockout/Ramps"), Label);
+			Mesh(Cube, Center, Rotation, FVector((Along.Size() + Extra) / 100.0f, Width / 100.0f, Thickness / 100.0f), FName("Blockout/Ramps"), Label, Or(MatTread));
 			Ramps.Add({ Label, Low, High, Width });
 		}
 
@@ -377,13 +472,13 @@ namespace BRArena
 		{
 			const FVector Along = B - A;
 			const FRotator Rotation = Along.Rotation();
-			Mesh(Cube, (A + B) * 0.5f + FVector(0.0f, 0.0f, Height * 0.5f), Rotation, FVector(Along.Size() / 100.0f, 0.15f, Height / 100.0f), FName("Blockout/Rails"), Label);
+			Mesh(Cube, (A + B) * 0.5f + FVector(0.0f, 0.0f, Height * 0.5f), Rotation, FVector(Along.Size() / 100.0f, 0.15f, Height / 100.0f), FName("Blockout/Rails"), Label, Or(MatTrim));
 		}
 
 		/** Upright cylinder from Bottom to Bottom + Height */
 		void Column(const FVector& Bottom, float Radius, float Height, const FString& Label)
 		{
-			Mesh(Cylinder, Bottom + FVector(0.0f, 0.0f, Height * 0.5f), FRotator::ZeroRotator, FVector(Radius / 50.0f, Radius / 50.0f, Height / 100.0f), FName("Blockout/Columns"), Label);
+			Mesh(Cylinder, Bottom + FVector(0.0f, 0.0f, Height * 0.5f), FRotator::ZeroRotator, FVector(Radius / 50.0f, Radius / 50.0f, Height / 100.0f), FName("Blockout/Columns"), Label, Or(MatTrim));
 		}
 
 		/** Invisible box that records which route a player took (for the route timer) */
@@ -613,13 +708,15 @@ namespace BRArena
 
 		// sun, sky and haze
 		{
-			const FRotator SunRotation(-50.0f, 35.0f, 0.0f);
+			// a lower, warm afternoon sun so walls get long shadows and one side of each corridor glows
+			const FRotator SunRotation(-32.0f, -40.0f, 0.0f);
 			ADirectionalLight* Sun = B.Spawn<ADirectionalLight>(FVector(0, 0, 3000), SunRotation, FName("Lighting"), TEXT("Sun"));
 			B.Finish(Sun, FVector(0, 0, 3000), SunRotation);
 			if (Sun)
 			{
 				Sun->GetLightComponent()->SetMobility(EComponentMobility::Movable);
-				Sun->GetLightComponent()->SetIntensity(6.0f);
+				Sun->GetLightComponent()->SetIntensity(5.0f);
+				Sun->GetLightComponent()->SetLightColor(FLinearColor(1.0f, 0.82f, 0.64f));
 			}
 		}
 		{
@@ -634,13 +731,257 @@ namespace BRArena
 				USkyLightComponent* Comp = SkyLight->GetLightComponent();
 				Comp->SetMobility(EComponentMobility::Movable);
 				Comp->bRealTimeCapture = true;
-				Comp->SetIntensity(1.5f);
+				Comp->SetIntensity(0.8f);
 			}
 		}
 		{
 			AExponentialHeightFog* Fog = B.Spawn<AExponentialHeightFog>(FVector(0, 0, -1000), FRotator::ZeroRotator, FName("Lighting"), TEXT("HeightFog"));
 			B.Finish(Fog, FVector(0, 0, -1000), FRotator::ZeroRotator);
+			if (Fog)
+			{
+				// thin warm haze: far things fade, so the arena feels big and high up
+				UExponentialHeightFogComponent* FogComp = Fog->GetComponent();
+				FogComp->SetFogDensity(0.03f);
+				FogComp->SetFogHeightFalloff(0.08f);
+				FogComp->SetFogInscatteringColor(FLinearColor(0.35f, 0.22f, 0.14f));
+			}
 		}
+		{
+			// colour and camera settings for the whole map
+			APostProcessVolume* Post = B.Spawn<APostProcessVolume>(FVector::ZeroVector, FRotator::ZeroRotator, FName("Lighting"), TEXT("PostProcess"));
+			B.Finish(Post, FVector::ZeroVector, FRotator::ZeroRotator);
+			if (Post)
+			{
+				Post->bUnbound = true;
+				FPostProcessSettings& P = Post->Settings;
+				P.bOverride_BloomIntensity = true;          P.BloomIntensity = 0.8f;
+				P.bOverride_VignetteIntensity = true;       P.VignetteIntensity = 0.4f;
+				P.bOverride_ColorContrast = true;           P.ColorContrast = FVector4(1.08f, 1.08f, 1.08f, 1.0f);
+				P.bOverride_ColorSaturation = true;         P.ColorSaturation = FVector4(1.0f, 0.97f, 0.93f, 1.0f);
+				P.bOverride_AutoExposureMinBrightness = true; P.AutoExposureMinBrightness = 0.3f;
+				P.bOverride_AutoExposureMaxBrightness = true; P.AutoExposureMaxBrightness = 3.0f;
+			}
+		}
+	}
+}
+
+namespace BRArena
+{
+	/** Art pass, first sample: the base entrance (canyon, central door, tower door).
+	 *  Coordinates are the blue base's unscaled layout, like Fills/Carves, but NOT snapped to the grid,
+	 *  so thin trims stay thin. Everything here is decoration with no collision. */
+	void PlaceDressing(FBuilder& B, const FSide& S)
+	{
+		const FString Team = S.bRed ? TEXT("Red") : TEXT("Blue");
+		auto L = [&](const FString& Name) { return FString::Printf(TEXT("%s_Deco_%s"), *Team, *Name); };
+		auto Q = [&](float X, float Y, float Z)
+		{
+			const FVector W(X * FSide::Scale, Y * FSide::Scale, Z);
+			return S.bRed ? FVector(-W.X, -W.Y, W.Z) : W;
+		};
+		auto Box = [&](float X0, float Y0, float Z0, float X1, float Y1, float Z1, UMaterialInterface* M, const FString& Name)
+		{
+			B.DecoBox(Q(X0, Y0, Z0), Q(X1, Y1, Z1), B.Or(M), L(Name));
+		};
+		const float Inset = 8.0f;   // how far trims stand off a wall face (unscaled, ~10 cm in the world)
+
+		// --- the canyon: south wall face at Y -250 (9 m tall), north wall face at Y +250 (4 m tall) ---
+		for (int32 i = 0; i < 5; ++i)
+		{
+			const float X = 1900.0f + i * 300.0f;
+			// vertical steel ribs
+			Box(X - 14, -250, 0, X + 14, -250 + Inset * 2, 900, B.MatTrim, FString::Printf(TEXT("CanyonRibS_%d"), i));
+			Box(X - 14, 250 - Inset * 2, 0, X + 14, 250, 400, B.MatTrim, FString::Printf(TEXT("CanyonRibN_%d"), i));
+		}
+		// kick plates along the floor and cap bands along the top edges
+		Box(1800, -250, 0, 3200, -250 + Inset, 45, B.MatTrim, TEXT("CanyonKickS"));
+		Box(1800, 250 - Inset, 0, 3200, 250, 45, B.MatTrim, TEXT("CanyonKickN"));
+		Box(1800, -250, 860, 3200, -250 + Inset, 900, B.MatTrim, TEXT("CanyonCapS"));
+		Box(1800, 250 - Inset, 365, 3200, 250, 400, B.MatTrim, TEXT("CanyonCapN"));
+		// a mid-height rail band on the tall south wall
+		Box(1800, -250, 420, 3200, -250 + Inset, 450, B.MatTrim, TEXT("CanyonBandS"));
+
+		// pipes along the south wall, held on brackets
+		B.Pipe(Q(1800, -250 + 30, 620), Q(3200, -250 + 30, 620), 14.0f, B.Or(B.MatTrim), L(TEXT("CanyonPipeA")));
+		B.Pipe(Q(1800, -250 + 30, 680), Q(3200, -250 + 30, 680), 9.0f, B.Or(B.MatCladding), L(TEXT("CanyonPipeB")));
+		for (int32 i = 0; i < 4; ++i)
+		{
+			const float X = 2050.0f + i * 300.0f;
+			Box(X - 6, -250, 595, X + 6, -250 + 45, 700, B.MatTrim, FString::Printf(TEXT("PipeBracket_%d"), i));
+		}
+
+		// wall lamps between the ribs on the south wall, with warm light
+		for (int32 i = 0; i < 2; ++i)
+		{
+			const float X = 2200.0f + i * 600.0f;
+			Box(X - 40, -250, 520, X + 40, -250 + 22, 545, B.MatTrim, FString::Printf(TEXT("LampHood_%d"), i));
+			B.Glow(Q(X, -250 + 12, 510), FVector(80.0f, 18.0f, 10.0f), FLinearColor(1.0f, 0.55f, 0.2f), L(FString::Printf(TEXT("LampGlow_%d"), i)));
+			B.Light(Q(X, -250 + 80, 480), 2500.0f, 900.0f, L(FString::Printf(TEXT("LampLight_%d"), i)));
+		}
+
+		// --- central door into the base (opening X 3200, Y -250..250, Z 0..700) ---
+		Box(3200 - Inset * 3, -250, 700, 3200, 250, 790, B.MatStripe, TEXT("CentralDoorLintel"));
+		Box(3200 - Inset * 3, -250, 790, 3200, 250, 820, B.MatTrim, TEXT("CentralDoorLintelCap"));
+		Box(3110, -250, 0, 3200, 250, 2, B.MatStripe, TEXT("CentralDoorThreshold"));
+
+		// --- tower entry door (opening X 1000, Y -2400..-1900, Z 0..600) ---
+		Box(1000 - Inset * 3, -2440, 0, 1000, -2400, 640, B.MatTrim, TEXT("TowerDoorPostA"));
+		Box(1000 - Inset * 3, -1900, 0, 1000, -1860, 640, B.MatTrim, TEXT("TowerDoorPostB"));
+		Box(1000 - Inset * 3, -2440, 600, 1000, -1860, 680, B.MatStripe, TEXT("TowerDoorLintel"));
+		Box(910, -2400, 0, 1000, -1900, 2, B.MatStripe, TEXT("TowerDoorThreshold"));
+
+		// --- towers: corner posts and floor bands break up the big clad boxes ---
+		const float TowerBands[] = { 900.0f, 1800.0f, 2600.0f };
+		for (const float Z : TowerBands)
+		{
+			Box(2200, -2600 - Inset, Z, 3200, -2600, Z + 40, B.MatTrim, FString::Printf(TEXT("TowerBandS_%d"), (int32)Z));
+			Box(2200, 2600, Z, 3200, 2600 + Inset, Z + 40, B.MatTrim, FString::Printf(TEXT("TowerBandN_%d"), (int32)Z));
+			Box(2200 - Inset, -2600 - Inset, Z, 2200, -1700, Z + 40, B.MatTrim, FString::Printf(TEXT("TowerBandSFront_%d"), (int32)Z));
+			Box(2200 - Inset, 1700, Z, 2200, 2600 + Inset, Z + 40, B.MatTrim, FString::Printf(TEXT("TowerBandNFront_%d"), (int32)Z));
+		}
+		Box(2200 - Inset * 2, -2600 - Inset * 2, 0, 2200 + 20, -2600 + 20, 3400, B.MatTrim, TEXT("TowerCornerS"));
+		Box(2200 - Inset * 2, 2600 - 20, 0, 2200 + 20, 2600 + Inset * 2, 3000, B.MatTrim, TEXT("TowerCornerN"));
+	}
+
+	/** Kit pieces used to skin the grid blocks (Modular Scifi Mechanic Base) */
+	struct FKit
+	{
+		/** Full wall panels: about 4 m wide and 4 m tall, pivot at the bottom centre, detailed face toward +Y */
+		TArray<UStaticMesh*> Walls;
+		/** A narrower panel for runs of 1-2 m */
+		UStaticMesh* WallNarrow = nullptr;
+		/** 2 m x 2 m floor plate */
+		UStaticMesh* Floor = nullptr;
+		bool IsValid() const { return Walls.Num() > 0 && WallNarrow && Floor; }
+	};
+
+	/** Covers the exposed faces of the grid inside Region with kit panels. The blocks stay underneath
+	 *  and do all the colliding; the panels are decoration with no collision, sitting just proud of the
+	 *  block faces so their detail reads but they can never snag a player. */
+	void PlaceSkin(FBuilder& B, const FGrid& G, const FKit& Kit, const FBox& Region, const FString& Prefix)
+	{
+		const float Gap = 2.0f;   // how far the front of a panel stands off the block face
+		auto InRegion = [&](int32 X, int32 Y, int32 Z)
+		{
+			return Region.IsInside(G.CellMin(X, Y, Z) + FVector(Cell * 0.5f));
+		};
+		auto Hash = [](int32 A, int32 B2, int32 C) { return (uint32)(A * 73856093) ^ (uint32)(B2 * 19349663) ^ (uint32)(C * 83492791); };
+
+		int32 Panels = 0, Plates = 0;
+
+		// --- walls: one pass per facing direction ---
+		struct FDir { int32 DX, DY; float Yaw; };
+		const FDir Dirs[] = { { 1, 0, -90.0f }, { -1, 0, 90.0f }, { 0, 1, 0.0f }, { 0, -1, 180.0f } };
+		for (const FDir& D : Dirs)
+		{
+			const bool bAlongY = D.DX != 0;          // a wall facing X runs along Y
+			const int32 NU = bAlongY ? G.NY : G.NX;  // cells along the wall
+			const int32 NP = bAlongY ? G.NX : G.NY;  // planes
+			TArray<uint8> Mask;
+			for (int32 P = 0; P < NP; ++P)
+			{
+				Mask.SetNumZeroed(NU * G.NZ);
+				bool bAny = false;
+				for (int32 Z = 0; Z < G.NZ; ++Z)
+					for (int32 U = 0; U < NU; ++U)
+					{
+						const int32 X = bAlongY ? P : U, Y = bAlongY ? U : P;
+						if (G.IsSolid(X, Y, Z) && !G.IsSolid(X + D.DX, Y + D.DY, Z) && InRegion(X, Y, Z))
+						{
+							Mask[U + NU * Z] = 1;
+							bAny = true;
+						}
+					}
+				if (!bAny) continue;
+
+				for (int32 Z = 0; Z < G.NZ; ++Z)
+					for (int32 U = 0; U < NU; ++U)
+					{
+						if (!Mask[U + NU * Z]) continue;
+						int32 W = 1;
+						while (W < 4 && U + W < NU && Mask[U + W + NU * Z]) ++W;
+						int32 H = 1;
+						for (; H < 4 && Z + H < G.NZ; ++H)
+						{
+							bool bRow = true;
+							for (int32 I = 0; I < W && bRow; ++I) bRow = Mask[U + I + NU * (Z + H)] != 0;
+							if (!bRow) break;
+						}
+						for (int32 K = 0; K < H; ++K)
+							for (int32 I = 0; I < W; ++I)
+								Mask[U + I + NU * (Z + K)] = 0;
+
+						UStaticMesh* M = W >= 3 ? Kit.Walls[Hash(U / 4, Z / 4, P) % Kit.Walls.Num()] : Kit.WallNarrow;
+						const FBox MB = M->GetBoundingBox();
+						const FVector MS = MB.GetSize();
+						const float SX = W * Cell / MS.X;
+						const float SZ = H * Cell / MS.Z;
+
+						// the face plane, the middle of the run and the bottom of it, in world space
+						const int32 X0 = bAlongY ? P : U, Y0 = bAlongY ? U : P;
+						const FVector C0 = G.CellMin(X0, Y0, Z);
+						const FVector T = bAlongY ? FVector(0, 1, 0) : FVector(1, 0, 0);
+						const float Face = bAlongY ? C0.X + (D.DX > 0 ? Cell : 0.0f) : C0.Y + (D.DY > 0 ? Cell : 0.0f);
+						const float Mid = (bAlongY ? C0.Y : C0.X) + W * Cell * 0.5f;
+
+						const FRotator Rot(0.0f, D.Yaw, 0.0f);
+						const FVector LocalX = Rot.RotateVector(FVector(1, 0, 0));
+						FVector Loc = T * Mid + FVector(0, 0, C0.Z - MB.Min.Z * SZ);
+						Loc -= LocalX * (MB.GetCenter().X * SX);
+						// on the normal axis: the panel's main surface sits Gap in front of the block face. The kit's
+						// panels are about 50 cm from the pivot to their main surface (measured), with frames and
+						// greebles standing up to ~13 cm proud of that
+						const float Surface = FMath::Min(MB.Max.Y, 50.0f);
+						if (bAlongY) Loc.X = Face + D.DX * (Gap - Surface); else Loc.Y = Face + D.DY * (Gap - Surface);
+
+						B.Deco(M, Loc, Rot, FVector(SX, 1.0f, SZ), nullptr, FString::Printf(TEXT("%s_Wall_%d"), *Prefix, Panels++));
+					}
+			}
+		}
+
+		// --- floors: plates on every exposed top face ---
+		{
+			const FBox FB = Kit.Floor->GetBoundingBox();
+			const FVector FS = FB.GetSize();
+			TArray<uint8> Mask;
+			for (int32 Z = 0; Z < G.NZ; ++Z)
+			{
+				Mask.SetNumZeroed(G.NX * G.NY);
+				bool bAny = false;
+				for (int32 Y = 0; Y < G.NY; ++Y)
+					for (int32 X = 0; X < G.NX; ++X)
+						if (G.IsSolid(X, Y, Z) && !G.IsSolid(X, Y, Z + 1) && InRegion(X, Y, Z))
+						{
+							Mask[X + G.NX * Y] = 1;
+							bAny = true;
+						}
+				if (!bAny) continue;
+
+				for (int32 Y = 0; Y < G.NY; ++Y)
+					for (int32 X = 0; X < G.NX; ++X)
+					{
+						if (!Mask[X + G.NX * Y]) continue;
+						const int32 WX = (X + 1 < G.NX && Mask[X + 1 + G.NX * Y]) ? 2 : 1;
+						bool bTwoY = Y + 1 < G.NY;
+						for (int32 I = 0; I < WX && bTwoY; ++I) bTwoY = Mask[X + I + G.NX * (Y + 1)] != 0;
+						const int32 WY = bTwoY ? 2 : 1;
+						for (int32 J = 0; J < WY; ++J)
+							for (int32 I = 0; I < WX; ++I)
+								Mask[X + I + G.NX * (Y + J)] = 0;
+
+						const FVector C0 = G.CellMin(X, Y, Z);
+						const float SX = WX * Cell / FS.X, SY = WY * Cell / FS.Y;
+						const float Top = C0.Z + Cell;
+						const FVector Loc(
+							C0.X + WX * Cell * 0.5f - FB.GetCenter().X * SX,
+							C0.Y + WY * Cell * 0.5f - FB.GetCenter().Y * SY,
+							Top + 1.0f - FB.Max.Z);
+						B.Deco(Kit.Floor, Loc, FRotator::ZeroRotator, FVector(SX, SY, 1.0f), nullptr, FString::Printf(TEXT("%s_Floor_%d"), *Prefix, Plates++));
+					}
+			}
+		}
+
+		UE_LOG(LogBombingRun, Display, TEXT("BRBuildArena: skin %s: %d wall panels, %d floor plates"), *Prefix, Panels, Plates);
 	}
 }
 
@@ -669,8 +1010,21 @@ int32 UBRBuildArenaCommandlet::Main(const FString& Params)
 	Carves(Grid, Blue);      Carves(Grid, Red);
 	InnerFills(Grid, Blue);  InnerFills(Grid, Red);
 
+	// areas dressed by hand in the art level (Lvl_BRGreybox_Art): their blocks collide but are not drawn.
+	// Blue base coordinates as built (already stretched); the red copy is turned 180 degrees.
+	const FBox ArtRegions[] = {
+		// entrance canyon: the open corridor plus 2 m into each side wall, up to the 9 m wall top
+		FBox(FVector(2300.0f, -500.0f, 0.0f), FVector(4000.0f, 500.0f, 900.0f)),
+	};
+	for (const FBox& R : ArtRegions)
+	{
+		Grid.MarkArt(R);
+		Grid.MarkArt(FBox(FVector(-R.Max.X, -R.Max.Y, R.Min.Z), FVector(-R.Min.X, -R.Min.Y, R.Max.Z)));
+	}
+
 	TArray<TPair<FVector, FVector>> Boxes;
-	Grid.MakeBoxes(Boxes);
+	TArray<uint8> BoxKinds;
+	Grid.MakeBoxes(Boxes, &BoxKinds);
 
 	// a brand new map package (replaces the file if it exists)
 	UPackage* Package = CreatePackage(*MapPath);
@@ -690,14 +1044,63 @@ int32 UBRBuildArenaCommandlet::Main(const FString& Params)
 	Builder.Cube = Cube;
 	Builder.Cylinder = Cylinder;
 	Builder.GridMaterial = GridMaterial;
-
-	for (const TPair<FVector, FVector>& Box : Boxes)
 	{
-		Builder.Box(Box.Key, Box.Value, FName("Blockout/Blocks"));
+		auto LoadMat = [](const TCHAR* Name) -> UMaterialInterface*
+		{
+			const FString Path = FString::Printf(TEXT("/Game/BombingRun/Materials/Foundry/%s.%s"), Name, Name);
+			UMaterialInterface* M = LoadObject<UMaterialInterface>(nullptr, *Path);
+			if (!M) UE_LOG(LogBombingRun, Warning, TEXT("BRBuildArena: missing material %s, using the grey grid"), *Path);
+			return M;
+		};
+		Builder.MatStructure = LoadMat(TEXT("MI_Foundry_Structure"));
+		Builder.MatCladding = LoadMat(TEXT("MI_Foundry_Cladding"));
+		Builder.MatConcrete = LoadMat(TEXT("MI_Foundry_Concrete"));
+		Builder.MatTread = LoadMat(TEXT("MI_Foundry_Tread"));
+		Builder.MatTrim = LoadMat(TEXT("MI_Foundry_Trim"));
+		Builder.MatStripe = LoadMat(TEXT("M_BRHazardStripe"));
+	}
+
+	// art sample: the blue base entrance canyon gets kit panels; elsewhere is still the material test
+	const FBox SkinRegion(FVector(1500.0f, -900.0f, -100.0f), FVector(4200.0f, 900.0f, 1200.0f));
+	FKit Kit;
+	{
+		const TCHAR* Root = TEXT("/Game/Modular_Scifi_Mechanic_Base/Mesh/SM/SRTUCTURE/");
+		auto LoadKit = [Root](const TCHAR* Name) -> UStaticMesh*
+		{
+			const FString Leaf = FPaths::GetCleanFilename(Name);
+			UStaticMesh* M = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("%s%s.%s"), Root, Name, *Leaf));
+			if (!M) UE_LOG(LogBombingRun, Warning, TEXT("BRBuildArena: missing kit mesh %s"), Name);
+			return M;
+		};
+		// the plain panel three times so it is the most common, with the detailed ones mixed in
+		for (const TCHAR* Name : { TEXT("WALL/SM_WALL_09"), TEXT("WALL/SM_WALL_09"), TEXT("WALL/SM_WALL_09"), TEXT("WALL/SM_WALL_07"), TEXT("WALL/SM_WALL_13"), TEXT("WALL/SM_WALL_08_DISPLAY") })
+		{
+			if (UStaticMesh* M = LoadKit(Name)) Kit.Walls.Add(M);
+		}
+		Kit.WallNarrow = LoadKit(TEXT("WALL/SM_WALL_11"));
+		Kit.Floor = LoadKit(TEXT("FLOOR/SM_FLOOR_01"));
+		Builder.MatBacking = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Modular_Scifi_Mechanic_Base/Material/MI/MI_Metal_01.MI_Metal_01"));
+	}
+
+	for (int32 i = 0; i < Boxes.Num(); ++i)
+	{
+		if (BoxKinds[i] == 2) Builder.HiddenBox(Boxes[i].Key, Boxes[i].Value);
+		else Builder.Box(Boxes[i].Key, Boxes[i].Value, FName("Blockout/Blocks"));
 	}
 	PlaceShared(Builder);
 	PlaceSide(Builder, Blue);
 	PlaceSide(Builder, Red);
+	// the hand-placed art lives in its own level so rebuilding the layout never touches it
+	{
+		const FString ArtMap = MapPath + TEXT("_Art");
+		if (FPackageName::DoesPackageExist(ArtMap))
+		{
+			ULevelStreamingAlwaysLoaded* Art = NewObject<ULevelStreamingAlwaysLoaded>(World, NAME_None, RF_NoFlags);
+			Art->SetWorldAssetByPackageName(FName(*ArtMap));
+			World->AddStreamingLevel(Art);
+			UE_LOG(LogBombingRun, Display, TEXT("BRBuildArena: linked art level %s"), *ArtMap);
+		}
+	}
 
 	UE_LOG(LogBombingRun, Display, TEXT("BRBuildArena: %d blocks, %d actors in total"), Boxes.Num(), Builder.Count);
 
