@@ -229,7 +229,6 @@ namespace BRArena
 		F( 8300, -2600,  -600,   8800,  2600,  -500);   // behind the goal
 		F( 6400, -2600,  -600,   8300, -2100,  -500);   // sides
 		F( 6400,  2100,  -600,   8300,  2600,  -500);
-		F( 6400, -1300,  -600,   8300, -1200,  -500);   // thin bridge straight across, no railings
 
 		// upper catwalk ring (walk height 400), narrower and against the walls
 		F( 6000, -2600,   300,   6600,  2600,   400);   // front (upper hallway arrives here: the shooting window)
@@ -240,13 +239,9 @@ namespace BRArena
 		F( 7900,  1700,   300,   8300,  2600,   400);
 
 		// the goal island: a thin stem with a wide cap (you can't jump up to it from below),
-		// walled on the sides and back so the hoop can only be hit from the front and above
-		F( 7700,  -200, -1300,   8100,   200,   300);   // stem
-		F( 7500,  -500,   300,   8300,   500,   600);   // cap
-		F( 7500,  -500,   600,   7600,   500,   700);   // low front lip (blocks shots from the lower catwalk)
-		F( 7600,  -500,   600,   8300,  -400,  1300);   // side walls
-		F( 7600,   400,   600,   8300,   500,  1300);
-		F( 8200,  -400,   600,   8300,   400,  1300);   // back wall
+		// level with the upper catwalk and joined to the back of it by a narrow walkway (see PlaceSide)
+		F( 7700,  -200, -1300,   8100,   200,   100);   // stem
+		F( 7500,  -500,   100,   8300,   500,   400);   // cap
 	}
 
 	class FBuilder
@@ -391,6 +386,9 @@ namespace BRArena
 		B.Ramp(S.P(FVector(5575, -1200, -500)), S.P(FVector(5575, -2200, -250)), W(230), L(TEXT("Stairs_Flight2")));
 		B.Ramp(S.P(FVector(5000, 2000, 0)), S.P(FVector(5000, 2800, 400)), W(400), L(TEXT("Stairs_ToSideCorridor")));
 
+		// narrow walkway from the catwalk behind the goal onto the goal island
+		B.Ramp(S.P(FVector(8300, 0, 400)), S.P(FVector(8500, 0, 400)), 120.0f, L(TEXT("GoalWalkway")));
+
 		// goal room side stairs: lower catwalk up to the upper catwalk
 		B.Ramp(S.P(FVector(6700, -1900, -500)), S.P(FVector(7900, -1900, 400)), W(400), L(TEXT("GoalRoomStairs_A")));
 		B.Ramp(S.P(FVector(6700, 1900, -500)), S.P(FVector(7900, 1900, 400)), W(400), L(TEXT("GoalRoomStairs_B")));
@@ -410,9 +408,9 @@ namespace BRArena
 		B.Pad(S.P(FVector(2900, 4000, 400)), S.P(FVector(4200, 2400, 2000)), L(TEXT("Pad_LandingToRoof")));
 		B.Pad(S.P(FVector(4800, -2100, 400)), S.P(FVector(5700, -2100, 2000)), L(TEXT("Pad_ShaftToRoof")));
 
-		// the goal this team defends: in the cup of the goal island, facing the front catwalk
+		// the goal this team defends: above the goal island, facing the front catwalk
 		{
-			const FVector Location = S.P(FVector(7950, 0, 1000));
+			const FVector Location = S.P(FVector(7900, 0, 800));
 			const FRotator Rotation(0.0f, S.Yaw(90.0f), 0.0f);
 			ABRGoal* Goal = B.Spawn<ABRGoal>(Location, Rotation, FName("Gameplay"), L(TEXT("Goal")));
 			if (Goal)
