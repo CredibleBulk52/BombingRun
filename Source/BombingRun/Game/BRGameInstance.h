@@ -1,0 +1,75 @@
+// Lives for the whole time the game is running: keeps saved settings and handles hosting, joining and leaving matches.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Engine/GameInstance.h"
+#include "Engine/EngineBaseTypes.h"
+#include "BRSettingsSave.h"
+#include "BRGameInstance.generated.h"
+
+class UNetDriver;
+
+UCLASS(Config=Game)
+class BOMBINGRUN_API UBRGameInstance : public UGameInstance
+{
+	GENERATED_BODY()
+
+public:
+
+	/** Title shown on the main menu (change it in Config/DefaultGame.ini) */
+	UPROPERTY(Config, BlueprintReadOnly, Category="Menu")
+	FString GameTitle = TEXT("Untitled Arena Game");
+
+	/** Map that hosts play on */
+	UPROPERTY(Config, BlueprintReadOnly, Category="Menu")
+	FString ArenaMap = TEXT("/Game/BombingRun/Maps/Lvl_BRTestArena");
+
+	/** Map that shows the main menu */
+	UPROPERTY(Config, BlueprintReadOnly, Category="Menu")
+	FString MenuMap = TEXT("/Game/BombingRun/Maps/Lvl_BRMenu");
+
+	virtual void Init() override;
+	virtual void Shutdown() override;
+
+	/** The player's saved choices (loaded at start) */
+	UBRSettingsSave* GetSettings() const { return Settings; }
+
+	/** Writes the settings to disk */
+	void SaveSettings();
+
+	/** Sets and saves the player's name (cleaned up so it is safe to send) */
+	void SetPlayerName(const FString& NewName);
+
+	/** Saves the setup and opens the arena as a host others can join */
+	void HostMatch(const FBRMatchSetup& Setup);
+
+	/** Saves the address and connects to a host; Address can be "1.2.3.4" or "1.2.3.4:7777" */
+	void JoinMatch(const FString& Address);
+
+	/** Leaves the current match (or stops hosting) and goes back to the main menu */
+	void ReturnToMenu();
+
+	/** Line of status or error text for the main menu, e.g. "Lost connection to the host." */
+	const FText& GetStatusText() const { return StatusText; }
+	void SetStatusText(const FText& Text) { StatusText = Text; }
+
+	/** Turns a setup into URL options for ABRGameMode, e.g. "?ScoreToWin=15?Mutators=Instagib" */
+	static FString BuildMatchOptions(const FBRMatchSetup& Setup);
+
+	/** Removes characters that would break a URL from a player name */
+	static FString CleanPlayerName(const FString& Name);
+
+protected:
+
+	UPROPERTY()
+	TObjectPtr<UBRSettingsSave> Settings;
+
+	FText StatusText;
+
+	/** True while we are leaving on purpose, so the disconnect is not reported as an error */
+	bool bLeavingOnPurpose = false;
+
+	void HandleNetworkFailure(UWorld* World, UNetDriver* NetDriver, ENetworkFailure::Type FailureType, const FString& ErrorString);
+	void HandleTravelFailure(UWorld* World, ETravelFailure::Type FailureType, const FString& ErrorString);
+};
