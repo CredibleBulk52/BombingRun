@@ -1,6 +1,7 @@
 #include "BRArenaActors.h"
 #include "BRBall.h"
 #include "BRCharacter.h"
+#include "BRWeapons.h"
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -105,6 +106,11 @@ void ABRHazardVolume::OnOverlap(UPrimitiveComponent* OverlappedComp, AActor* Oth
 		{
 			Ball->ReturnHome();
 		}
+	}
+	else if (ABRTeleportDisc* Disc = Cast<ABRTeleportDisc>(OtherActor))
+	{
+		// a disc that lands in a hazard is lost, so nobody can teleport into one
+		Disc->Destroy();
 	}
 }
 

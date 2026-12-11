@@ -53,7 +53,8 @@ protected:
 };
 
 /**
- *  Teleport-disc gun: fire to throw a disc, fire again to teleport to it.
+ *  Teleport-disc gun: fire to throw a disc, fire again to recall it.
+ *  The teleport button (see ABRCharacter) moves you to the disc.
  */
 UCLASS(Abstract)
 class BOMBINGRUN_API ABRDiscLauncher : public AShooterWeapon
@@ -80,6 +81,9 @@ public:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 	ABRTeleportDisc* GetActiveDisc() const { return ActiveDisc; }
+
+	/** Server: move the owner to the disc, killing enemies in the path. Does nothing if no disc is out. */
+	void TeleportToDisc();
 
 protected:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;

@@ -50,6 +50,10 @@ protected:
 	UPROPERTY(EditAnywhere, Category="Input")
 	TObjectPtr<UInputAction> DiscViewAction;
 
+	/** Button that teleports to the disc */
+	UPROPERTY(EditAnywhere, Category="Input")
+	TObjectPtr<UInputAction> TeleportAction;
+
 	/** Set when the killing blow blows the body apart (instagib, teleport) */
 	UPROPERTY(Replicated)
 	bool bGibbed = false;
@@ -75,6 +79,12 @@ protected:
 
 	/** Look through the disc camera, or back to normal */
 	void ToggleDiscView();
+
+	/** Teleport to the disc, if the disc gun is in hand and a disc is out */
+	void DoTeleport();
+
+	UFUNCTION(Server, Reliable)
+	void ServerTeleport();
 
 	/** The disc this player has out, if any (owning client and server) */
 	ABRTeleportDisc* GetMyDisc() const;

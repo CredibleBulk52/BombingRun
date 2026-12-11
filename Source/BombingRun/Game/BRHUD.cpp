@@ -96,7 +96,7 @@ void ABRHUD::DrawDiscCamera(UFont* Font, float UIScale)
 		DrawLine(Mid.X - T, Mid.Y + D, Mid.X + T, Mid.Y + D, Rim, 1.0f);
 	}
 
-	DrawCentered(TEXT("DISC CAMERA  -  fire to teleport, right click to return"), Canvas->ClipY - 50.0f * UIScale, Rim, Font, 1.1f * UIScale);
+	DrawCentered(TEXT("DISC CAMERA  -  right click to teleport, Q to return"), Canvas->ClipY - 50.0f * UIScale, Rim, Font, 1.1f * UIScale);
 }
 
 void ABRHUD::DrawHUD()

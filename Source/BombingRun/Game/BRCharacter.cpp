@@ -21,9 +21,17 @@
 #include "Engine/DamageEvents.h"
 #include "Engine/World.h"
 #include "Net/UnrealNetwork.h"
+#include "InputAction.h"
+#include "UObject/ConstructorHelpers.h"
 
 ABRCharacter::ABRCharacter()
 {
+	static ConstructorHelpers::FObjectFinder<UInputAction> TeleportInput(TEXT("/Game/BombingRun/Input/IA_Teleport.IA_Teleport"));
+	if (TeleportInput.Succeeded())
+	{
+		TeleportAction = TeleportInput.Object;
+	}
+
 	NameTag = CreateDefaultSubobject<UTextRenderComponent>(TEXT("NameTag"));
 	NameTag->SetupAttachment(GetRootComponent());
 	NameTag->SetRelativeLocation(FVector(0.0f, 0.0f, 120.0f));
@@ -127,6 +135,10 @@ void ABRCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompone
 		{
 			EIC->BindAction(DiscViewAction, ETriggerEvent::Started, this, &ABRCharacter::ToggleDiscView);
 		}
+		if (TeleportAction)
+		{
+			EIC->BindAction(TeleportAction, ETriggerEvent::Started, this, &ABRCharacter::DoTeleport);
+		}
 	}
 }
 
@@ -134,6 +146,26 @@ ABRTeleportDisc* ABRCharacter::GetMyDisc() const
 {
 	const ABRDiscLauncher* Launcher = Cast<ABRDiscLauncher>(CurrentWeapon);
 	return Launcher ? Launcher->GetActiveDisc() : nullptr;
+}
+
+void ABRCharacter::DoTeleport()
+{
+	if (!IsDead() && GetMyDisc())
+	{
+		ServerTeleport();
+	}
+}
+
+void ABRCharacter::ServerTeleport_Implementation()
+{
+	if (IsDead())
+	{
+		return;
+	}
+	if (ABRDiscLauncher* Launcher = Cast<ABRDiscLauncher>(CurrentWeapon))
+	{
+		Launcher->TeleportToDisc();
+	}
 }
 
 void ABRCharacter::ToggleDiscView()

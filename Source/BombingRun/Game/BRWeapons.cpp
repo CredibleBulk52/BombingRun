@@ -200,46 +200,11 @@ void ABRDiscLauncher::FireProjectile(const FVector& TargetLocation)
 		return;
 	}
 
-	// second press: teleport to the disc
+	// second press: recall (destroy) the disc that is out
 	if (IsValid(ActiveDisc))
 	{
-		const FVector From = Shooter->GetActorLocation();
-		const FVector Dest = ActiveDisc->GetActorLocation() + FVector(0.0f, 0.0f, 100.0f);
-
-		// anyone from the other team caught in the path is killed
-		float Radius = 34.0f, HalfHeight = 88.0f;
-		if (const ACharacter* ShooterChar = Cast<ACharacter>(Shooter))
-		{
-			ShooterChar->GetCapsuleComponent()->GetScaledCapsuleSize(Radius, HalfHeight);
-		}
-		FCollisionQueryParams Params(SCENE_QUERY_STAT(BRTelefrag), false, Shooter);
-		TArray<FHitResult> Hits;
-		GetWorld()->SweepMultiByObjectType(Hits, From, Dest, FQuat::Identity, FCollisionObjectQueryParams(ECC_Pawn), FCollisionShape::MakeCapsule(Radius, HalfHeight), Params);
-
-		const ABRGameState* GS = GetWorld()->GetGameState<ABRGameState>();
-		const bool bFriendlyFire = GS && GS->GetRules().bFriendlyFire;
-
-		TSet<AActor*> Victims;
-		for (const FHitResult& Hit : Hits)
-		{
-			ABRCharacter* Victim = Cast<ABRCharacter>(Hit.GetActor());
-			if (Victim && Victim != Shooter && !Victim->IsDead() && (bFriendlyFire || Victim->GetTeam() != GetOwnerTeam(Shooter)))
-			{
-				Victims.Add(Victim);
-			}
-		}
-		for (AActor* Victim : Victims)
-		{
-			UGameplayStatics::ApplyDamage(Victim, TeleportKillDamage, Shooter->GetController(), this, UDamageType::StaticClass());
-		}
-
-		// arrive facing where you were looking (the disc camera uses the same view)
-		const FRotator Facing(0.0f, Shooter->GetControlRotation().Yaw, 0.0f);
-		if (Shooter->TeleportTo(Dest, Facing))
-		{
-			ActiveDisc->Destroy();
-			ActiveDisc = nullptr;
-		}
+		ActiveDisc->Destroy();
+		ActiveDisc = nullptr;
 		return;
 	}
 
@@ -279,6 +244,7 @@ ABRTeleportDisc::ABRTeleportDisc()
 	Collision->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 	Collision->SetCollisionResponseToChannel(ECC_PhysicsBody, ECR_Ignore);
 	Collision->CanCharacterStepUpOn = ECB_No;
+	Collision->SetGenerateOverlapEvents(true);  // so hazards can destroy it
 	RootComponent = Collision;
 
 	Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mesh"));
@@ -411,4 +377,61 @@ float ABRTeleportDisc::TakeDamage(float Damage, FDamageEvent const& DamageEvent,
 	}
 
 	return 0.0f;
+}
+
+void ABRDiscLauncher::TeleportToDisc()
+{
+	APawn* Shooter = Cast<APawn>(GetOwner());
+	if (!Shooter || !HasAuthority() || !IsValid(ActiveDisc))
+	{
+		return;
+	}
+
+	const FVector From = Shooter->GetActorLocation();
+	ABRTeleportDisc* Disc = ActiveDisc;
+	const FVector Dest = Disc->GetActorLocation() + FVector(0.0f, 0.0f, 100.0f);
+
+	// anyone from the other team caught in the path is killed
+	float Radius = 34.0f, HalfHeight = 88.0f;
+	if (const ACharacter* ShooterChar = Cast<ACharacter>(Shooter))
+	{
+		ShooterChar->GetCapsuleComponent()->GetScaledCapsuleSize(Radius, HalfHeight);
+	}
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(BRTelefrag), false, Shooter);
+	TArray<FHitResult> Hits;
+	GetWorld()->SweepMultiByObjectType(Hits, From, Dest, FQuat::Identity, FCollisionObjectQueryParams(ECC_Pawn), FCollisionShape::MakeCapsule(Radius, HalfHeight), Params);
+
+	const ABRGameState* GS = GetWorld()->GetGameState<ABRGameState>();
+	const bool bFriendlyFire = GS && GS->GetRules().bFriendlyFire;
+
+	TSet<AActor*> Victims;
+	for (const FHitResult& Hit : Hits)
+	{
+		ABRCharacter* Victim = Cast<ABRCharacter>(Hit.GetActor());
+		if (Victim && Victim != Shooter && !Victim->IsDead() && (bFriendlyFire || Victim->GetTeam() != GetOwnerTeam(Shooter)))
+		{
+			Victims.Add(Victim);
+		}
+	}
+	for (AActor* Victim : Victims)
+	{
+		UGameplayStatics::ApplyDamage(Victim, TeleportKillDamage, Shooter->GetController(), this, UDamageType::StaticClass());
+	}
+
+	// arrive facing where you were looking (the disc camera uses the same view)
+	const FRotator Facing(0.0f, Shooter->GetControlRotation().Yaw, 0.0f);
+	// arriving can kill the owner (e.g. in a hazard), which removes this gun and its disc
+	// while TeleportTo is still running, so only touch them afterwards if they still exist
+	TWeakObjectPtr<ABRTeleportDisc> WeakDisc = Disc;
+	if (Shooter->TeleportTo(Dest, Facing))
+	{
+		if (WeakDisc.IsValid())
+		{
+			WeakDisc->Destroy();
+		}
+		if (IsValid(this))
+		{
+			ActiveDisc = nullptr;
+		}
+	}
 }
