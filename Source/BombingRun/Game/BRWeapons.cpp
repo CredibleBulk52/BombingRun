@@ -418,6 +418,12 @@ void ABRDiscLauncher::TeleportToDisc()
 		UGameplayStatics::ApplyDamage(Victim, TeleportKillDamage, Shooter->GetController(), this, UDamageType::StaticClass());
 	}
 
+	// the route timer notes teleports, since they skip the route markers
+	if (ABRCharacter* ShooterBR = Cast<ABRCharacter>(Shooter))
+	{
+		ShooterBR->NoteRoute(FName("Disc"));
+	}
+
 	// arrive facing where you were looking (the disc camera uses the same view)
 	const FRotator Facing(0.0f, Shooter->GetControlRotation().Yaw, 0.0f);
 	// arriving can kill the owner (e.g. in a hazard), which removes this gun and its disc
