@@ -1,0 +1,269 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="3840" height="2560" viewBox="0 0 3840 2560">
+<style>.t{font-family:"Segoe UI",Arial,sans-serif;paint-order:stroke;stroke:#000;stroke-width:5px;stroke-linejoin:round}</style>
+<defs>
+<pattern id="haz" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="24" height="24" fill="#ff4d4d" fill-opacity="0.12"/><rect width="8" height="24" fill="#ff4d4d" fill-opacity="0.55"/></pattern>
+<marker id="tick" markerWidth="4" markerHeight="24" refX="2" refY="12" orient="auto" markerUnits="userSpaceOnUse"><rect x="0" y="0" width="4" height="24" fill="#fff"/></marker>
+<marker id="ah_39d0ff" markerWidth="8" markerHeight="8" refX="5" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#39d0ff"/></marker>
+<marker id="ah_4cff7a" markerWidth="8" markerHeight="8" refX="5" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#4cff7a"/></marker>
+<marker id="ah_ffb000" markerWidth="8" markerHeight="8" refX="5" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#ffb000"/></marker>
+<marker id="ah_ff4fd8" markerWidth="8" markerHeight="8" refX="5" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#ff4fd8"/></marker>
+<marker id="ah_b07cff" markerWidth="8" markerHeight="8" refX="5" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b07cff"/></marker>
+<marker id="ah_ffffff" markerWidth="8" markerHeight="8" refX="5" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#ffffff"/></marker>
+</defs>
+<rect width="3840" height="2560" fill="#0d1117"/>
+<image href="01b_Overhead_Ortho_PlanCut_13m.png" x="0" y="0" width="3840" height="2048" opacity="0.42"/>
+<rect x="0" y="0" width="3840" height="2048" fill="#0d1117" fill-opacity="0.25"/>
+<rect x="1241.6" y="576.0" width="1356.8" height="896.0" fill="#9fb3c8" fill-opacity="0.06" stroke="#9fb3c8" stroke-width="3" stroke-dasharray="18 10"/>
+<text x="1548.8" y="620.8" font-size="30" fill="#9fb3c8" text-anchor="middle" font-weight="600" class="t">MIDFIELD COURT · floor 0 m</text>
+<rect x="1808.0" y="912.0" width="224.0" height="224.0" fill="#ffffff" fill-opacity="0.25" stroke="#ffffff" stroke-width="5"/>
+<text x="1920.0" y="1153.3" font-size="26" fill="#fff" text-anchor="middle" font-weight="600" class="t">Ball platform 17.5 × 17.5 m</text>
+<text x="1920.0" y="1184.0" font-size="24" fill="#ddd" text-anchor="middle" font-weight="600" class="t">top 2.5 m · ball spawn 3.3 m</text>
+<rect x="2085.1" y="1071.4" width="56.3" height="74.2" fill="#ff8c42" fill-opacity="0.5" stroke="#ff8c42" stroke-width="4"/>
+<rect x="1698.6" y="902.4" width="56.3" height="74.2" fill="#ff8c42" fill-opacity="0.5" stroke="#ff8c42" stroke-width="4"/>
+<text x="2113.3" y="1171.2" font-size="22" fill="#ff8c42" text-anchor="middle" font-weight="600" class="t">Cover 4.4 × 5.8 m</text>
+<text x="2113.3" y="1196.5" font-size="22" fill="#ff8c42" text-anchor="middle" font-weight="600" class="t">h 5 m</text>
+<text x="1726.7" y="876.8" font-size="22" fill="#ff8c42" text-anchor="middle" font-weight="600" class="t">Cover 4.4 × 5.8 m</text>
+<text x="1726.7" y="902.1" font-size="22" fill="#ff8c42" text-anchor="middle" font-weight="600" class="t">h 5 m</text>
+<rect x="1984.0" y="652.8" width="268.8" height="102.4" fill="#7fd1ff" fill-opacity="0.3" stroke="#7fd1ff" stroke-width="4"/>
+<rect x="1587.2" y="1292.8" width="268.8" height="102.4" fill="#7fd1ff" fill-opacity="0.3" stroke="#7fd1ff" stroke-width="4"/>
+<rect x="2054.4" y="672.0" width="64.0" height="64.0" fill="#7fd1ff" fill-opacity="0.0" stroke="#7fd1ff" stroke-width="2" stroke-dasharray="6 6"/>
+<rect x="1721.6" y="1312.0" width="64.0" height="64.0" fill="#7fd1ff" fill-opacity="0.0" stroke="#7fd1ff" stroke-width="2" stroke-dasharray="6 6"/>
+<text x="2118.4" y="633.6" font-size="24" fill="#7fd1ff" text-anchor="middle" font-weight="600" class="t">Relay deck 21 × 8 m · 9 m</text>
+<text x="1721.6" y="1414.4" font-size="24" fill="#7fd1ff" text-anchor="middle" font-weight="600" class="t">Relay deck 21 × 8 m · 9 m</text>
+<rect x="1738.2" y="669.4" width="250.1" height="69.1" fill="#ffd166" fill-opacity="0.35" stroke="#ffd166" stroke-width="4"/>
+<rect x="1851.6" y="1309.4" width="250.1" height="69.1" fill="#ffd166" fill-opacity="0.35" stroke="#ffd166" stroke-width="4"/>
+<text x="1862.4" y="768.0" font-size="22" fill="#ffd166" text-anchor="middle" font-weight="600" class="t">Ramp 25° · 0 → 9 m (19.5 m run)</text>
+<text x="1977.6" y="1280.0" font-size="22" fill="#ffd166" text-anchor="middle" font-weight="600" class="t">Ramp 25° · 0 → 9 m (19.5 m run)</text>
+<rect x="1241.6" y="1600.0" width="1356.8" height="25.6" fill="#7fd1ff" fill-opacity="0.35" stroke="#7fd1ff" stroke-width="4"/>
+<rect x="1241.6" y="422.4" width="1356.8" height="25.6" fill="#7fd1ff" fill-opacity="0.35" stroke="#7fd1ff" stroke-width="4"/>
+<text x="1920.0" y="1655.0" font-size="24" fill="#7fd1ff" text-anchor="middle" font-weight="600" class="t">Side catwalk 2 m wide · 4 m (rail 4.6 m)</text>
+<text x="1920.0" y="393.0" font-size="24" fill="#7fd1ff" text-anchor="middle" font-weight="600" class="t">Side catwalk 2 m wide · 4 m (rail 4.6 m)</text>
+<rect x="1241.6" y="1472.0" width="1356.8" height="128.0" fill="url(#haz)" stroke="#ff4d4d" stroke-width="3"/>
+<rect x="1241.6" y="448.0" width="1356.8" height="128.0" fill="url(#haz)" stroke="#ff4d4d" stroke-width="3"/>
+<rect x="1465.6" y="1504.0" width="64.0" height="64.0" fill="#dddddd" fill-opacity="0.6" stroke="#dddddd" stroke-width="2"/>
+<rect x="2310.4" y="480.0" width="64.0" height="64.0" fill="#dddddd" fill-opacity="0.6" stroke="#dddddd" stroke-width="2"/>
+<rect x="1888.0" y="1504.0" width="64.0" height="64.0" fill="#dddddd" fill-opacity="0.6" stroke="#dddddd" stroke-width="2"/>
+<rect x="1888.0" y="480.0" width="64.0" height="64.0" fill="#dddddd" fill-opacity="0.6" stroke="#dddddd" stroke-width="2"/>
+<rect x="2310.4" y="1504.0" width="64.0" height="64.0" fill="#dddddd" fill-opacity="0.6" stroke="#dddddd" stroke-width="2"/>
+<rect x="1465.6" y="480.0" width="64.0" height="64.0" fill="#dddddd" fill-opacity="0.6" stroke="#dddddd" stroke-width="2"/>
+<text x="1708.8" y="1550.1" font-size="22" fill="#ff4d4d" text-anchor="middle" font-weight="600" class="t">Side pit (kill below −15 m) · stepping stones 5 × 5 m, top 0 m</text>
+<text x="2131.2" y="497.9" font-size="22" fill="#ff4d4d" text-anchor="middle" font-weight="600" class="t">Side pit (kill below −15 m) · stepping stones 5 × 5 m, top 0 m</text>
+<rect x="2406.4" y="755.2" width="179.2" height="51.2" fill="#7fd1ff" fill-opacity="0.3" stroke="#7fd1ff" stroke-width="4"/>
+<rect x="1254.4" y="1241.6" width="179.2" height="51.2" fill="#7fd1ff" fill-opacity="0.3" stroke="#7fd1ff" stroke-width="4"/>
+<rect x="2406.4" y="806.4" width="51.2" height="89.6" fill="#7fd1ff" fill-opacity="0.3" stroke="#7fd1ff" stroke-width="4"/>
+<rect x="1382.4" y="1152.0" width="51.2" height="89.6" fill="#7fd1ff" fill-opacity="0.3" stroke="#7fd1ff" stroke-width="4"/>
+<rect x="2457.6" y="844.8" width="140.8" height="51.2" fill="#7fd1ff" fill-opacity="0.3" stroke="#7fd1ff" stroke-width="4"/>
+<rect x="1241.6" y="1152.0" width="140.8" height="51.2" fill="#7fd1ff" fill-opacity="0.3" stroke="#7fd1ff" stroke-width="4"/>
+<text x="2374.4" y="832.0" font-size="22" fill="#7fd1ff" text-anchor="end" font-weight="600" class="t">Upper hall</text>
+<text x="2374.4" y="857.3" font-size="22" fill="#7fd1ff" text-anchor="end" font-weight="600" class="t">9 m</text>
+<text x="1465.6" y="1216.0" font-size="22" fill="#7fd1ff" text-anchor="start" font-weight="600" class="t">Upper hall</text>
+<text x="1465.6" y="1241.3" font-size="22" fill="#7fd1ff" text-anchor="start" font-weight="600" class="t">9 m</text>
+<rect x="2248.1" y="1062.5" width="154.1" height="204.5" fill="#ffd166" fill-opacity="0.3" stroke="#ffd166" stroke-width="4"/>
+<rect x="1437.8" y="780.9" width="154.1" height="204.5" fill="#ffd166" fill-opacity="0.3" stroke="#ffd166" stroke-width="4"/>
+<text x="2325.1" y="1299.2" font-size="22" fill="#ffd166" text-anchor="middle" font-weight="600" class="t">Ramp 22° → 4 m</text>
+<text x="1514.9" y="748.8" font-size="22" fill="#ffd166" text-anchor="middle" font-weight="600" class="t">Ramp 22° → 4 m</text>
+<rect x="2402.2" y="1100.8" width="196.2" height="166.4" fill="#7fd1ff" fill-opacity="0.15" stroke="#7fd1ff" stroke-width="3" stroke-dasharray="10 8"/>
+<rect x="1241.6" y="780.8" width="196.2" height="166.4" fill="#7fd1ff" fill-opacity="0.15" stroke="#7fd1ff" stroke-width="3" stroke-dasharray="10 8"/>
+<text x="2470.4" y="1241.6" font-size="20" fill="#7fd1ff" text-anchor="middle" font-weight="600" class="t">Gate deck ≈4 m</text>
+<text x="1369.6" y="806.4" font-size="20" fill="#7fd1ff" text-anchor="middle" font-weight="600" class="t">Gate deck ≈4 m</text>
+<rect x="2453.1" y="627.3" width="122.6" height="114.9" fill="#ffd166" fill-opacity="0.3" stroke="#ffd166" stroke-width="4"/>
+<rect x="1264.3" y="1305.7" width="122.6" height="114.9" fill="#ffd166" fill-opacity="0.3" stroke="#ffd166" stroke-width="4"/>
+<text x="2514.4" y="597.8" font-size="22" fill="#ffd166" text-anchor="middle" font-weight="600" class="t">Tower ramp 30°</text>
+<text x="1325.6" y="1450.2" font-size="22" fill="#ffd166" text-anchor="middle" font-weight="600" class="t">Tower ramp 30°</text>
+<rect x="2515.2" y="752.6" width="86.5" height="541.4" fill="#4da3ff" fill-opacity="0.35" stroke="#4da3ff" stroke-width="5"/>
+<rect x="1238.3" y="753.9" width="86.5" height="541.4" fill="#4da3ff" fill-opacity="0.35" stroke="#4da3ff" stroke-width="5"/>
+<rect x="2420.5" y="609.2" width="178.2" height="151.3" fill="#c9a7ff" fill-opacity="0.25" stroke="#c9a7ff" stroke-width="4"/>
+<rect x="1241.3" y="1287.6" width="178.2" height="151.3" fill="#c9a7ff" fill-opacity="0.25" stroke="#c9a7ff" stroke-width="4"/>
+<rect x="2420.5" y="1294.0" width="178.2" height="151.3" fill="#c9a7ff" fill-opacity="0.25" stroke="#c9a7ff" stroke-width="4"/>
+<rect x="1241.3" y="602.8" width="178.2" height="151.3" fill="#c9a7ff" fill-opacity="0.25" stroke="#c9a7ff" stroke-width="4"/>
+<rect x="2459.5" y="734.7" width="130.0" height="578.6" fill="#c9a7ff" fill-opacity="0.0" stroke="#c9a7ff" stroke-width="3" stroke-dasharray="14 8"/>
+<rect x="1250.4" y="734.7" width="130.0" height="578.6" fill="#c9a7ff" fill-opacity="0.0" stroke="#c9a7ff" stroke-width="3" stroke-dasharray="14 8"/>
+<text x="2617.6" y="582.4" font-size="22" fill="#c9a7ff" text-anchor="start" font-weight="600" class="t">W relay pier top 45.5 m</text>
+<text x="2617.6" y="607.7" font-size="22" fill="#c9a7ff" text-anchor="start" font-weight="600" class="t">receiver top 64 m</text>
+<text x="1222.4" y="1465.6" font-size="22" fill="#c9a7ff" text-anchor="end" font-weight="600" class="t">W relay pier top 45.5 m</text>
+<text x="1222.4" y="1490.9" font-size="22" fill="#c9a7ff" text-anchor="end" font-weight="600" class="t">receiver top 64 m</text>
+<text x="2617.6" y="1401.6" font-size="22" fill="#c9a7ff" text-anchor="start" font-weight="600" class="t">E relay pier top 42 m</text>
+<text x="2617.6" y="1426.9" font-size="22" fill="#c9a7ff" text-anchor="start" font-weight="600" class="t">receiver top 52 m</text>
+<text x="1222.4" y="646.4" font-size="22" fill="#c9a7ff" text-anchor="end" font-weight="600" class="t">E relay pier top 42 m</text>
+<text x="1222.4" y="671.7" font-size="22" fill="#c9a7ff" text-anchor="end" font-weight="600" class="t">receiver top 52 m</text>
+<text x="2483.2" y="857.6" font-size="20" fill="#c9a7ff" text-anchor="middle" font-weight="700" class="t" dy="7.0" transform="rotate(-90 2483.2 857.6)">Relay bridge 17–28 m</text>
+<text x="1356.8" y="1190.4" font-size="20" fill="#c9a7ff" text-anchor="middle" font-weight="700" class="t" dy="7.0" transform="rotate(-90 1356.8 1190.4)">Relay bridge 17–28 m</text>
+<text x="2558.5" y="1158.4" font-size="20" fill="#ffffff" text-anchor="middle" font-weight="700" class="t" dy="7.0" transform="rotate(-90 2558.5 1158.4)">Gate B1 · 42 m wide · 20 m high</text>
+<text x="1281.5" y="889.6" font-size="20" fill="#ffffff" text-anchor="middle" font-weight="700" class="t" dy="7.0" transform="rotate(-90 1281.5 889.6)">Gate B1 · 42 m wide · 20 m high</text>
+<line x1="2602.2" y1="984.1" x2="2602.2" y2="1063.9" stroke="#00ffd0" stroke-width="14"/>
+<line x1="1237.8" y1="1063.9" x2="1237.8" y2="984.1" stroke="#00ffd0" stroke-width="14"/>
+<line x1="2602.2" y1="1139.2" x2="2602.2" y2="1267.2" stroke="#00ffd0" stroke-width="14"/>
+<line x1="1237.8" y1="908.8" x2="1237.8" y2="780.8" stroke="#00ffd0" stroke-width="14"/>
+<line x1="2602.2" y1="1472.0" x2="2602.2" y2="1600.0" stroke="#00ffd0" stroke-width="14"/>
+<line x1="1237.8" y1="576.0" x2="1237.8" y2="448.0" stroke="#00ffd0" stroke-width="14"/>
+<line x1="2602.2" y1="787.2" x2="2602.2" y2="817.9" stroke="#00ffd0" stroke-width="14"/>
+<line x1="1237.8" y1="1260.8" x2="1237.8" y2="1230.1" stroke="#00ffd0" stroke-width="14"/>
+<line x1="2252.8" y1="638.7" x2="2252.8" y2="718.1" stroke="#00ffd0" stroke-width="12"/>
+<line x1="1587.2" y1="1409.3" x2="1587.2" y2="1329.9" stroke="#00ffd0" stroke-width="12"/>
+<text x="2259.2" y="780.8" font-size="26" fill="#00ffd0" text-anchor="start" font-weight="600" class="t">T</text>
+<text x="1580.8" y="1267.2" font-size="26" fill="#00ffd0" text-anchor="end" font-weight="600" class="t">T</text>
+<text x="2613.8" y="1039.4" font-size="26" fill="#00ffd0" text-anchor="start" font-weight="600" class="t">D1</text>
+<text x="1226.2" y="1008.6" font-size="26" fill="#00ffd0" text-anchor="end" font-weight="600" class="t">D1</text>
+<text x="2613.8" y="1218.6" font-size="26" fill="#00ffd0" text-anchor="start" font-weight="600" class="t">D2</text>
+<text x="1226.2" y="829.4" font-size="26" fill="#00ffd0" text-anchor="end" font-weight="600" class="t">D2</text>
+<text x="2613.8" y="1551.4" font-size="26" fill="#00ffd0" text-anchor="start" font-weight="600" class="t">D3</text>
+<text x="1226.2" y="496.6" font-size="26" fill="#00ffd0" text-anchor="end" font-weight="600" class="t">D3</text>
+<text x="2613.8" y="817.9" font-size="26" fill="#00ffd0" text-anchor="start" font-weight="600" class="t">D4</text>
+<text x="1226.2" y="1230.1" font-size="26" fill="#00ffd0" text-anchor="end" font-weight="600" class="t">D4</text>
+<rect x="2598.4" y="320.0" width="896.0" height="1408.0" fill="#b8e0ff" fill-opacity="0.0" stroke="#b8e0ff" stroke-width="3" stroke-dasharray="20 10"/>
+<rect x="345.6" y="320.0" width="896.0" height="1408.0" fill="#b8e0ff" fill-opacity="0.0" stroke="#b8e0ff" stroke-width="3" stroke-dasharray="20 10"/>
+<text x="3046.4" y="345.6" font-size="26" fill="#b8e0ff" text-anchor="middle" font-weight="600" class="t">BASE FOOTPRINT 70 × 110 m (blue shown, red mirrors)</text>
+<text x="793.6" y="1717.8" font-size="26" fill="#ff6b6b" text-anchor="middle" font-weight="600" class="t">RED BASE (mirror of blue)</text>
+<rect x="2599.0" y="1139.3" width="188.2" height="127.7" fill="#b8e0ff" fill-opacity="0.2" stroke="#b8e0ff" stroke-width="4"/>
+<rect x="1052.8" y="780.9" width="188.2" height="127.7" fill="#b8e0ff" fill-opacity="0.2" stroke="#b8e0ff" stroke-width="4"/>
+<text x="2707.2" y="1164.8" font-size="20" fill="#b8e0ff" text-anchor="middle" font-weight="600" class="t">Mid hall 4 m</text>
+<text x="1132.8" y="883.2" font-size="20" fill="#b8e0ff" text-anchor="middle" font-weight="600" class="t">Mid hall 4 m</text>
+<rect x="2599.7" y="1471.4" width="440.3" height="129.3" fill="#b8e0ff" fill-opacity="0.2" stroke="#b8e0ff" stroke-width="4"/>
+<rect x="800.0" y="447.4" width="440.3" height="129.3" fill="#b8e0ff" fill-opacity="0.2" stroke="#b8e0ff" stroke-width="4"/>
+<text x="2819.8" y="1550.1" font-size="22" fill="#b8e0ff" text-anchor="middle" font-weight="600" class="t">Side gallery corridor · 4 m</text>
+<text x="1020.2" y="497.9" font-size="22" fill="#b8e0ff" text-anchor="middle" font-weight="600" class="t">Side gallery corridor · 4 m</text>
+<rect x="2611.2" y="784.6" width="201.0" height="35.8" fill="#ffd166" fill-opacity="0.35" stroke="#ffd166" stroke-width="4"/>
+<rect x="1027.8" y="1227.5" width="201.0" height="35.8" fill="#ffd166" fill-opacity="0.35" stroke="#ffd166" stroke-width="4"/>
+<text x="2713.6" y="864.0" font-size="20" fill="#ffd166" text-anchor="middle" font-weight="600" class="t">Service stair 29° · 9 → 4 m</text>
+<text x="1126.4" y="1184.0" font-size="20" fill="#ffd166" text-anchor="middle" font-weight="600" class="t">Service stair 29° · 9 → 4 m</text>
+<rect x="2918.5" y="673.3" width="50.9" height="170.2" fill="#ffd166" fill-opacity="0.35" stroke="#ffd166" stroke-width="4"/>
+<rect x="870.5" y="1204.5" width="50.9" height="170.2" fill="#ffd166" fill-opacity="0.35" stroke="#ffd166" stroke-width="4"/>
+<rect x="2982.5" y="667.5" width="50.9" height="169.5" fill="#ffd166" fill-opacity="0.35" stroke="#ffd166" stroke-width="4"/>
+<rect x="806.5" y="1211.0" width="50.9" height="169.5" fill="#ffd166" fill-opacity="0.35" stroke="#ffd166" stroke-width="4"/>
+<text x="2988.8" y="620.8" font-size="20" fill="#ffd166" text-anchor="middle" font-weight="600" class="t">Stairs to crawlway −3.5 m</text>
+<text x="851.2" y="1427.2" font-size="20" fill="#ffd166" text-anchor="middle" font-weight="600" class="t">Stairs to crawlway −3.5 m</text>
+<rect x="3148.8" y="614.4" width="330.8" height="832.0" fill="#b8e0ff" fill-opacity="0.12" stroke="#b8e0ff" stroke-width="4"/>
+<rect x="360.4" y="601.6" width="330.8" height="832.0" fill="#b8e0ff" fill-opacity="0.12" stroke="#b8e0ff" stroke-width="4"/>
+<text x="3315.2" y="492.8" font-size="24" fill="#b8e0ff" text-anchor="middle" font-weight="600" class="t">GOAL ROOM + SERVICE GALLERIES</text>
+<text x="3315.2" y="520.4" font-size="24" fill="#b8e0ff" text-anchor="middle" font-weight="600" class="t">26 × 65 m · floors −6 to 19 m</text>
+<text x="524.8" y="1555.2" font-size="24" fill="#b8e0ff" text-anchor="middle" font-weight="600" class="t">GOAL ROOM + SERVICE GALLERIES</text>
+<text x="524.8" y="1582.8" font-size="24" fill="#b8e0ff" text-anchor="middle" font-weight="600" class="t">26 × 65 m · floors −6 to 19 m</text>
+<rect x="3046.4" y="832.0" width="448.0" height="384.0" fill="url(#haz)" stroke="#ff4d4d" stroke-width="3"/>
+<rect x="345.6" y="832.0" width="448.0" height="384.0" fill="url(#haz)" stroke="#ff4d4d" stroke-width="3"/>
+<rect x="3105.8" y="691.3" width="253.2" height="63.7" fill="#ffd166" fill-opacity="0.35" stroke="#ffd166" stroke-width="4"/>
+<rect x="481.0" y="1292.9" width="253.2" height="63.7" fill="#ffd166" fill-opacity="0.35" stroke="#ffd166" stroke-width="4"/>
+<rect x="3105.8" y="1292.9" width="253.2" height="63.7" fill="#ffd166" fill-opacity="0.35" stroke="#ffd166" stroke-width="4"/>
+<rect x="481.0" y="691.3" width="253.2" height="63.7" fill="#ffd166" fill-opacity="0.35" stroke="#ffd166" stroke-width="4"/>
+<text x="3232.4" y="793.6" font-size="20" fill="#ffd166" text-anchor="middle" font-weight="600" class="t">Gallery stairs 25° · −6 → 4 m</text>
+<text x="607.6" y="1254.4" font-size="20" fill="#ffd166" text-anchor="middle" font-weight="600" class="t">Gallery stairs 25° · −6 → 4 m</text>
+<text x="3232.4" y="1401.6" font-size="20" fill="#ffd166" text-anchor="middle" font-weight="600" class="t">Gallery stairs 25° · −6 → 4 m</text>
+<text x="607.6" y="646.4" font-size="20" fill="#ffd166" text-anchor="middle" font-weight="600" class="t">Gallery stairs 25° · −6 → 4 m</text>
+<rect x="3290.6" y="948.5" width="126.5" height="151.0" fill="#7fd1ff" fill-opacity="0.45" stroke="#7fd1ff" stroke-width="4"/>
+<rect x="422.9" y="948.5" width="126.5" height="151.0" fill="#7fd1ff" fill-opacity="0.45" stroke="#7fd1ff" stroke-width="4"/>
+<circle cx="3353.6" cy="1024.0" r="16" fill="#ffffff" stroke="#000" stroke-width="2"/>
+<circle cx="486.4" cy="1024.0" r="16" fill="#ffffff" stroke="#000" stroke-width="2"/>
+<text x="3353.6" y="1132.8" font-size="20" fill="#fff" text-anchor="middle" font-weight="600" class="t">Receiver deck 10 × 12 m · 4 m</text>
+<text x="3353.6" y="1155.8" font-size="20" fill="#fff" text-anchor="middle" font-weight="600" class="t">Goal centre 8.75 m</text>
+<text x="486.4" y="915.2" font-size="20" fill="#fff" text-anchor="middle" font-weight="600" class="t">Receiver deck 10 × 12 m · 4 m</text>
+<text x="486.4" y="938.2" font-size="20" fill="#fff" text-anchor="middle" font-weight="600" class="t">Goal centre 8.75 m</text>
+<text x="3110.4" y="1190.4" font-size="20" fill="#ff4d4d" text-anchor="middle" font-weight="600" class="t">Goal pit (kill −13 m)</text>
+<text x="729.6" y="857.6" font-size="20" fill="#ff4d4d" text-anchor="middle" font-weight="600" class="t">Goal pit (kill −13 m)</text>
+<circle cx="2982.4" cy="448.0" r="18" fill="#3cf2b0" stroke="#000" stroke-width="2"/>
+<circle cx="857.6" cy="1600.0" r="18" fill="#3cf2b0" stroke="#000" stroke-width="2"/>
+<circle cx="2854.4" cy="691.2" r="18" fill="#3cf2b0" stroke="#000" stroke-width="2"/>
+<circle cx="985.6" cy="1356.8" r="18" fill="#3cf2b0" stroke="#000" stroke-width="2"/>
+<text x="2982.4" y="409.6" font-size="20" fill="#3cf2b0" text-anchor="middle" font-weight="600" class="t">Jump pad → roof</text>
+<text x="857.6" y="1638.4" font-size="20" fill="#3cf2b0" text-anchor="middle" font-weight="600" class="t">Jump pad → roof</text>
+<text x="2854.4" y="736.0" font-size="20" fill="#3cf2b0" text-anchor="middle" font-weight="600" class="t">Jump pad → roof</text>
+<text x="985.6" y="1312.0" font-size="20" fill="#3cf2b0" text-anchor="middle" font-weight="600" class="t">Jump pad → roof</text>
+<circle cx="3090.4" cy="742.4" r="8" fill="#ffe066" stroke="#000" stroke-width="2"/>
+<circle cx="749.6" cy="1305.6" r="8" fill="#ffe066" stroke="#000" stroke-width="2"/>
+<circle cx="3090.4" cy="883.2" r="8" fill="#ffe066" stroke="#000" stroke-width="2"/>
+<circle cx="749.6" cy="1164.8" r="8" fill="#ffe066" stroke="#000" stroke-width="2"/>
+<circle cx="3090.4" cy="1164.8" r="8" fill="#ffe066" stroke="#000" stroke-width="2"/>
+<circle cx="749.6" cy="883.2" r="8" fill="#ffe066" stroke="#000" stroke-width="2"/>
+<circle cx="3090.4" cy="1318.4" r="8" fill="#ffe066" stroke="#000" stroke-width="2"/>
+<circle cx="749.6" cy="729.6" r="8" fill="#ffe066" stroke="#000" stroke-width="2"/>
+<circle cx="3244.0" cy="627.2" r="8" fill="#ffe066" stroke="#000" stroke-width="2"/>
+<circle cx="596.0" cy="1420.8" r="8" fill="#ffe066" stroke="#000" stroke-width="2"/>
+<circle cx="3244.0" cy="1420.8" r="8" fill="#ffe066" stroke="#000" stroke-width="2"/>
+<circle cx="596.0" cy="627.2" r="8" fill="#ffe066" stroke="#000" stroke-width="2"/>
+<circle cx="3461.6" cy="832.0" r="8" fill="#ffe066" stroke="#000" stroke-width="2"/>
+<circle cx="378.4" cy="1216.0" r="8" fill="#ffe066" stroke="#000" stroke-width="2"/>
+<circle cx="3461.6" cy="1216.0" r="8" fill="#ffe066" stroke="#000" stroke-width="2"/>
+<circle cx="378.4" cy="832.0" r="8" fill="#ffe066" stroke="#000" stroke-width="2"/>
+<text x="3090.4" y="979.2" font-size="18" fill="#ffe066" text-anchor="middle" font-weight="600" class="t">Player starts 5 m</text>
+<text x="749.6" y="1068.8" font-size="18" fill="#ffe066" text-anchor="middle" font-weight="600" class="t">Player starts 5 m</text>
+<rect x="2672.9" y="621.1" width="822.0" height="761.6" fill="#ffffff" fill-opacity="0.0" stroke="#ffffff" stroke-width="3" stroke-dasharray="4 10"/>
+<rect x="345.1" y="665.3" width="822.0" height="761.6" fill="#ffffff" fill-opacity="0.0" stroke="#ffffff" stroke-width="3" stroke-dasharray="4 10"/>
+<text x="3110.4" y="1670.4" font-size="20" fill="#ffffff" text-anchor="middle" font-weight="600" class="t">Roof deck ≈20 m above (dotted outline) · generators to 39 m</text>
+<text x="729.6" y="377.6" font-size="20" fill="#ffffff" text-anchor="middle" font-weight="600" class="t">Roof deck ≈20 m above (dotted outline) · generators to 39 m</text>
+<rect x="3251.2" y="896.0" width="192.0" height="256.0" fill="#ffffff" fill-opacity="0.0" stroke="#ffffff" stroke-width="3" stroke-dasharray="4 6"/>
+<rect x="396.8" y="896.0" width="192.0" height="256.0" fill="#ffffff" fill-opacity="0.0" stroke="#ffffff" stroke-width="3" stroke-dasharray="4 6"/>
+<text x="3347.2" y="876.8" font-size="20" fill="#fff" text-anchor="middle" font-weight="600" class="t">Roof hole → goal (17 m)</text>
+<text x="492.8" y="1171.2" font-size="20" fill="#fff" text-anchor="middle" font-weight="600" class="t">Roof hole → goal (17 m)</text>
+<path d="M2035.2,1024.0 L2598.4,1024.0 L2918.4,1024.0 L3283.2,1024.0" fill="none" stroke="#39d0ff" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" opacity="0.95" marker-end="url(#ah_39d0ff)"/>
+<path d="M2035.2,1088.0 L2248.1,1164.8 L2402.2,1164.8 L2598.4,1203.2 L2787.2,1203.2 L3105.8,1324.8 L3276.8,1324.8" fill="none" stroke="#4cff7a" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" opacity="0.95" marker-end="url(#ah_4cff7a)"/>
+<path d="M2176.0,1612.8 L2560.0,1612.8 L2598.4,1536.0 L3040.0,1536.0 L3078.4,1459.2 L3148.8,1408.0" fill="none" stroke="#ffb000" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" opacity="0.95" marker-end="url(#ah_ffb000)"/>
+<path d="M1738.2,704.0 L1988.4,704.0 L2252.8,678.4 L2432.0,780.8 L2432.0,851.2 L2598.4,802.6 L2812.2,802.6 L2921.6,780.8 L2995.2,704.0 L3033.6,768.0 L3148.8,768.0" fill="none" stroke="#ff4fd8" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" opacity="0.95" marker-end="url(#ah_ff4fd8)"/>
+<path d="M2918.4,972.8 L2944.0,758.4 L3008.0,752.3 L3040.0,851.2 L3148.8,851.2" fill="none" stroke="#b07cff" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" opacity="0.95" stroke-dasharray="14 10" marker-end="url(#ah_b07cff)"/>
+<path d="M2854.4,691.2 L3046.4,819.2 L3264.0,947.2" fill="none" stroke="#ffffff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" opacity="0.95" stroke-dasharray="6 12" marker-end="url(#ah_ffffff)"/>
+<path d="M2982.4,448.0 L3123.2,691.2 L3276.8,921.6" fill="none" stroke="#ffffff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" opacity="0.95" stroke-dasharray="6 12" marker-end="url(#ah_ffffff)"/>
+<line x1="1241.6" y1="120.0" x2="2598.4" y2="120.0" stroke="#ffffff" stroke-width="3" marker-start="url(#tick)" marker-end="url(#tick)"/>
+<text x="1920.0" y="110.0" font-size="32" fill="#ffffff" class="t" font-weight="700" text-anchor="middle">Gate face to gate face 106 m</text>
+<line x1="2598.4" y1="70.0" x2="3494.4" y2="70.0" stroke="#ffffff" stroke-width="3" marker-start="url(#tick)" marker-end="url(#tick)"/>
+<text x="3046.4" y="60.0" font-size="28" fill="#ffffff" class="t" font-weight="700" text-anchor="middle">Base depth 70 m</text>
+<line x1="345.6" y1="70.0" x2="1241.6" y2="70.0" stroke="#ffffff" stroke-width="3" marker-start="url(#tick)" marker-end="url(#tick)"/>
+<text x="793.6" y="60.0" font-size="28" fill="#ffffff" class="t" font-weight="700" text-anchor="middle">Base depth 70 m</text>
+<line x1="1190.4" y1="576.0" x2="1190.4" y2="1472.0" stroke="#ffffff" stroke-width="3" marker-start="url(#tick)" marker-end="url(#tick)"/>
+<text x="1202.4" y="1024.0" font-size="28" fill="#ffffff" class="t" font-weight="700" transform="rotate(-90 1202.4 1024.0)" text-anchor="middle" dy="25.2">Court 70 m</text>
+<line x1="1152.0" y1="422.4" x2="1152.0" y2="1625.6" stroke="#ffffff" stroke-width="3" marker-start="url(#tick)" marker-end="url(#tick)"/>
+<text x="1094.0" y="1024.0" font-size="26" fill="#ffffff" class="t" font-weight="700" transform="rotate(-90 1094.0 1024.0)" text-anchor="middle" dy="23.4">Court + catwalks 94 m</text>
+<line x1="3545.6" y1="320.0" x2="3545.6" y2="1728.0" stroke="#ffffff" stroke-width="3" marker-start="url(#tick)" marker-end="url(#tick)"/>
+<text x="3557.6" y="1024.0" font-size="28" fill="#ffffff" class="t" font-weight="700" transform="rotate(-90 3557.6 1024.0)" text-anchor="middle" dy="25.2">Base width 110 m</text>
+<rect x="150" y="1960" width="128.0" height="16" fill="#fff"/>
+<rect x="278.0" y="1960" width="128.0" height="16" fill="#555" stroke="#fff" stroke-width="2"/>
+<text x="150.0" y="1948.0" font-size="22" fill="#ffffff" text-anchor="middle" font-weight="600" class="t">0</text>
+<text x="278.0" y="1948.0" font-size="22" fill="#ffffff" text-anchor="middle" font-weight="600" class="t">10 m</text>
+<text x="406.0" y="1948.0" font-size="22" fill="#ffffff" text-anchor="middle" font-weight="600" class="t">20 m</text>
+<text x="150.0" y="2020.0" font-size="20" fill="#bbb" text-anchor="start" font-weight="600" class="t">Scale 1 m = 12.8 px at full size</text>
+<text x="3700.0" y="1990.0" font-size="24" fill="#bbb" text-anchor="end" font-weight="600" class="t">+X → blue      +Y ↓</text>
+<rect x="0" y="2048" width="3840" height="512" fill="#0d1117"/>
+<text x="60.0" y="2100.0" font-size="36" fill="#fff" text-anchor="start" font-weight="700" class="t">INDUCTION — DIMENSIONED OVERHEAD LAYOUT (approximate, measured from Lvl_BRInduction_SpatialStudy)</text>
+<text x="60.0" y="2148.0" font-size="24" fill="#bbb" text-anchor="start" font-weight="400" class="t">Elevations are walking-surface heights above the midfield floor (0 m). Blue base at +X (right), red base at −X (left); the layout is point-mirrored, so red labels match blue. Background: 13 m plan cut.</text>
+<rect x="60" y="2186" width="36" height="28" fill="#9fb3c8" fill-opacity="0.6" stroke="#9fb3c8" stroke-width="3"/>
+<text x="110.0" y="2210.0" font-size="24" fill="#eee" text-anchor="start" font-weight="500" class="t">Court floor</text>
+<rect x="520" y="2186" width="36" height="28" fill="#7fd1ff" fill-opacity="0.6" stroke="#7fd1ff" stroke-width="3"/>
+<text x="570.0" y="2210.0" font-size="24" fill="#eee" text-anchor="start" font-weight="500" class="t">Raised deck / catwalk</text>
+<rect x="980" y="2186" width="36" height="28" fill="#ffd166" fill-opacity="0.6" stroke="#ffd166" stroke-width="3"/>
+<text x="1030.0" y="2210.0" font-size="24" fill="#eee" text-anchor="start" font-weight="500" class="t">Ramp / stairs</text>
+<rect x="1440" y="2186" width="36" height="28" fill="#ff8c42" fill-opacity="0.6" stroke="#ff8c42" stroke-width="3"/>
+<text x="1490.0" y="2210.0" font-size="24" fill="#eee" text-anchor="start" font-weight="500" class="t">Cover</text>
+<rect x="1900" y="2186" width="36" height="28" fill="#4da3ff" fill-opacity="0.6" stroke="#4da3ff" stroke-width="3"/>
+<text x="1950.0" y="2210.0" font-size="24" fill="#eee" text-anchor="start" font-weight="500" class="t">Gate block</text>
+<rect x="2360" y="2186" width="36" height="28" fill="#c9a7ff" fill-opacity="0.6" stroke="#c9a7ff" stroke-width="3"/>
+<text x="2410.0" y="2210.0" font-size="24" fill="#eee" text-anchor="start" font-weight="500" class="t">Relay piers / bridge</text>
+<rect x="60" y="2236" width="36" height="28" fill="#b8e0ff" fill-opacity="0.6" stroke="#b8e0ff" stroke-width="3"/>
+<text x="110.0" y="2260.0" font-size="24" fill="#eee" text-anchor="start" font-weight="500" class="t">Base rooms</text>
+<rect x="520" y="2236" width="36" height="28" fill="#ff4d4d" fill-opacity="0.6" stroke="#ff4d4d" stroke-width="3"/>
+<text x="570.0" y="2260.0" font-size="24" fill="#eee" text-anchor="start" font-weight="500" class="t">Hazard / kill zone</text>
+<rect x="980" y="2236" width="36" height="28" fill="#00ffd0" fill-opacity="0.6" stroke="#00ffd0" stroke-width="3"/>
+<text x="1030.0" y="2260.0" font-size="24" fill="#eee" text-anchor="start" font-weight="500" class="t">Entrance</text>
+<rect x="1440" y="2236" width="36" height="28" fill="#3cf2b0" fill-opacity="0.6" stroke="#3cf2b0" stroke-width="3"/>
+<text x="1490.0" y="2260.0" font-size="24" fill="#eee" text-anchor="start" font-weight="500" class="t">Jump pad</text>
+<rect x="1900" y="2236" width="36" height="28" fill="#ffe066" fill-opacity="0.6" stroke="#ffe066" stroke-width="3"/>
+<text x="1950.0" y="2260.0" font-size="24" fill="#eee" text-anchor="start" font-weight="500" class="t">Player start</text>
+<rect x="2360" y="2236" width="36" height="28" fill="#00ffd0" fill-opacity="0.6" stroke="#00ffd0" stroke-width="3"/>
+<text x="2410.0" y="2260.0" font-size="24" fill="#eee" text-anchor="start" font-weight="500" class="t">D1 central door 6.2 m · 0 m</text>
+<rect x="60" y="2286" width="36" height="28" fill="#00ffd0" fill-opacity="0.6" stroke="#00ffd0" stroke-width="3"/>
+<text x="110.0" y="2310.0" font-size="24" fill="#eee" text-anchor="start" font-weight="500" class="t">D2 mid door 10 m · 4 m</text>
+<rect x="520" y="2286" width="36" height="28" fill="#00ffd0" fill-opacity="0.6" stroke="#00ffd0" stroke-width="3"/>
+<text x="570.0" y="2310.0" font-size="24" fill="#eee" text-anchor="start" font-weight="500" class="t">D3 side door 10 m · 4 m</text>
+<rect x="980" y="2286" width="36" height="28" fill="#00ffd0" fill-opacity="0.6" stroke="#00ffd0" stroke-width="3"/>
+<text x="1030.0" y="2310.0" font-size="24" fill="#eee" text-anchor="start" font-weight="500" class="t">D4 service hatch · sill 9 m</text>
+<rect x="1440" y="2286" width="36" height="28" fill="#00ffd0" fill-opacity="0.6" stroke="#00ffd0" stroke-width="3"/>
+<text x="1490.0" y="2310.0" font-size="24" fill="#eee" text-anchor="start" font-weight="500" class="t">T tower door · 9 m</text>
+<line x1="60" y1="2400" x2="120" y2="2400" stroke="#39d0ff" stroke-width="7"/>
+<text x="135.0" y="2410.0" font-size="24" fill="#eee" text-anchor="start" font-weight="500" class="t">Lower route · central door, floor 0 m</text>
+<line x1="1310" y1="2400" x2="1370" y2="2400" stroke="#4cff7a" stroke-width="7"/>
+<text x="1385.0" y="2410.0" font-size="24" fill="#eee" text-anchor="start" font-weight="500" class="t">Mid hall · ramp 22° to 4 m, mid door</text>
+<line x1="2560" y1="2400" x2="2620" y2="2400" stroke="#ffb000" stroke-width="7"/>
+<text x="2635.0" y="2410.0" font-size="24" fill="#eee" text-anchor="start" font-weight="500" class="t">Side · catwalk 4 m, side gallery corridor</text>
+<line x1="60" y1="2450" x2="120" y2="2450" stroke="#ff4fd8" stroke-width="7"/>
+<text x="135.0" y="2460.0" font-size="24" fill="#eee" text-anchor="start" font-weight="500" class="t">Upper / tower · relay deck 9 m, hatch, upper hall</text>
+<line x1="1310" y1="2450" x2="1370" y2="2450" stroke="#b07cff" stroke-width="7"/>
+<text x="1385.0" y="2460.0" font-size="24" fill="#eee" text-anchor="start" font-weight="500" class="t">Crawlway · stairs down to −3.5 m</text>
+<line x1="2560" y1="2450" x2="2620" y2="2450" stroke="#ffffff" stroke-width="7"/>
+<text x="2635.0" y="2460.0" font-size="24" fill="#eee" text-anchor="start" font-weight="500" class="t">Roof · jump pads to roof, drop through roof hole</text>
+<text x="60.0" y="2540.0" font-size="22" fill="#999" text-anchor="start" font-weight="400" class="t">Routes are drawn for an attacker entering the blue base; red is the mirror. Positions ±1 m; heights from actor bounds, so read them as ±0.5 m.</text>
+</svg>
