@@ -167,22 +167,33 @@ LIBRARY = {
     # tower core: painted steel plate cladding, 1.5 x 3 m plates
     'MI_S2_TowerPlate': dict(tex_wall='sci_metal', tex_floor='sci_metal', scalars=dict(RoughVar=0.05, 
         WallTile=300, FloorTile=300, PanelW=150, PanelH=300, JointW=1.2, JointDepth=0.5, JointDark=0.45,
-        JointRough=0.1, PanelVar=0.035, SlabW=150, SlabH=150, RoughMul=0.15, RoughAdd=0.7, NormalStrength=0.6,
-        MacroAmount=0.03, AOAmount=0.5),
-        vectors=dict(WallTint=(0.19, 0.21, 0.24), FloorTint=(0.19, 0.21, 0.24))),
+        JointRough=0.1, PanelVar=0.035, SlabW=150, SlabH=150, RoughMul=0.35, RoughAdd=0.42, NormalStrength=0.8,
+        MacroAmount=0.03, AOAmount=0.5, DetailStrength=0.08),
+        vectors=dict(WallTint=(0.13, 0.15, 0.185), FloorTint=(0.13, 0.15, 0.185))),
+    # pass 2: structural steel (gantry knees, trusses, receiver frames) in place of the worn Foundry_Trim,
+    # a clean mid-grey paint that reads against both the blue-black trim steel and the sky
+    'MI_S2_Structural': dict(tex_wall='sci_metal', tex_floor='sci_metal', scalars=dict(
+        WallTile=220, FloorTile=220, RoughMul=0.45, RoughAdd=0.22, MacroAmount=0.04, RoughVar=0.08,
+        NormalStrength=0.9, DetailStrength=0.1, AOAmount=0.5),
+        vectors=dict(WallTint=(0.15, 0.155, 0.165), FloorTint=(0.15, 0.155, 0.165))),
+    # pass 2: plate cladding on authored meshes in place of the ribbed Foundry_Cladding photo texture
+    'MI_S2_Cladding': dict(tex_wall='sci_metal', tex_floor='sci_metal', scalars=dict(
+        WallTile=300, FloorTile=300, RoughMul=0.35, RoughAdd=0.45, MacroAmount=0.04, RoughVar=0.06,
+        NormalStrength=0.8, DetailStrength=0.08, AOAmount=0.5),
+        vectors=dict(WallTint=(0.3, 0.32, 0.355), FloorTint=(0.3, 0.32, 0.355))),
     # painted structural steel and trims. Roughness and tint match the approved originals (about 0.4):
     # an earlier rougher setting read as grey haze under the sky light and flattened the two-tone design.
     'MI_S2_SteelDark': dict(tex_wall='sci_metal', tex_floor='sci_metal', scalars=dict(
-        WallTile=220, FloorTile=220, RoughMul=0.15, RoughAdd=0.31, MacroAmount=0.03, RoughVar=0.05,
-        NormalStrength=0.5, DetailStrength=0.04, AOAmount=0.5),
+        WallTile=220, FloorTile=220, RoughMul=0.45, RoughAdd=0.16, MacroAmount=0.03, RoughVar=0.08,
+        NormalStrength=0.9, DetailStrength=0.1, AOAmount=0.5),
         vectors=dict(WallTint=(0.05, 0.056, 0.064), FloorTint=(0.05, 0.056, 0.064))),
     'MI_S2_SteelLight': dict(tex_wall='sci_metal', tex_floor='sci_metal', scalars=dict(
-        WallTile=220, FloorTile=220, RoughMul=0.15, RoughAdd=0.36, MacroAmount=0.03, RoughVar=0.05,
-        NormalStrength=0.5, DetailStrength=0.04, AOAmount=0.5),
-        vectors=dict(WallTint=(0.18, 0.2, 0.21), FloorTint=(0.18, 0.2, 0.21))),
+        WallTile=220, FloorTile=220, RoughMul=0.45, RoughAdd=0.2, MacroAmount=0.03, RoughVar=0.08,
+        NormalStrength=0.9, DetailStrength=0.1, AOAmount=0.5),
+        vectors=dict(WallTint=(0.27, 0.28, 0.29), FloorTint=(0.27, 0.28, 0.29))),
     'MI_S2_Ink': dict(tex_wall='sci_metal', tex_floor='sci_metal', scalars=dict(
-        WallTile=220, FloorTile=220, RoughMul=0.15, RoughAdd=0.34, MacroAmount=0.03, RoughVar=0.05,
-        NormalStrength=0.5, DetailStrength=0.04, AOAmount=0.5),
+        WallTile=220, FloorTile=220, RoughMul=0.45, RoughAdd=0.19, MacroAmount=0.03, RoughVar=0.08,
+        NormalStrength=0.9, DetailStrength=0.1, AOAmount=0.5),
         vectors=dict(WallTint=(0.009, 0.014, 0.019), FloorTint=(0.009, 0.014, 0.019))),
     'MI_S2_Cobalt': dict(tex_wall='sci_metal', tex_floor='sci_metal', scalars=dict(
         WallTile=220, FloorTile=220, RoughMul=0.15, RoughAdd=0.38, MacroAmount=0.03, RoughVar=0.05,
@@ -217,6 +228,8 @@ REMAP = {
     'MI_FacadeSteel': 'MI_S2_SteelDark', 'MI_FacadeSteelLight': 'MI_S2_SteelLight', 'MI_Ink': 'MI_S2_Ink',
     'MI_Cobalt': 'MI_S2_Cobalt', 'MI_Bone': 'MI_S2_Bone',
 }
+# pass 2: older Foundry materials still on hand-built meshes. Cube gameplay blocks keep theirs.
+REMAP2 = {'MI_Foundry_Trim': 'MI_S2_Structural', 'MI_Foundry_Cladding': 'MI_S2_Cladding'}
 
 if __name__ == '__main__' or True:
     try:
