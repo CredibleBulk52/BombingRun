@@ -1,0 +1,301 @@
+{
+ "carve": {
+  "spawned": [
+   "TH_Block_261_0",
+   "TH_Block_261_1",
+   "TH_Block_180_0",
+   "TH_Block_180_1",
+   "TH_Block_180_2",
+   "TH_Block_180_3",
+   "TH_Block_173_0",
+   "TH_Block_173_1",
+   "TH_Block_173_2",
+   "TH_Block_173_3",
+   "TH_Block_192_0",
+   "TH_Block_192_1",
+   "TH_Block_192_2",
+   "TH_Block_192_3",
+   "TH_Block_192_4",
+   "TH_Block_192_5",
+   "TH_Block_192_6",
+   "TH_Guard_T1",
+   "TH_Guard_T2",
+   "TH_Guard_Switchgear",
+   "TH_Guard_Door"
+  ],
+  "hidden": {
+   "Block_261": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": true
+   },
+   "Block_180": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": true
+   },
+   "Block_173": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": true
+   },
+   "Block_192": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": true
+   }
+  },
+  "pieces": {
+   "Block_261": [
+    [
+     5300.0,
+     5750,
+     900.0,
+     1900.0,
+     1200.0,
+     2000.0
+    ],
+    [
+     5750,
+     8600.0,
+     900.0,
+     1900.0,
+     1850,
+     2000.0
+    ]
+   ],
+   "Block_180": [
+    [
+     5600.0,
+     5850.0,
+     600.0,
+     900.0,
+     400.0,
+     2000.0
+    ],
+    [
+     6750.0,
+     7200.0,
+     600.0,
+     900.0,
+     400.0,
+     2000.0
+    ],
+    [
+     5850.0,
+     6750.0,
+     600.0,
+     650.0,
+     400.0,
+     2000.0
+    ],
+    [
+     5850.0,
+     6750.0,
+     650.0,
+     900.0,
+     1200,
+     2000.0
+    ]
+   ],
+   "Block_173": [
+    [
+     7300.0,
+     7400.0,
+     -600.0,
+     900.0,
+     400.0,
+     2000.0
+    ],
+    [
+     8050.0,
+     8300.0,
+     -600.0,
+     900.0,
+     400.0,
+     2000.0
+    ],
+    [
+     7400.0,
+     8050.0,
+     -600.0,
+     450.0,
+     400.0,
+     2000.0
+    ],
+    [
+     7400.0,
+     8050.0,
+     450.0,
+     900.0,
+     1200,
+     2000.0
+    ]
+   ],
+   "Block_192": [
+    [
+     6800.0,
+     6960.0,
+     1900.0,
+     2500.0,
+     400.0,
+     2000.0
+    ],
+    [
+     7200.0,
+     7375.0,
+     1900.0,
+     2500.0,
+     400.0,
+     2000.0
+    ],
+    [
+     6960.0,
+     7200.0,
+     1940.0,
+     2500.0,
+     400.0,
+     2000.0
+    ],
+    [
+     6960.0,
+     7200.0,
+     1900.0,
+     1940.0,
+     660.0,
+     2000.0
+    ],
+    [
+     8075.0,
+     8200.0,
+     1900.0,
+     2500.0,
+     400.0,
+     2000.0
+    ],
+    [
+     7375.0,
+     8075.0,
+     2050.0,
+     2500.0,
+     400.0,
+     2000.0
+    ],
+    [
+     7375.0,
+     8075.0,
+     1900.0,
+     2050.0,
+     900.0,
+     2000.0
+    ]
+   ]
+  }
+ },
+ "build": {
+  "spawned": [
+   "TH_Vault",
+   "TH_Ribs",
+   "TH_Conductors",
+   "TH_RibDressing",
+   "TH_Clerestory",
+   "TH_Walls",
+   "TH_Floor",
+   "TH_T1",
+   "TH_T2",
+   "TH_Switchgear",
+   "TH_SwitchgearWall",
+   "TH_SwitchgearTruss",
+   "TH_SwitchroomDoor",
+   "TH_T1Cables",
+   "TH_T1BoxL",
+   "TH_T1BoxR",
+   "TH_T2Cables",
+   "TH_T2BoxL",
+   "TH_T2BoxR",
+   "TH_Mark_Hall",
+   "TH_Mark_T1",
+   "TH_Mark_T2",
+   "TH_Mark_Core",
+   "TH_Mark_Switch",
+   "TH_Shelf0S",
+   "TH_Shelf0N",
+   "TH_Shelf1S",
+   "TH_Shelf1N",
+   "TH_Shelf2S",
+   "TH_Shelf2N",
+   "TH_Shelf3S",
+   "TH_Shelf3N",
+   "TH_Narthex",
+   "TH_T1Wash",
+   "TH_T1Glow",
+   "TH_T2Wash",
+   "TH_T2Glow",
+   "TH_Ring",
+   "TH_Spine",
+   "TH_Core",
+   "TH_Link6300",
+   "TH_Link8400",
+   "TH_Switchgear"
+  ],
+  "assets": [
+   "/Game/BombingRun/Induction/TransformerHall/SM_TH_Vault",
+   "/Game/BombingRun/Induction/TransformerHall/SM_TH_Ribs",
+   "/Game/BombingRun/Induction/TransformerHall/SM_TH_Conductors",
+   "/Game/BombingRun/Induction/TransformerHall/SM_TH_RibDressing",
+   "/Game/BombingRun/Induction/TransformerHall/SM_TH_Clerestory",
+   "/Game/BombingRun/Induction/TransformerHall/SM_TH_Walls",
+   "/Game/BombingRun/Induction/TransformerHall/SM_TH_Floor",
+   "/Game/BombingRun/Induction/TransformerHall/SM_TH_T1",
+   "/Game/BombingRun/Induction/TransformerHall/SM_TH_T2",
+   "/Game/BombingRun/Induction/TransformerHall/SM_TH_Switchgear"
+  ],
+  "hidden": {
+   "Induction_ReceiverPassage": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": false
+   },
+   "Induction_ServiceBay": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": false
+   },
+   "Induction_ServiceBayShutter": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": false
+   },
+   "Induction_GateLuminaire2": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": false
+   },
+   "Blue_Light_MidHall": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": true
+   },
+   "Induction_UpperHall": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": true
+   },
+   "Induction_PassageWorklight0": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": true
+   },
+   "Induction_PassageWorklight1": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": true
+   },
+   "Induction_PassageWorklight2": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": true
+   }
+  }
+ }
+}

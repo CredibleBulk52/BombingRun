@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="900" viewBox="0 0 1560 900" font-family="Segoe UI, Arial, sans-serif">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>
+<rect width="100%" height="100%" fill="#fbfaf7"/>
+<text x="30" y="40" font-size="22" font-weight="700">Route diagram: approaches converging on the goal chamber</text>
+<text x="30" y="64" font-size="12" fill="#555">Schematic, not to scale. Rows are roughly ordered by height. Box colour = floor elevation (see plans). Dashed lines are jump-pad or drop moves rather than walking links.</text>
+<rect x="1160" y="110" width="370" height="750" rx="14" fill="#eef1f6" stroke="#1f3b63" stroke-width="2"/>
+<text x="1345" y="140" font-size="16" font-weight="700" fill="#1f3b63" text-anchor="middle">GOAL CHAMBER  36 x 65 m, -13 to +20 m</text>
+<text x="1345" y="160" font-size="11" fill="#1f3b63" text-anchor="middle">every walking route reaches the goal by the 1.25 m bridge</text>
+<path d="M205,130 L235,130" fill="none" stroke="#888" stroke-width="4" marker-end="url(#ar)"/>
+<path d="M425,130 C575,130 575,130 725,130" fill="none" stroke="#888" stroke-width="4" stroke-dasharray="9 5" marker-end="url(#ar)"/>
+<path d="M820,222 L820,153" fill="none" stroke="#888" stroke-width="4" stroke-dasharray="9 5" marker-end="url(#ar)"/>
+<path d="M915,130 C1055,130 1055,510 1195,510" fill="none" stroke="#c0392b" stroke-width="4" stroke-dasharray="9 5" marker-end="url(#ar)"/>
+<path d="M205,245 L235,245" fill="none" stroke="#b8860b" stroke-width="4" marker-end="url(#ar)"/>
+<path d="M425,245 L435,245" fill="none" stroke="#b8860b" stroke-width="4" marker-end="url(#ar)"/>
+<path d="M625,245 C575,245 575,360 525,360" fill="none" stroke="#b8860b" stroke-width="4" marker-end="url(#ar)"/>
+<path d="M205,360 L235,360" fill="none" stroke="#7b3fbf" stroke-width="4" marker-end="url(#ar)"/>
+<path d="M425,360 C475,360 475,360 525,360" fill="none" stroke="#7b3fbf" stroke-width="4" marker-end="url(#ar)"/>
+<path d="M715,360 C955,360 955,300 1195,300" fill="none" stroke="#7b3fbf" stroke-width="4" marker-end="url(#ar)"/>
+<path d="M715,360 L725,245" fill="none" stroke="#888" stroke-width="4" marker-end="url(#ar)"/>
+<path d="M205,470 L235,470" fill="none" stroke="#1f6fd1" stroke-width="4" marker-end="url(#ar)"/>
+<path d="M425,470 L465,470" fill="none" stroke="#1f6fd1" stroke-width="4" marker-end="url(#ar)"/>
+<path d="M655,470 L685,540" fill="none" stroke="#1f6fd1" stroke-width="4" marker-end="url(#ar)"/>
+<path d="M205,575 C445,575 445,540 685,540" fill="none" stroke="#138a52" stroke-width="4" marker-end="url(#ar)"/>
+<path d="M875,540 L905,450" fill="none" stroke="#138a52" stroke-width="4" marker-end="url(#ar)"/>
+<path d="M1095,450 C1145,450 1145,300 1195,300" fill="none" stroke="#138a52" stroke-width="4" marker-end="url(#ar)"/>
+<path d="M205,690 L235,690" fill="none" stroke="#e07b00" stroke-width="4" marker-end="url(#ar)"/>
+<path d="M425,690 L465,690" fill="none" stroke="#e07b00" stroke-width="4" marker-end="url(#ar)"/>
+<path d="M655,690 L695,760" fill="none" stroke="#b5179e" stroke-width="4" marker-end="url(#ar)"/>
+<path d="M885,760 L895,760" fill="none" stroke="#b5179e" stroke-width="4" marker-end="url(#ar)"/>
+<path d="M1085,760 C1140,760 1140,705 1195,705" fill="none" stroke="#b5179e" stroke-width="4" marker-end="url(#ar)"/>
+<path d="M655,690 C590,690 590,600 525,600" fill="none" stroke="#555" stroke-width="4" marker-end="url(#ar)"/>
+<path d="M715,600 L685,540" fill="none" stroke="#555" stroke-width="4" marker-end="url(#ar)"/>
+<path d="M1345,682 L1345,633" fill="none" stroke="#333" stroke-width="4" marker-end="url(#ar)"/>
+<path d="M1345,587 L1345,323" fill="none" stroke="#333" stroke-width="4" marker-end="url(#ar)"/>
+<path d="M1345,323 L1345,382" fill="none" stroke="#333" stroke-width="4" marker-end="url(#ar)"/>
+<path d="M1345,428 L1345,487" fill="none" stroke="#333" stroke-width="4" marker-end="url(#ar)"/>
+<g><rect x="15" y="107" width="190" height="46" rx="8" fill="#efe4c8" stroke="#333" stroke-width="1"/><text x="110" y="126" font-size="13" font-weight="700" text-anchor="middle">EXT yard</text><text x="110" y="143" font-size="10.5" fill="#444" text-anchor="middle">outside only, +4</text></g>
+<g><rect x="235" y="107" width="190" height="46" rx="8" fill="#efe4c8" stroke="#333" stroke-width="1"/><text x="330" y="126" font-size="13" font-weight="700" text-anchor="middle">Yard jump pad</text><text x="330" y="143" font-size="10.5" fill="#444" text-anchor="middle">+4 to roof</text></g>
+<g><rect x="725" y="107" width="190" height="46" rx="8" fill="#f4efe6" stroke="#333" stroke-width="1"/><text x="820" y="126" font-size="13" font-weight="700" text-anchor="middle">R  Roof</text><text x="820" y="143" font-size="10.5" fill="#444" text-anchor="middle">+20, open</text></g>
+<g><rect x="15" y="222" width="190" height="46" rx="8" fill="#e6c98f" stroke="#333" stroke-width="1"/><text x="110" y="241" font-size="13" font-weight="700" text-anchor="middle">H  Service hatch</text><text x="110" y="258" font-size="10.5" fill="#444" text-anchor="middle">west ledge +9</text></g>
+<g><rect x="235" y="222" width="190" height="46" rx="8" fill="#e6c98f" stroke="#333" stroke-width="1"/><text x="330" y="241" font-size="13" font-weight="700" text-anchor="middle">L9 landing</text><text x="330" y="258" font-size="10.5" fill="#444" text-anchor="middle">+9 grate</text></g>
+<g><rect x="435" y="222" width="190" height="46" rx="8" fill="#e6c98f" stroke="#333" stroke-width="1"/><text x="530" y="241" font-size="13" font-weight="700" text-anchor="middle">L9 stair</text><text x="530" y="258" font-size="10.5" fill="#444" text-anchor="middle">+9 to +4</text></g>
+<g><rect x="725" y="222" width="190" height="46" rx="8" fill="#efe4c8" stroke="#333" stroke-width="1"/><text x="820" y="241" font-size="13" font-weight="700" text-anchor="middle">L4-F Pad shaft</text><text x="820" y="258" font-size="10.5" fill="#444" text-anchor="middle">pad +4 to roof</text></g>
+<g><rect x="15" y="337" width="190" height="46" rx="8" fill="#efe4c8" stroke="#333" stroke-width="1"/><text x="110" y="356" font-size="13" font-weight="700" text-anchor="middle">D4  Upper west</text><text x="110" y="373" font-size="10.5" fill="#444" text-anchor="middle">+4</text></g>
+<g><rect x="235" y="337" width="190" height="46" rx="8" fill="#efe4c8" stroke="#333" stroke-width="1"/><text x="330" y="356" font-size="13" font-weight="700" text-anchor="middle">L4-D Upper hall</text><text x="330" y="373" font-size="10.5" fill="#444" text-anchor="middle">15 x 10 m</text></g>
+<g><rect x="525" y="337" width="190" height="46" rx="8" fill="#efe4c8" stroke="#333" stroke-width="1"/><text x="620" y="356" font-size="13" font-weight="700" text-anchor="middle">L4-E Upper entry</text><text x="620" y="373" font-size="10.5" fill="#444" text-anchor="middle">19 x 18 m</text></g>
+<g><rect x="15" y="447" width="190" height="46" rx="8" fill="#efe4c8" stroke="#333" stroke-width="1"/><text x="110" y="466" font-size="13" font-weight="700" text-anchor="middle">D2  Gate 01</text><text x="110" y="483" font-size="10.5" fill="#444" text-anchor="middle">+4</text></g>
+<g><rect x="235" y="447" width="190" height="46" rx="8" fill="#efe4c8" stroke="#333" stroke-width="1"/><text x="330" y="466" font-size="13" font-weight="700" text-anchor="middle">L4-A Mid hall</text><text x="330" y="483" font-size="10.5" fill="#444" text-anchor="middle">33 x 11.5 m</text></g>
+<g><rect x="465" y="447" width="190" height="46" rx="8" fill="#efe4c8" stroke="#333" stroke-width="1"/><text x="560" y="466" font-size="13" font-weight="700" text-anchor="middle">L4-B North links</text><text x="560" y="483" font-size="10.5" fill="#444" text-anchor="middle">around solid core</text></g>
+<g><rect x="15" y="552" width="190" height="46" rx="8" fill="#efe4c8" stroke="#333" stroke-width="1"/><text x="110" y="571" font-size="13" font-weight="700" text-anchor="middle">D3  Side door</text><text x="110" y="588" font-size="10.5" fill="#444" text-anchor="middle">+4</text></g>
+<g><rect x="685" y="517" width="190" height="46" rx="8" fill="#efe4c8" stroke="#333" stroke-width="1"/><text x="780" y="536" font-size="13" font-weight="700" text-anchor="middle">L4-C Side corridor</text><text x="780" y="553" font-size="10.5" fill="#444" text-anchor="middle">50 x 10.5 m</text></g>
+<g><rect x="905" y="427" width="190" height="46" rx="8" fill="#efe4c8" stroke="#333" stroke-width="1"/><text x="1000" y="446" font-size="13" font-weight="700" text-anchor="middle">Side entry</text><text x="1000" y="463" font-size="10.5" fill="#444" text-anchor="middle">3 m gap to N gallery</text></g>
+<g><rect x="15" y="667" width="190" height="46" rx="8" fill="#d5dbe2" stroke="#333" stroke-width="1"/><text x="110" y="686" font-size="13" font-weight="700" text-anchor="middle">D1  Centre door</text><text x="110" y="703" font-size="10.5" fill="#444" text-anchor="middle">0</text></g>
+<g><rect x="235" y="667" width="190" height="46" rx="8" fill="#d5dbe2" stroke="#333" stroke-width="1"/><text x="330" y="686" font-size="13" font-weight="700" text-anchor="middle">L0-A/B Foyer</text><text x="330" y="703" font-size="10.5" fill="#444" text-anchor="middle">16.5 x 12 m</text></g>
+<g><rect x="465" y="667" width="190" height="46" rx="8" fill="#d5dbe2" stroke="#333" stroke-width="1"/><text x="560" y="686" font-size="13" font-weight="700" text-anchor="middle">L0-C Lower spine</text><text x="560" y="703" font-size="10.5" fill="#444" text-anchor="middle">65 m, 3 m clear</text></g>
+<g><rect x="525" y="577" width="190" height="46" rx="8" fill="#d5dbe2" stroke="#333" stroke-width="1"/><text x="620" y="596" font-size="13" font-weight="700" text-anchor="middle">L0-D North stair</text><text x="620" y="613" font-size="10.5" fill="#444" text-anchor="middle">0 to +4</text></g>
+<g><rect x="695" y="737" width="190" height="46" rx="8" fill="#b8c6d6" stroke="#333" stroke-width="1"/><text x="790" y="756" font-size="13" font-weight="700" text-anchor="middle">B-A Crawl stairs</text><text x="790" y="773" font-size="10.5" fill="#444" text-anchor="middle">2 m drop in (one-way), ramp to -5</text></g>
+<g><rect x="895" y="737" width="190" height="46" rx="8" fill="#9fb2c8" stroke="#333" stroke-width="1"/><text x="990" y="756" font-size="13" font-weight="700" text-anchor="middle">B-B Crawl mouth</text><text x="990" y="773" font-size="10.5" fill="#444" text-anchor="middle">1.5 m slot, -5</text></g>
+<g><rect x="1195" y="277" width="300" height="46" rx="8" fill="#efe4c8" stroke="#333" stroke-width="1"/><text x="1345" y="296" font-size="13" font-weight="700" text-anchor="middle">GC-E Galleries +4</text><text x="1345" y="313" font-size="10.5" fill="#444" text-anchor="middle">ring, west side 8 m wide</text></g>
+<g><rect x="1195" y="487" width="300" height="46" rx="8" fill="#efe4c8" stroke="#333" stroke-width="1"/><text x="1345" y="506" font-size="13" font-weight="700" text-anchor="middle">GC-D Receiver deck +4</text><text x="1345" y="523" font-size="10.5" fill="#444" text-anchor="middle">GOAL ring +5.9 to +11.6 m</text></g>
+<g><rect x="1195" y="382" width="300" height="46" rx="8" fill="#efe4c8" stroke="#333" stroke-width="1"/><text x="1345" y="401" font-size="13" font-weight="700" text-anchor="middle">Bridge 1.25 m wide</text><text x="1345" y="418" font-size="10.5" fill="#444" text-anchor="middle">east gallery to deck</text></g>
+<g><rect x="1195" y="587" width="300" height="46" rx="8" fill="#9fb2c8" stroke="#333" stroke-width="1"/><text x="1345" y="606" font-size="13" font-weight="700" text-anchor="middle">GC-C Goal stairs N/S</text><text x="1345" y="623" font-size="10.5" fill="#444" text-anchor="middle">-5 to +4, 19 m runs</text></g>
+<g><rect x="1195" y="682" width="300" height="46" rx="8" fill="#9fb2c8" stroke="#333" stroke-width="1"/><text x="1345" y="701" font-size="13" font-weight="700" text-anchor="middle">GC-A Floor ring -5</text><text x="1345" y="718" font-size="10.5" fill="#444" text-anchor="middle">around the pit</text></g>
+<g><rect x="1195" y="777" width="300" height="46" rx="8" fill="#e8b9ad" stroke="#333" stroke-width="1"/><text x="1345" y="796" font-size="13" font-weight="700" text-anchor="middle">GC-B Pit -13</text><text x="1345" y="813" font-size="10.5" fill="#444" text-anchor="middle">kill volume below -10</text></g>
+<text x="30" y="880" font-size="11" fill="#555">Colours match the route numbers on the plans: 1 orange lower, 2 magenta crawl, 3 blue mid hall, 4 green side, 5 purple upper, 6 ochre hatch, 7 red roof drop, 8 grey spine-to-side link.</text>
+</svg>
