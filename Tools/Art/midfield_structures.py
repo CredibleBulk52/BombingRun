@@ -1,7 +1,7 @@
 """Midfield structures pass: the relay-deck design language extended to every midfield elevated
 platform and approach ramp.
 
-Works only in /Game/BombingRun/Maps/Lvl_BRInduction_MidfieldProto, a copy of the approved relay
+Works only in /Game/BombingRun/Maps/Induction_Studies/Lvl_BRInduction_MidfieldProto, a copy of the approved relay
 deck prototype level. The study level, the prototype level and every arena level stay untouched.
 
 What it builds (blue side measured, red side is the point mirror (x, y) -> (-x, -y)):

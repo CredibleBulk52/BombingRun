@@ -1,6 +1,6 @@
 """Asset audition workshop for Induction.
 
-Builds a separate level, /Game/BombingRun/Maps/Lvl_BRAssetWorkshop, that the arena never loads.
+Builds a separate level, /Game/BombingRun/Maps/Induction_Studies/Lvl_BRAssetWorkshop, that the arena never loads.
 It holds small architectural studies under one fixed daylight, so marketplace meshes and
 materials can be judged next to Induction's own concrete and steel. Nothing in the arena levels
 or the asset packs is changed: pieces are only placed, and materials are only set on the placed
@@ -17,7 +17,7 @@ import math
 
 import unreal as ue
 
-MAP = '/Game/BombingRun/Maps/Lvl_BRAssetWorkshop'
+MAP = '/Game/BombingRun/Maps/Induction_Studies/Lvl_BRAssetWorkshop'
 SPACING = 4000.0
 
 eas = ue.get_editor_subsystem(ue.EditorActorSubsystem)

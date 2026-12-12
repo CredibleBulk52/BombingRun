@@ -10,7 +10,7 @@ import runpy
 import unreal as ue
 
 
-MAP = '/Game/BombingRun/Maps/Lvl_BRInduction'
+MAP = '/Game/BombingRun/Maps/Induction_Studies/Lvl_BRInduction'
 ROOT = '/Game/BombingRun/Induction'
 actors = ue.get_editor_subsystem(ue.EditorActorSubsystem)
 levels = ue.get_editor_subsystem(ue.LevelEditorSubsystem)

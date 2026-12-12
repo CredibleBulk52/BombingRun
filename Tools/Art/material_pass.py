@@ -11,7 +11,7 @@ import json
 import unreal as ue
 
 LEVEL = '/Game/BombingRun/Maps/Lvl_BRInduction_BlueFidelity'
-BACKUP = '/Game/BombingRun/Maps/Lvl_BRInduction_Milestone_PreHybrid'
+BACKUP = '/Game/BombingRun/Maps/Induction_Milestones/Lvl_BRInduction_Milestone_PreHybrid'
 OUT = 'C:/Dev/BombingRun/Saved/proto_probe.txt'
 
 eas = ue.get_editor_subsystem(ue.EditorActorSubsystem)

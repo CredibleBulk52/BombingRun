@@ -1,6 +1,6 @@
 """Court pass: the Induction midfield as one engineered geothermal distribution court.
 
-Works only in /Game/BombingRun/Maps/Lvl_BRInduction_CourtPass (a copy of the approved midfield
+Works only in /Game/BombingRun/Maps/Induction_Studies/Lvl_BRInduction_CourtPass (a copy of the approved midfield
 structures level; the milestone copy is Lvl_BRInduction_Milestone_Midfield). Run it again to rebuild.
 
 The idea. The launch table is the well head of the induction plant. Heat is drawn up from the two

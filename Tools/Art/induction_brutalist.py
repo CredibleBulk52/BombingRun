@@ -2,7 +2,7 @@
 import unreal as ue
 
 
-MAP = '/Game/BombingRun/Maps/Lvl_BRInduction'
+MAP = '/Game/BombingRun/Maps/Induction_Studies/Lvl_BRInduction'
 PACK = '/Game/SF_Brutalist_city'
 SURFACES = '/Game/BombingRun/Induction/Surfaces'
 FOUNDRY = '/Game/BombingRun/Materials/Foundry'

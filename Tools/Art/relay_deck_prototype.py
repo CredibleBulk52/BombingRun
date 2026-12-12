@@ -1,6 +1,6 @@
 """Relay deck prototype: one midfield relay deck and its approach ramp, rebuilt as architecture.
 
-Works only in /Game/BombingRun/Maps/Lvl_BRInduction_RelayDeckProto, a copy of the spatial study,
+Works only in /Game/BombingRun/Maps/Induction_Studies/Lvl_BRInduction_RelayDeckProto, a copy of the spatial study,
 so the study level and every arena level stay untouched.
 
 The gameplay envelope is kept exactly. The original blockout pieces (deck slabs, round column,

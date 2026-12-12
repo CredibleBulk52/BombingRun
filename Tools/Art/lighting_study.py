@@ -10,7 +10,7 @@ import json
 import unreal as ue
 
 BASE = '/Game/BombingRun/Maps/Lvl_BRInduction_BlueFidelity'
-MAPS = '/Game/BombingRun/Maps/Lvl_BRInduction_Light_'
+MAPS = '/Game/BombingRun/Maps/Induction_Studies/Lvl_BRInduction_Light_'
 ASSETS = '/Game/BombingRun/Induction/LightStudy'
 FOLDER = 'LightStudy'
 OUT = 'C:/Dev/BombingRun/Saved/proto_probe.txt'
