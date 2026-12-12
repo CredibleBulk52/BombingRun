@@ -1,0 +1,60 @@
+{
+ "gate01": {
+  "spawned": [
+   "Door_GateB1v2",
+   "Door_GateHardwareV2",
+   "Door_Gate01Portal",
+   "Door_Gate01RamL",
+   "Door_Gate01LampL",
+   "Door_Gate01RamR",
+   "Door_Gate01LampR",
+   "Door_CentrePortal",
+   "Door_CentreLampL",
+   "Door_CentreLampR",
+   "Door_Gate01Panel",
+   "Door_Gate01Scanner"
+  ],
+  "assets": [
+   "/Game/BombingRun/Induction/Doorways/SM_GateB1v2",
+   "/Game/BombingRun/Induction/Doorways/SM_GateHardwareV2",
+   "/Game/BombingRun/Induction/Doorways/SM_Gate01Portal",
+   "/Game/BombingRun/Induction/Doorways/SM_CentrePortal"
+  ],
+  "hidden": {
+   "Induction_GateB1": {
+    "hidden_in_game": false,
+    "visible": true
+   },
+   "Induction_GateHardware": {
+    "hidden_in_game": false,
+    "visible": true
+   },
+   "Induction_GateActuatorL": {
+    "hidden_in_game": false,
+    "visible": true
+   },
+   "Induction_GateActuatorR": {
+    "hidden_in_game": false,
+    "visible": true
+   },
+   "Induction_GateLuminaire0": {
+    "hidden_in_game": false,
+    "visible": true
+   }
+  },
+  "moved": {
+   "Induction_UpperGateMark": {
+    "loc": [
+     4650.0,
+     1400.0,
+     1490.0
+    ],
+    "rot": [
+     -0.0,
+     0.0,
+     180.0
+    ]
+   }
+  }
+ }
+}
