@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Induction · Blue receiver chamber</title>
+<style>
+* {box-sizing:border-box}
+body {background:#0e151f;color:#e9f1fa;font:16px/1.5 system-ui;margin:3vw auto;padding:0 3vw;max-width:1850px}
+h1 {font-size:clamp(23px,3vw,42px);line-height:1.1;margin:.35em 0 .65em}
+small {color:#8cc9ff;letter-spacing:.14em;font-weight:700}
+nav,footer {display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+button,a {color:#cde3fb;border:1px solid #425267;background:#152334;padding:.45em .85em;font:inherit;border-radius:4px;cursor:pointer}
+button[aria-pressed=true],button:hover,a:hover {background:#c2dffb;color:#0e151f}
+section {position:relative;margin:1.1em 0 .6em;aspect-ratio:3494/1422;background:#111;--split:50%}
+img {width:100%;position:absolute;inset:0}
+#old {clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+section::after {content:"";position:absolute;left:var(--split);height:100%;width:2px;background:white;pointer-events:none}
+input {width:100%;margin:0;accent-color:#8cc9ff;cursor:ew-resize}
+label {display:flex;justify-content:space-between;font-size:.88em;color:#a7bcd2}
+p {font-size:clamp(16px,1.6vw,24px);margin:.7em 0}
+footer {margin-top:1em;color:#abbcd0}
+</style>
+<small>INDUCTION &nbsp; / &nbsp; BLUE BASE</small>
+<h1>Receiver chamber &nbsp; 36 → 56 m</h1>
+<nav aria-label="Camera position"></nav>
+<p id="note" aria-live="polite"></p>
+<section><img id="fresh" alt="Expanded chamber"><img id="old" alt="Original chamber"></section>
+<input type="range" min="0" max="100" value="50" id="split" aria-label="Portion showing the original chamber">
+<label for="split"><span>Before · 36 m</span><span>After · 56 m</span></label>
+<footer><a id="before">Open before</a><a id="after">Open after</a> Drag the slider or use the arrow keys to compare.</footer>
+<script>
+const views=[
+ ['Window','Central window','21.9 → 41.9 m to the goal centre from the same firing position.'],
+ ['Gallery','South gallery','33.8 → 46.0 m from the gallery entrance. The ramp and landing stay in place.'],
+ ['North','North gallery','31.4 → 41.3 m from the north approach.'],
+ ['Lower','Lower deck','The heat exchangers and grating continue beneath the longer galleries.'],
+ ['Return','Rear walkway','Looking back from the rear walkway. This camera moves 20 m with the receiver.'],
+ ['Roof','Roof','The 15 × 20 m opening follows the receiver. The former opening is now solid deck.']
+]
+const get=id=>document.getElementById(id)
+const nav=document.querySelector('nav')
+for(const [file,title,note] of views){
+ const b=document.createElement('button')
+ b.textContent=title
+ b.onclick=()=>{
+  for(const el of nav.children) el.setAttribute('aria-pressed',String(el===b))
+  get('note').textContent=note
+  get('old').src=get('before').href='before/'+file+'.jpg'
+  get('fresh').src=get('after').href='after/'+file+'.jpg'
+ }
+ nav.append(b)
+}
+get('split').oninput=e=>document.querySelector('section').style.setProperty('--split',e.target.value+'%')
+nav.firstChild.click()
+</script>
+</html>
