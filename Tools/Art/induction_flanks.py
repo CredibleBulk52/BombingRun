@@ -293,10 +293,12 @@ def build(refresh=()):
             next(o for o in actors.get_all_level_actors() if o.get_actor_label()==label).set_folder_path('Induction/Flanks')
         elif a.name in refresh:
             update_mesh(a,labels[label])
-    # 2026-12-13 (Claude): the tower return plates stand up to 1 m off the tower sides; they collide as their own
-    # triangles (Collision/exterior_fit.py)
+    # 2026-12-13 (Claude): these stood clear of the blockout with no collision, so they collide as their own
+    # triangles (Collision/exterior_fit.py): the tower return plates (up to 1 m off the tower sides), the cooling
+    # terrace's fins, louvre banks and frame posts (up to 1.5 m into the terrace, slats far above jump height), and
+    # the retaining walls' panels and buttresses on the outer flank faces
     runpy.run_path(str(Path(__file__).parent/'Collision'/'exterior_fit.py'))['solidify'](
-        ['Induction_RelayPierReturns'],save=False)
+        ['Induction_RelayPierReturns','Induction_CoolingTerrace','Induction_FlankRetainingWalls'],save=False)
     for name,x in [('GalleryMouth',4350),('GalleryTurn',6100),('GalleryEnd',7100),
                    ('GalleryTransfer',8540)]:
         if 'Induction_'+name not in labels:
