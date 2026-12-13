@@ -58,3 +58,4 @@ Changes that touch your areas or that a rebuild of yours should keep:
   - CX_Pier (SM_CX_Pier, x 6299..6601, y -504..504, z 0..1013) shows no pawn collision of its own. Check whether that's intended.
   - Kiln_Rotor01..03 and 14..16 sit inside Kiln_Crown.
   - Z1_Plant034 is inside LC_structure.
+- **Centre door and Gate 01 frames.** Door_CentrePortal's jamb faces sat exactly on the canyon walls at y ±300. They also sat 0.5 cm from the SpatialArt door posts, so the jambs flickered against the dark wall panels. It is now 0.5 % narrower in y. Door_Gate01Portal was flush with Block_177 and the PH blockout, and is now 0.3 % narrower. Both changes are in `Tools/Art/Collision/zfight_fix.py`. Neither frame has collision of its own, so the openings are unchanged. Some smaller faces of the SpatialArt door posts (ART_Canyon_B_DoorPost_0/1, SM_FEAME_03) still lie within 0.5 cm of the frame. Those posts belong to the shared SpatialArt sublevel, which we don't edit.

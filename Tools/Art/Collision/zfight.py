@@ -25,6 +25,7 @@ N = globals().get('N', 300)
 TOL = globals().get('TOL', 0.3)
 DEEP = globals().get('DEEP', 3.0)
 AREAS = globals().get('AREAS')
+BOXES = globals().get('BOXES')     # optional [x0,y0,z0,x1,y1,z1] list: only pieces overlapping one of these
 OUT = globals().get('OUT', 'C:/Dev/BombingRun/Saved/zfight.json')
 runpy_ns = __import__('runpy').run_path('C:/Dev/BombingRun/Tools/Art/Collision/analyze.py', run_name='zf')
 area = runpy_ns['area']
@@ -129,6 +130,8 @@ def scan(ra, rb):
 
 t0 = time.time()
 mine = [r for r in rows if (AREAS is None or area(r) in AREAS)]
+if BOXES:
+    mine = [r for r in mine if r.get('box') and any(overlap(r['box'], b, 0) for b in BOXES)]
 out = []
 for ra in mine:
     for rb in rows:
