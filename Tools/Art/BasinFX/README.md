@@ -31,4 +31,4 @@ Only for missing assets, use the BasinFX study. Call steel(), steel(True), insta
 
 ## Heat glow reduced (2026-12-13)
 
-The heat field glowed on the grate slats and cross ties themselves. Each slat showed one patch of a smooth noise field, so up close and at a distance the glow read as blocky pixels. The Heat parameter is now 0.12 on `MI_Basin_Black`, 0.10 on `MI_Basin_Bright`, and 0.3 as the default on `M_Basin_Oxide`. The Red copies (`*_Red` in `RedTeam/`) use the same values. The grates now read as dark steel over the glowing melt below. Set the old values (0.88, 0.72, 1.0) to go back.
+The heat field glowed on the grate slats and cross ties themselves. Each slat showed one patch of a smooth noise field, so up close and at a distance the glow read as blocky pixels. The Heat parameter is now 0.06 on `MI_Basin_Black`, 0.05 on `MI_Basin_Bright`, and 0.05 as the default on `M_Basin_Oxide` (the oxide cross ties carried most of the remaining blocks at 0.3). The Red copies (`*_Red` in `RedTeam/`) use the same values. The grates now read as dark steel over the glowing melt below. Set the old values (0.88, 0.72, 1.0) to go back.
