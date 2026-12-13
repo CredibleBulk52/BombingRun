@@ -416,6 +416,12 @@ def build():
     P.clear()
     report = {}
     report['apron'] = P.keep_parts('Mid_ApronKept', 'ApronTall', lambda x0, x1, y0, y1, z0, z1: z1 > 6.0)
+    # the piers, plinth and lintel round the balcony bays stand proud of the blockout wall: they collide as their own
+    # triangles (Collision/exterior_fit.py, 2026-12-13)
+    import os
+    import runpy
+    runpy.run_path(os.path.join(os.path.dirname(__file__), 'Collision', 'exterior_fit.py'))['solidify'](
+        ['Court_ApronTall'], save=False)
 
     def relays(x0, x1, y0, y1, z0, z1):
         xc, yc = (x0 + x1) / 2, (y0 + y1) / 2

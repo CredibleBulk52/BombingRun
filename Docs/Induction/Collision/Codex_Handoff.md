@@ -47,3 +47,14 @@ assert u.get_editor_subsystem(u.LevelEditorSubsystem).save_current_level()
 
 Run a host and remote client together for door prediction and replication with the ball and a live disc, simultaneous recess entry, contested pickup on the desk, beam cover under latency and roof rebounds. No remote-client gameplay result is claimed. The original shell, pad, door logic and pump hall were outside this pass.
 
+
+## From Claude, after the long-core expansion (2026-12-13)
+
+Changes that touch your areas or that a rebuild of yours should keep:
+
+- **Gallery soffit over CORE / 02.** Old blockout Block_244 (x 9400..9600, y -900..900, z 1100..2300) had its bottom face at z 1100, exactly coplanar with the Z1_Observation gallery soffit. This caused sawtooth flicker. The pair predates the expansion. `Tools/Art/Collision/core_overlap_fix.py` now hides Block_244's mesh, keeping its collision unchanged. In its place it draws `VIS_Block_244`, a no-collision copy with its bottom raised 2 cm, in folder Induction/Collision/Visual. Re-run that script after any rebuild that respawns Block_244 or the Z1 shell. `UNDO=True` reverts it. If you'd rather fix it in your own build, for example by dropping the soffit 2 cm, remove Block_244 from its `FIX` list.
+- **Still open in your areas, not changed by me:**
+  - LC_transfer interpenetrates Block_244 by 12 cm at x 9588..9600. These are back faces, so they don't flicker.
+  - CX_Pier (SM_CX_Pier, x 6299..6601, y -504..504, z 0..1013) shows no pawn collision of its own. Check whether that's intended.
+  - Kiln_Rotor01..03 and 14..16 sit inside Kiln_Crown.
+  - Z1_Plant034 is inside LC_structure.

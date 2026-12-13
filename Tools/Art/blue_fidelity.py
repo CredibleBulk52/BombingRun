@@ -750,6 +750,10 @@ def recesses():
     cabinet(a, -735.0, -487.0, REC_FLOOR, 520.0, 3520.0)
     recess_services(a, -1260.0, -477.0)
     P.bake(a)
+    # players walk into these, so they collide as their own triangles (Collision/exterior_fit.py, 2026-12-13)
+    import runpy
+    runpy.run_path(os.path.join(os.path.dirname(__file__), 'Collision', 'exterior_fit.py'))['solidify'](
+        ['BF_Recesses_BalconyBays'], save=False)
     P.light('BayLightA', (3500.0, -1700.0, 590.0), 1400.0, 520.0, (190, 215, 255), shadows=False)
     P.light('BayLightB', (3500.0, -870.0, 590.0), 1400.0, 620.0, (190, 215, 255), shadows=False)
     REPORT['recesses'] = 2

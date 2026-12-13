@@ -217,6 +217,11 @@ def build():
     REPORT['swapped'] = refine(mats)
     REPORT['joints'] = bool(gantry_joints())
     REPORT['plinth'] = bool(tower_plinth())
+    # the plinth stands 480 cm tall and 300 cm proud of the tower leg blockout: it collides as its own triangles
+    # (Collision/exterior_fit.py, 2026-12-13)
+    import runpy
+    runpy.run_path(os.path.join(os.path.dirname(__file__), 'Collision', 'exterior_fit.py'))['solidify'](
+        ['Facade_TowerPlinth'], save=False)
     K.les.save_current_level()
     return REPORT
 
