@@ -4,8 +4,9 @@
 
 What 'build' adds, all in /Game/BombingRun/Art/FX/CoreFeed (copies; the Free Stylized Laser Beam VFX pack is never
 edited, but its textures and materials are used, so the pack folder must be in the project):
-  1. a richer swirl: M_CF_Swirl replaces the opaque PlasmaCore disc's material on TH_Aperture (a component override,
-     so 'clear' just removes the override). Polar-mapped noise textures from the pack, warped by a third, in amber.
+  1. a flowing swirl: M_CF_Swirl replaces the opaque PlasmaCore disc's material on TH_Aperture (a component override,
+     so 'clear' just removes the override): the pack's noise textures in polar coordinates, drawn inward and wound up
+     by differential rotation, domain-warped, three layers with two-phase crossfades; white-amber core to red rim.
   2. heat shimmer: TH_CoreShimmer, a round refractive sheet (M_CF_Shimmer) just in front of the plasma.
   3. the energy ball: TH_CoreBall, NS_CF_CoreBall (our copy of the pack's NS_Hit_02, which already loops).
   4. arcs: TH_CoreArc0..3, NS_CF_Arc (our copy of the pack's NS_Laser_03) from each copper electrode tip into the
@@ -70,24 +71,41 @@ def tex_param(m, name, path, x, y):
 
 
 SWIRL_HLSL = r"""
+// Flowing plasma in polar coordinates (2026-12-13): the noise is drawn inward (log-radius scroll) and wound up by
+// differential rotation (faster near the centre), domain-warped by a slower noise, in three layers. Each layer runs
+// two phases half a cycle apart and crossfades between them, so the shear never piles up and no reset shows.
 float2 d = P.yz / Radius;
-float r = length(d);
+float r = max(length(d), 0.03);
 float ang = atan2(d.y, d.x) / 6.2831853;
+float lr = log(r);
 float t = T * Speed;
-float twist = (1.0 - r) * (1.0 - r);
-float2 w = float2(Texture2DSampleLevel(TexC, TexCSampler, d * 0.7 + float2(t * 0.05, -t * 0.04), 0).r,
-                  Texture2DSampleLevel(TexC, TexCSampler, d * 0.9 + float2(-t * 0.03, t * 0.06), 0).r) - 0.5;
-float2 uv1 = float2(ang * 3.0 + twist * 1.6 + t * 0.06, r * 1.4 - t * 0.30) + w * 0.18;
-float2 uv2 = float2(-ang * 2.0 + twist * 1.1 - t * 0.04, r * 0.9 - t * 0.17) + w * 0.12;
-float a = Texture2DSampleLevel(TexA, TexASampler, uv1, 0).r;
-float b = Texture2DSampleLevel(TexB, TexBSampler, uv2, 0).r;
-float fil = saturate(a * 0.75 + b * 0.55 + a * b * 1.6);
-float core = saturate(1.0 - r * 1.15);
-core *= core;
-float v = saturate(fil * (0.45 + 0.75 * core) + core * 0.9);
-float3 col = lerp(ColA.rgb, ColB.rgb, saturate(v * 1.5));
-col = lerp(col, ColC.rgb, saturate(v * v * 1.4 - 0.25));
-return col * Gain * (1.0 - 0.5 * smoothstep(0.9, 1.0, r));
+float2 w = float2(Texture2DSampleLevel(TexC, TexCSampler, d * 0.55 + float2(t * 0.031, -t * 0.023), 0).r,
+                  Texture2DSampleLevel(TexC, TexCSampler, d * 0.85 + float2(-t * 0.027, t * 0.036), 0).r) - 0.5;
+float acc = 0.0;
+for (int L = 0; L < 3; L++) {
+    float k = (float)L;
+    float sp = 1.0 + 0.4 * k;                    // finer layers flow faster
+    float rep = 3.0 + 2.0 * k;                   // whole arms per turn: keeps the atan seam closed
+    float v = 0.0;
+    for (int ph = 0; ph < 2; ph++) {
+        float phase = frac(t * 0.12 * sp + 0.5 * ph + 0.21 * k);
+        float wgt = 1.0 - abs(phase * 2.0 - 1.0);
+        float tt = phase * 8.0;
+        float rot = tt * 0.045 * sp / (r + 0.12);      // differential rotation
+        float2 uv = float2((ang + rot) * rep, -lr * (0.55 + 0.25 * k) - tt * 0.22 * sp);
+        uv += w * (0.35 - 0.08 * k) + float2(0.37 * ph + 0.13 * k, 0.61 * ph);
+        float n = (L == 1) ? Texture2DSampleLevel(TexB, TexBSampler, uv, 0).r
+                           : Texture2DSampleLevel(TexA, TexASampler, uv * float2(1.0, 0.7 + 0.3 * k), 0).r;
+        v += n * wgt;
+    }
+    acc += v * (0.62 - 0.16 * k);
+}
+float fil = pow(saturate(acc * 1.05), 2.0) * 1.9;
+float core = exp(-r * r * 7.0);
+float heat = saturate(fil * (0.55 + 0.6 * core) + core * 0.85);
+float3 col = lerp(ColA.rgb, ColB.rgb, saturate(heat * 1.6));
+col = lerp(col, ColC.rgb, saturate(heat * heat * 1.6 - 0.3));
+return col * Gain * (1.0 - 0.55 * smoothstep(0.88, 1.0, r));
 """
 
 
