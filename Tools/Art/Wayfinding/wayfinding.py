@@ -444,6 +444,35 @@ def stage_verify():
     return out
 
 
+def stage_concourse():
+    """Codex's concourse deck carries three chevron sets (operations.py deck()); they are amber now. Rebuilds
+    SM_Z3_Concourse in place the way operations.py bake() does, without its study-map check: only the one
+    mesh, materials loaded rather than rebuilt, no collision."""
+    guard()
+    ops = runpy.run_path(ROOT + '/Tools/Art/ControlWing/operations.py', init_globals={})
+    mats = ops['materials'](False)
+    name, pos, func = next(g for g in ops['groups'] if g[0] == 'Concourse')
+    sm = ue.load_asset(ops['targets'][name])
+    before = sm.get_num_triangles(0)
+    a = ops['A'](name, pos)
+    func(a)
+    mesh = ue.DynamicMesh()
+    slots = []
+    for i, (key, (verts, norms, uvs, tris)) in enumerate(a.parts.items()):
+        mesh.append_buffers_to_mesh(ue.GeometryScriptSimpleMeshBuffers(vertices=verts, normals=norms, uv0=uvs,
+                                                                       triangles=tris), i)
+        slots.append(ue.StaticMaterial(material_interface=mats[key], material_slot_name=key))
+    opts = ue.GeometryScriptCopyMeshToAssetOptions(enable_recompute_normals=False, enable_recompute_tangents=True,
+                                                   replace_materials=True,
+                                                   new_materials=[s.material_interface for s in slots])
+    _, status = ue.GeometryScript_AssetUtils.copy_mesh_to_static_mesh(mesh, sm, opts, ue.GeometryScriptMeshWriteLOD(),
+                                                                      False)
+    assert status == ue.GeometryScriptOutcomePins.SUCCESS, status
+    sm.set_editor_property('static_materials', slots)
+    assert db.save_loaded_asset(sm)
+    return dict(before=before, after=sm.get_num_triangles(0), slots=[str(s.material_slot_name) for s in slots])
+
+
 def stage_revert():
     guard()
     rec = clear(load_record(), labels())

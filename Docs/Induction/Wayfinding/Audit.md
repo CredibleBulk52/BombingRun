@@ -170,5 +170,6 @@ There are also four amber chevron sets: the transformer hall turn, the top of th
 
 **Left as they are, for you to decide:**
 - Codex's junction signs (#10 to #13) and the sump outfall's `<  RAMP` / `BORE  >` route labels. They point along the routes to the goal, and are the model the standard follows.
-- Codex's three white floor chevron sets in the concourse (one at the GW-1 portal). They point the right way, but they are white, not amber.
 - The side-entry jamb triangles (#7b), the high decorative names (#4, #9, #15), and the goal-chamber lore text (#23).
+
+**Follow-up, same day:** Codex's three concourse chevron sets (one at the GW-1 portal) are amber now. The change is in `operations.py` deck(), and `wayfinding.py` stage `concourse` rebuilds only SM_Z3_Concourse (same 2,544 triangles, no collision). Shots A09 and A12.

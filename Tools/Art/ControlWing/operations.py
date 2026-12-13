@@ -403,7 +403,8 @@ def deck(a):
     for x,y in ((3996,-1207),(6953,-1212),(8135,-2025)):
         for i in range(3):
             xx=x+60*i
-            a.prism('Light','z',403.6,404.3,[(xx,y-59),(xx+18,y-59),(xx+51,y),(xx+18,y+59),(xx,y+59),(xx+33,y)])
+            # amber like every other route chevron (wayfinding standard, 2026-12-13)
+            a.prism('LampAmber','z',403.6,404.3,[(xx,y-59),(xx+18,y-59),(xx+51,y),(xx+18,y+59),(xx,y+59),(xx+33,y)])
 
 def entry(a):
     # Switchback, leaving the approved view through the services divider.
