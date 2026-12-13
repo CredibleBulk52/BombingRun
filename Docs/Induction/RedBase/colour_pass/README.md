@@ -1,0 +1,18 @@
+# Red base colour pass: Coolant Exchange foyer and spine hallway (2026-12-13)
+
+The user's feedback was that these two Red rooms read too blue. Blue base is unchanged.
+
+Script: `Tools/Art/RedBase/red_cx_colour.py` (`apply()`). It touches only red twins in `RedBase/Induction/CoolantExchange/...`:
+- Teal shared materials get red copies in `/Game/BombingRun/Induction/RedTeam/`, applied as per-actor overrides:
+  - MI_CX_Deep → MI_CX_Deep_Red (oxblood)
+  - MI_CX_Enamel → MI_CX_Enamel_Red (crimson enamel: pipes, wall bands, signs, machine housings)
+  - MI_CX_Pilot → MI_CX_Pilot_Red (indicator lamps)
+  - MI_TH_ScreenCyan → MI_CX_Screen_Red (monitor)
+- M_CX_SightGlass_Red already existed but its coolant was still teal. Its colour is now red; the flow direction is unchanged.
+- Cool-tinted lights in those rooms (cove, spine, port, dial wash, glass, instrument, HX wash and backlight) are warmed. Teal lights go to soft red-orange, and cool white lights go to warm white.
+
+The shared originals (MI_CX_*, M_CX_SightGlass) are not edited. They also carry Codex's uncommitted changes.
+
+Comparisons (top: before, bottom: after): cmp_hall_user.jpg (your hallway view), cmp_spine_n.jpg, cmp_foyer_in.jpg, cmp_foyer_back.jpg.
+
+Not changed: the room past the far end of the hallway still shows a little teal. It's outside these two rooms.
