@@ -94,3 +94,57 @@ def apply():
                 report['lights'].append([a.get_actor_label(), [col.r, col.g, col.b], [new.r, new.g, new.b]])
     report['actors'] = sorted(report['actors'])
     return report
+
+
+# ---- follow-up: the pump hall ramp down to the coolant exchange (Red_PH_Shaft and what hangs in it) --------
+PH = '/Game/BombingRun/Induction/TransformerHall/Materials/'
+RAMP_MATS = {   # source -> (red copy name, {param: colour})
+    PH + 'MI_PH_TealSignal': ('MI_PH_TealSignal_Red', {'Col': (0.95, 0.12, 0.07)}),
+    PH + 'MI_PH_PipeCool': ('MI_PH_PipeCool_Red', {'BASE_COLOR': (0.17, 0.035, 0.03), 'SECOND_COLOR': (0.19, 0.045, 0.035)}),
+    PH + 'MI_PH_PumpPaint': ('MI_PH_PumpPaint_Red', {'BASE_COLOR': (0.14, 0.03, 0.025), 'SECOND_COLOR': (0.16, 0.04, 0.03)}),
+}
+# Red_PH_Finishes carries the cyan strips on the portal frame at the top of the ramp
+RAMP_ACTORS = {'Red_PH_Shaft', 'Red_PH_Finishes'}
+PIPE_ACTORS = {'Red_CX_ServiceFeed0_-1', 'Red_CX_ServiceFeed0_1', 'Red_CX_ServiceFeed1_-1', 'Red_CX_ServiceFeed1_1'}   # teal-textured kit pipe -> red pipe paint
+RAMP_LIGHTS = {'Red_PH_Shaft0', 'Red_PH_Shaft1', 'Red_PH_Shaft2', 'Red_PH_ShaftFoot', 'Red_PH_PortalST'}
+RAMP_LABELS = {'Red_PH_Mark_L0', 'Red_PH_Mark_L0Foot'}
+
+
+def _copy(src, name, params):
+    path = DST + name
+    mi = ue.load_asset(path) if db.does_asset_exist(path) else atools.duplicate_asset(name, DST[:-1], ue.load_asset(src))
+    for p, c in params.items():
+        ue.MaterialEditingLibrary.set_material_instance_vector_parameter_value(mi, p, ue.LinearColor(c[0], c[1], c[2], 1.0))
+    ue.MaterialEditingLibrary.update_material_instance(mi)
+    db.save_loaded_asset(mi, False)
+    return mi
+
+
+def apply_ramp():
+    assert not ue.get_editor_subsystem(ue.LevelEditorSubsystem).is_in_play_in_editor()
+    swap = {ue.load_asset(s).get_path_name(): _copy(s, n, p) for s, (n, p) in RAMP_MATS.items()}
+    pipe = swap[ue.load_asset(PH + 'MI_PH_PipeCool').get_path_name()]
+    rep = {'slots': [], 'lights': [], 'labels': []}
+    for a in eas.get_all_level_actors():
+        lab = a.get_actor_label()
+        if 'RedBase' not in [str(t) for t in a.tags]:
+            continue
+        if lab in RAMP_ACTORS or lab in PIPE_ACTORS:
+            for c in a.get_components_by_class(ue.MeshComponent):
+                for i in range(c.get_num_materials()):
+                    m = c.get_material(i)
+                    if not m:
+                        continue
+                    if m.get_path_name() in swap:
+                        c.set_material(i, swap[m.get_path_name()]); rep['slots'].append([lab, m.get_name()])
+                    elif lab in PIPE_ACTORS and m.get_name() == 'MI_pipe':
+                        c.set_material(i, pipe); rep['slots'].append([lab, m.get_name()])
+        if lab in RAMP_LIGHTS:
+            for lc in a.get_components_by_class(ue.LightComponent):
+                new = _warm(lc.get_editor_property('light_color'))
+                if new:
+                    lc.set_editor_property('light_color', new); rep['lights'].append(lab)
+        if lab in RAMP_LABELS:
+            for t in a.get_components_by_class(ue.TextRenderComponent):
+                t.set_editor_property('text_render_color', ue.Color(r=255, g=150, b=125, a=255)); rep['labels'].append(lab)
+    return rep
