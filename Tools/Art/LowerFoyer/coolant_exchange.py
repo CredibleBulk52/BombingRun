@@ -139,8 +139,10 @@ def pier(a):
                     a.panel('Alu','x',x+side*39-1,x+side*39+1,y-13,y-5,k,k+2)
             gauge(a,(x+side*33,y,192),(side,0,0),17)
         x=6450+side*144
-        a.panel('Ink','x',x-5,x+5,-85,85,281,340,11)
-        a.panel('Teal','x',x-6,x+6,-74,74,287,334,7)
+        # 2026-12-13 (Claude): the sign backing stands 1 cm proud of the fork legs' outer faces (x 6301 / 6599),
+        # which it used to share and flicker against at its ends, and the teal plate 1 cm proud of the backing.
+        a.panel('Ink','x',x-6,x+6,-85,85,281,340,11)
+        a.panel('Teal','x',x-7,x+7,-74,74,287,334,7)
         for y in (-82,82):
             a.panel('Steel','x',x-6.5,x+6.5,y-6,y+6,93,240,4)
             a.panel('Lamp','x',x-7,x+7,y-2,y+2,104,228,2)
@@ -397,10 +399,12 @@ def project_cap(a,mat,pts,nrm,uvs=None,want=None):
 
 fd['lathe'].__globals__['tri']=project_cap
 
-def bake():
+def bake(only=None):
     mats=surfaces()
     counts={}
     for fn,origin in groups:
+        if only and fn.__name__ not in only:
+            continue
         shape=Asm(fn.__name__,origin)
         fn(shape)
         path=mesh_path(fn)
