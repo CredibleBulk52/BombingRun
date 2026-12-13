@@ -283,8 +283,10 @@ def stage_raise():
             p.set_folder_path(FOLDER + '/Slots')
             p.static_mesh_component.set_material(0, c.get_material(0))
             p.static_mesh_component.set_collision_profile_name(c.get_collision_profile_name())
-            if not c.is_visible():
-                p.static_mesh_component.set_visibility(False, True)
+            # the pieces stand in for the block, so they keep its look: a visible block was a real wall or ceiling
+            # (2026-12-13: all pieces had ended up hidden, which opened see-through holes; slot_visibility.py repairs)
+            p.static_mesh_component.set_visibility(c.is_visible(), True)
+            p.set_actor_hidden_in_game(a.hidden)
             rec['pieces'].append(p.get_actor_label())
         a.modify()
         c.set_visibility(False, True)
