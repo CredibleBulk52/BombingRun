@@ -17,3 +17,6 @@ The working level moved from `Maps/Induction_Studies/` to the top `Maps/` folder
 
 On both roofs, stack C moved from the centre line to (±8200, ±4300). The paving was rebuilt over the whole roof, and the trenches were re-routed to the new stack spot. Details are in Docs/Induction/RoofRevision/README.md. The recovery copy is Maps/Induction_Milestones/Lvl_BRInduction_Milestone_PreRoofRevision.
 Standing rule: any structural change to one base is made on the other too (Red = Blue turned 180 degrees).
+
+### Roof defence pass (2026-12-13)
+Galleries, cover field, lethal heat vents and edge pipe racks on the back half of both roofs, built by `Tools/Art/RoofRevision/roof_cover.py` (tag `RoofCover`, red twins tagged `RedBase`). Details and checks in `Docs/Induction/RoofRevision/README.md`.

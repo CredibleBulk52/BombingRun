@@ -72,8 +72,8 @@ def sweep(w, origins=None, yaws=range(-40, 41, 4), pitches=range(4, 64, 4), side
                     continue
                 name, loc, nrm = h
                 on_roof_xy = s * loc.x > ROOF_X0 and abs(loc.y) < 5500
-                if name.replace('Red_', 'Blue_') in STACKS and loc.z > ROOF_Z + 40 and abs(nrm.z) < 0.6 and on_roof_xy:
-                    key = name.replace('Red_', 'Blue_')
+                key = name.replace('Red_', 'Blue_') if name.startswith('Red_Stack') else name.replace('Red_', '')
+                if (key in STACKS or key.startswith('Roof_Cov')) and loc.z > ROOF_Z + 40 and abs(nrm.z) < 0.6 and on_roof_xy:
                     res['bank'][key] = res['bank'].get(key, 0) + 1
                 elif on_roof_xy and abs(loc.z - ROOF_Z) < 60 and nrm.z > 0.7:
                     res['roof_direct'] += 1

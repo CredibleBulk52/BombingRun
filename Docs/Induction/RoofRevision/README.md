@@ -59,3 +59,39 @@ The old assets (`SM_Long_paving`, `SM_Trenches`, `SM_Nozzles`, `SM_Long_rim`) ar
 - The back half of the roof, added when the base was lengthened, is open paving with no cover between the front plant and the roof hole. See `proposal_overhead.jpg`.
 - Stack A (front-left) now gets the most banks at 19 of 7,560. That is about a fifth of what stack C had.
 - Not multiplayer-tested.
+
+## Defence pass (2026-12-13, same day)
+
+Back half of each roof (x 10300–14600 in the blue frame) was open paving after the base was lengthened. This pass makes the last 20 m to the roof hole slow and exposed for attackers and gives defenders high ground. Every piece is built once in the blue frame and placed twice: blue, and a red twin turned 180° at (−x, −y) with tags `RedBase` / `RedOf=<label>` and crimson team glow. Build script: `Tools/Art/RoofRevision/roof_cover.py` (`build()` / `clear()`; all actors tagged `RoofCover`, assets in `/Game/BombingRun/Induction/Roof/Cover/`).
+
+| Piece | Blue position | Gameplay job |
+|---|---|---|
+| Overwatch galleries N/S | x 12450–13850, y ±(1500–2900), deck z 2300 | Defender high ground either side of the hole. Solid 1.1 m front parapet with team light strip faces the court; stairs on the outer side; 2.4 m clearance underneath so the deck doesn't wall off the roof. |
+| Transformer skids N/S | x 10450–11050, y ±(1500–2150), to z 2212 | Hard cover at the start of the back half. |
+| Blast walls N/S | x 11150–11260, y ±(2700–3700), to z 2187 | Second cover line on the flanks. |
+| Cabinets + cable reel | around (10500–11300, ±4300–4500) | Low clutter on the outer lanes. |
+| Heat vents N/S | x 11450–12050, y ±(450–1100) | Lethal (BRHazardVolume); a ball carrier who steps in dies and the ball goes home. Leaves three lanes: centre (±450) and both sides. |
+| Edge pipe racks | y ±(5110–5290), three runs with step-through gaps | Stops sprinting down the roof edge and keeps rolling balls on the roof. |
+| Lamps | gallery corners, warm vent glow | Reads the defensive line at night. |
+
+The last stretch (x 11300–12400) is deliberately open: it's the kill zone under the galleries.
+
+### Checks (both roofs, numbers identical within a few cm)
+
+Play mode (`pie_cover.py` and follow-up runs):
+- Walk under gallery: clear, 1568 cm travelled. Stair: reaches deck height 2300 in 2 s. On the deck, running at the parapet stops at x 12496 (parapet + capsule radius).
+- Skid stops the player at the tank (steps onto the 3 cm plinth first), blast wall stops at x 11116, edge rack stops at y 5070. The gaps in the racks let a player through to the edge rim.
+- Centre lane between the vents: clear.
+- Quad jumps on the gallery deck and beside the skid: peak about 1000 cm, land, no drift.
+- Vent: a player who walks in dies and respawns at base. A player carrying the ball who walks in dies and the ball returns home (0, 0, 330) within 0.5 s. A ball rolled along the roof at the vent bounces off the 22 cm curb and stays out.
+- Balls: rest on the gallery deck (z 2328), skid top (2240) and rack (2180), and stop against the rack instead of rolling off the edge. A ball thrown at the parapet from 8 m clears it and lands on the deck.
+- A real throw (left mouse) from the cover field reaches x 13700 at z 2360, over the hole: the back half is still playable with the ball.
+
+Banking sweep (7,560 throws from the court): stack C stays at 3, other stacks unchanged. New pieces take 81 first hits (galleries 33, skids 8, racks 6, walls 4, vents 4, cabinets 1) and direct roof landings drop from 376 to 273. Total arrivals on the back of the roof barely change, because those throws were already landing there; the new pieces mostly catch balls that would have landed anyway.
+
+Geometry: no new visible surfaces within 1998–2008 other than the footings, which sit on the paving. Bounds overlap only with `Kiln_Crown` (the hole surround), and a trace grid confirms none of its surfaces are above z 2001 under the new pieces.
+
+### Open items
+- Multiplayer not tested: sightlines from the gallery over the parapet and the vent kill feel need a real match.
+- The gallery back edge has no rail (intentional drop-off); the stair landing leads straight to it.
+- Old Roof_DeckEdges collision still serves as the edge rim (visuals hidden in the first pass).
