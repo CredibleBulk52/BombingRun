@@ -28,3 +28,7 @@ Only for missing assets, use the BasinFX study. Call steel(), steel(True), insta
 - BlueFidelity passed the Conduits regression after reload, with 90 clear paths and six preserved contacts. Six loose-ball drops returned home and two live discs disappeared.
 - Matched 3494 × 1422 PIE samples used 240 frames per view and skipped the first five for timing. Median frame time stayed near 8.33 ms. GPU p95 rose from 8.72 to 8.98 ms at the lower gallery and 8.86 to 9.34 ms at the upper gallery. These are short editor measurements. No packaged or lower-spec target was profiled.
 - The SM5 compiler used its intermediate HLSL fallback after an initial FXC diagnostic. The materials rendered in the editor and PIE. A separate packaged SM5 run remains unverified.
+
+## Heat glow reduced (2026-12-13)
+
+The heat field glowed on the grate slats and cross ties themselves. Each slat showed one patch of a smooth noise field, so up close and at a distance the glow read as blocky pixels. The Heat parameter is now 0.12 on `MI_Basin_Black`, 0.10 on `MI_Basin_Bright`, and 0.3 as the default on `M_Basin_Oxide`. The Red copies (`*_Red` in `RedTeam/`) use the same values. The grates now read as dark steel over the glowing melt below. Set the old values (0.88, 0.72, 1.0) to go back.

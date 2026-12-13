@@ -98,7 +98,7 @@ return steel;''')
         m=db.duplicate_asset(src,path)
         if not oxide:guard_panel_math(m)
     pins=dict(P=u.MaterialExpressionWorldPosition,T=u.MaterialExpressionTime,Fx=(flow,'MASKS'),
-              Pits=('/Game/MetalMat/Textures/T_Metal2_Roughness','MASKS'),Heat=1.)
+              Pits=('/Game/MetalMat/Textures/T_Metal2_Roughness','MASKS'),Heat=.3 if oxide else 1.)  # oxide default lowered from 1.0 (2026-12-13)
     fields=[('Glow',ct.CMOT_FLOAT3),('RoughOut',ct.CMOT_FLOAT1)]
     if oxide:
         pins['Brush']=('/Game/MetalMat/Textures/T_Metal2_Normal','NORMAL')
@@ -123,7 +123,7 @@ def instances():
         name,src=grates[slot]
         mi=load(dest+name) if db.does_asset_exist(dest+name) else db.duplicate_asset(base+src,dest+name)
         mi.set_editor_property('parent',load(dest+'M_Basin_Steel'))
-        assert mel.set_material_instance_scalar_parameter_value(mi,'Heat',.88 if slot=='Steel' else .72)
+        assert mel.set_material_instance_scalar_parameter_value(mi,'Heat',.12 if slot=='Steel' else .10)  # was .88/.72: a noise field glowing on the slats read as blocky pixels (2026-12-13)
         mel.update_material_instance(mi)
         assert db.save_loaded_asset(mi,False)
     return True
