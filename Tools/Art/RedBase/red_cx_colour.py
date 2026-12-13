@@ -12,6 +12,8 @@ import unreal as ue
 SRC = '/Game/BombingRun/Induction/CoolantExchange/'
 DST = '/Game/BombingRun/Induction/RedTeam/'
 FOLDER = 'RedBase/Induction/CoolantExchange'
+# the switchback down from the spine to the sump uses the same teal materials (user follow-up, 2026-12-13)
+EXTRA_ACTORS = {'Red_Z3_Switchback', 'Red_Z5_Lift', 'Red_Z5_Header', 'Red_Z5_Outlet'}
 # material: {vector param: new colour}
 RECOLOUR = {
     'MI_CX_Deep': {'WallTint': (0.11, 0.016, 0.016), 'FloorTint': (0.11, 0.016, 0.016)},
@@ -73,7 +75,9 @@ def apply():
     db.save_loaded_asset(sg, False)
     report = {'slots': 0, 'actors': set(), 'lights': []}
     for a in eas.get_all_level_actors():
-        if not str(a.get_folder_path()).startswith(FOLDER) or 'RedBase' not in [str(t) for t in a.tags]:
+        if 'RedBase' not in [str(t) for t in a.tags]:
+            continue
+        if not str(a.get_folder_path()).startswith(FOLDER) and a.get_actor_label() not in EXTRA_ACTORS:
             continue
         for c in a.get_components_by_class(ue.MeshComponent):
             for i in range(c.get_num_materials()):

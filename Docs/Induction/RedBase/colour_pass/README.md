@@ -15,4 +15,4 @@ The shared originals (MI_CX_*, M_CX_SightGlass) are not edited. They also carry 
 
 Comparisons (top: before, bottom: after): cmp_hall_user.jpg (your hallway view), cmp_spine_n.jpg, cmp_foyer_in.jpg, cmp_foyer_back.jpg.
 
-Not changed: the room past the far end of the hallway still shows a little teal. It's outside these two rooms.
+Follow-up: the switchback down to the sump (Red_Z3_Switchback, Red_Z5_Lift/Header/Outlet) had the same teal band and pipe. Those are now included (cmp_switchback.jpg, cmp_switchback_down.jpg).
