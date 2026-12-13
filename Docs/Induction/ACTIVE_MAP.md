@@ -12,3 +12,8 @@ The red base in this same level was replaced by a 180-degree copy of the blue ba
 
 **Map moved (Claude, 2026-12-13, at the owner's request)**  
 The working level moved from `Maps/Induction_Studies/` to the top `Maps/` folder: `/Game/BombingRun/Maps/Lvl_BRInduction_TransferCourt`. Same level, same name; no redirector was left (nothing referenced the old path). It still streams `Maps/Induction_Studies/Lvl_BRInduction_VolcanicDusk_Art`, which stays where it is. Scripts find the level by name, so none needed changes.
+
+## Roof revision (2026-12-13)
+
+On both roofs, stack C moved from the centre line to (±8200, ±4300). The paving was rebuilt over the whole roof, and the trenches were re-routed to the new stack spot. Details are in Docs/Induction/RoofRevision/README.md. The recovery copy is Maps/Induction_Milestones/Lvl_BRInduction_Milestone_PreRoofRevision.
+Standing rule: any structural change to one base is made on the other too (Red = Blue turned 180 degrees).
