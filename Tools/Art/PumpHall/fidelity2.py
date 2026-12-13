@@ -70,7 +70,13 @@ def _carves2():
                         (min(wx, wx - s * 20), max(wx, wx - s * 20), y0, y1, F, LBAY_TOP)))
     for k, (x0, x1, yb) in NICHES.items():
         out.append(('niche_' + k, (x0, x1, yb, YS, F, NICHE_TOP), (x0, x1, YS - 20, YS, F, NICHE_TOP)))
+    # the transformer hall's core containment chamber (2026-12-13): 1 m into the hall's half of the east wall behind
+    # TH_Aperture (Block_183, x 8600..8700); Block_167 (x 8700..8800), which faces the Z1 observation room, is untouched
+    out.append(('core_chamber', CORE_CHAMBER, CORE_CHAMBER))
     return out
+
+
+CORE_CHAMBER = (8600.0, 8700.0, 1100.0, 1700.0, 630.0, 1230.0)
 
 
 CARVE2_BLOCKS = ['Block_191', 'Block_195', 'Block_196', 'Block_183', 'Block_203']
@@ -104,6 +110,40 @@ def stage_carve2():
         save_record(full)
     les.save_current_level()
     return {k: len(v) for k, v in rec['pieces'].items()}
+
+
+def stage_recarve():
+    """Re-split the carve2 blocks whose pieces no longer match _carves2() (after a carve was added), in place: their
+    old PH_ pieces go, new ones are spawned and recorded, so revert still restores the original blocks."""
+    ensure_level()
+    full = load_record()
+    rec = full['carve2']
+    labels = own()
+    changed = {}
+    for name in CARVE2_BLOCKS:
+        a = labels[name]
+        solids = [block_box(a)]
+        for _, cb, _ in _carves2():
+            solids = [p for s in solids for p in subtract(s, cb)]
+        if rec['pieces'].get(name, [block_box(a)]) == solids:
+            continue
+        old = [l for l in rec['spawned'] if l.startswith(P + name + '_')]
+        src = labels[old[0]] if old else a
+        mesh, mat = src.static_mesh_component.static_mesh, src.static_mesh_component.get_material(0)
+        for l in old:
+            eas.destroy_actor(labels[l])
+            rec['spawned'].remove(l)
+        if name not in rec['pieces']:
+            hide(rec, a)
+            a.set_actor_enable_collision(False)
+        rec['pieces'][name] = solids
+        for i, s in enumerate(solids):
+            p = spawn_box(mesh, s, P + '%s_%d' % (name, i), mat)
+            rec['spawned'].append(p.get_actor_label())
+        changed[name] = len(solids)
+    save_record(full)
+    les.save_current_level()
+    return changed
 
 
 _revert1 = stage_revert

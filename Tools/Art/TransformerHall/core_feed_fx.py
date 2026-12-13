@@ -391,13 +391,14 @@ def stage_orb():
 
 
 # ---- variant C: containment unit (2026-12-13) -----------------------------------------------------------------
-# The chamber holds the same energy ball the players carry (NS_BR_Ball, also used by ABRBall), recessed inside the
-# ring tunnel: the wall behind the aperture is the transformer hall's 1 m shell with the Z1 observation room beyond it,
-# so the chamber works in the aperture's own depth (wall face h 0 .. collar front h 72) rather than cutting the wall.
-BALL = '/Game/BombingRun/Art/FX/Ball/NS_BR_Ball'
+# The chamber holds the same energy ball the players carry (NS_BR_Ball, used by ABRBall), in a 1 m deep drum cut into
+# the hall's half of the east wall (PumpHall/fidelity2.py CORE_CHAMBER, dressed by transformer_hall.py chamber()); the
+# Z1-facing half of the wall stays. NS_CF_ContainedBall is NS_BR_Ball with its light emitter off: it would shine
+# through the wall into Z1, so the chamber uses its own shadowed light instead.
+BALL = DIR + '/NS_CF_ContainedBall'
 BALL_MESH_R = 93.0             # the effect's ball radius at scale 1 (SM_NoiseSphere_2 72.5 cm x 1.3)
 CONTAIN_R = 40.0               # contained ball radius, cm (the carried ball is 28)
-CONTAIN_H = 40.0               # ball centre, cm out from the wall face: front at h 80, just behind the spoke tips
+CONTAIN_H = -50.0              # ball centre along the axis from the aperture origin (wall face h -4, back h -103)
 FIELD_H = 62.0                 # containment field sheet, in front of the turning rings and behind the collar lip
 TETHER_R = 46.0                # where the four electrode tethers meet the ball's field
 
@@ -411,12 +412,11 @@ def stage_contain():
     remove_actors()
     act, comp, _ = aperture()
     act.modify()
-    comp.set_material(slot_index(comp, 'PlasmaCore'), instance('MI_CF_SwirlDeep', mat_swirl(), dict(Gain=.3, Speed=.5)))
-    for slot in ('PlasmaVeilA', 'PlasmaVeilB'):
-        k = slot_index(comp, slot)
-        base = comp.static_mesh.static_materials[k].material_interface
-        if 'Gain' in [str(n) for n in MEL.get_scalar_parameter_names(base)]:
-            comp.set_material(k, instance('MI_CF_' + slot + 'Off', base, dict(Gain=0.0)))
+    # the plasma discs (h 30..42) become invisible, so the view runs on into the chamber; they still collide, which
+    # keeps players out of it
+    off = instance('MI_CF_Invisible', ue.load_asset(DIR + '/M_CF_Ring'), dict(Gain=0.0))
+    for slot in ('PlasmaCore', 'PlasmaVeilA', 'PlasmaVeilB'):
+        comp.set_material(slot_index(comp, slot), off)
     centre = polar(C, AXIS, CONTAIN_H, 0, 0)
     ball = eas.spawn_actor_from_object(ue.load_asset(BALL), ue.Vector(*centre))
     ball.set_actor_label('TH_CoreBall')
@@ -443,7 +443,7 @@ def stage_contain():
     for k in range(4):
         dm = 45 + 90 * k
         tip = polar(C, AXIS, 80, 288, dm)
-        end = polar(C, AXIS, CONTAIN_H + 10, TETHER_R, dm)
+        end = polar(C, AXIS, CONTAIN_H + 6, TETHER_R, dm)
         a = eas.spawn_actor_from_object(arc, ue.Vector(*tip))
         a.set_actor_label('TH_CoreArc%d' % k)
         n = a.get_component_by_class(ue.NiagaraComponent)
@@ -451,14 +451,19 @@ def stage_contain():
         n.set_variable_linear_color('Color_02', ue.LinearColor(3.0, .8, .05, 1.0))
         n.set_variable_vec3('LaserEnd', ue.Vector(*end))
         arcs.append(a)
-    light = eas.spawn_actor_from_class(ue.PointLight, ue.Vector(*polar(C, AXIS, CONTAIN_H + 120, 0, 0)))
-    light.set_actor_label('TH_CoreLight')
-    lc = light.get_component_by_class(ue.PointLightComponent)
-    lc.set_editor_property('intensity', 30.0)
-    lc.set_editor_property('attenuation_radius', 700.0)
-    lc.set_editor_property('light_color', ue.Color(255, 120, 40, 255))
-    lc.set_editor_property('cast_shadows', False)
-    for x in [ball, ring, sh, light] + arcs:
+    # lights: one in the chamber, shadowed so the wall stops it; one in the hall whose reach ends short of x 8800
+    lights = []
+    for label, h, inten, radius, shadows in (('TH_CoreLight', -20, 20.0, 330.0, True),
+                                             ('TH_CoreLightHall', 150, 25.0, 330.0, False)):
+        light = eas.spawn_actor_from_class(ue.PointLight, ue.Vector(*polar(C, AXIS, h, 0, 0)))
+        light.set_actor_label(label)
+        lc = light.get_component_by_class(ue.PointLightComponent)
+        lc.set_editor_property('intensity', inten)
+        lc.set_editor_property('attenuation_radius', radius)
+        lc.set_editor_property('light_color', ue.Color(255, 120, 40, 255))
+        lc.set_editor_property('cast_shadows', shadows)
+        lights.append(light)
+    for x in [ball, ring, sh] + lights + arcs:
         x.set_folder_path(FOLDER)
         x.set_actor_enable_collision(False)
     les.save_current_level()

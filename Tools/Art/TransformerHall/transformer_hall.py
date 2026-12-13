@@ -329,6 +329,23 @@ def clad(a, x0, x1, m=False, top=SPRING, slots=()):
         a.box('Amber', sx - 6, sx + 6, YS + 4, YS + 5, 556, 1074, m)
 
 
+CHAMBER = (1100.0, 1700.0, 630.0, 1230.0)   # y0, y1, z0, z1 of the containment chamber cut into the east wall (x XE..XE+100;
+                                            # PumpHall/fidelity2.py CORE_CHAMBER carves the block)
+CHAMBER_DEPTH = 100.0
+
+
+def end_panel(a, mat, x0, x1, y0, y1, z0, z1):
+    """An end wall panel with the chamber opening left out."""
+    cy0, cy1, cz0, cz1 = CHAMBER
+    if cy0 >= y1 or cy1 <= y0 or cz0 >= z1 or cz1 <= z0:
+        a.panel(mat, 'x', x0, x1, y0, y1, z0, z1)
+        return
+    ya, yb, za, zb = max(y0, cy0), min(y1, cy1), max(z0, cz0), min(z1, cz1)
+    for p in ((y0, ya, z0, z1), (yb, y1, z0, z1), (ya, yb, z0, za), (ya, yb, zb, z1)):
+        if p[1] - p[0] > .5 and p[3] - p[2] > .5:
+            a.panel(mat, 'x', x0, x1, *p)
+
+
 def walls(a):
     # south wall stretches between ribs and recesses
     for x0, x1, slots in ((XG + 60, RIBS[0] - RW, (5450, 5600)), (RIBS[0] + RW, T1[0], ()), (T1[1], RIBS[1] - RW, ()),
@@ -339,13 +356,14 @@ def walls(a):
     for x0, x1, slots in ((XG + 60, RIBS[0] - RW, (5450, 5600)), (RIBS[1] + RW, DN[0] - 0.5, ()), (DN[1] + 0.5, RIBS[2] - RW, ()),
                           (RIBS[2] + RW, SG[0], ()), (SG[1], RIBS[3] - RW, ())):
         clad(a, x0, x1, True, slots=slots)
-    # end (core) wall, facing -x: same coursing, full height to the cap behind the vault
-    a.panel('Ink', 'x', XE - 1, XE, YS, YN, 480, CAP)
-    a.panel('Ink', 'x', XE - 4, XE, YS, YN, F, 480)
+    # end (core) wall, facing -x: same coursing, full height to the cap behind the vault, open behind the aperture
+    # for the core containment chamber (CHAMBER; its corners hide behind the aperture's back plate, r >= 290)
+    end_panel(a, 'Ink', XE - 1, XE, YS, YN, 480, CAP)
+    end_panel(a, 'Ink', XE - 4, XE, YS, YN, F, 480)
     for i in range(4):
         ya, yb = YS + i * 250 + 1.5, YS + (i + 1) * 250 - 1.5
-        a.panel('Cast', 'x', XE - 3, XE, ya, yb, 482, 878)
-        a.panel('Cast', 'x', XE - 3, XE, ya, yb, 882, CAP)
+        end_panel(a, 'Cast', XE - 3, XE, ya, yb, 482, 878)
+        end_panel(a, 'Cast', XE - 3, XE, ya, yb, 882, CAP)
     # narthex soffit (old ceiling, kept at z 1200): ink panel with three transverse lamp slots
     a.box('Ink', XG + 60, RIBS[0] - RW, YS, YN, SPRING - 4, SPRING)
     for x in (5430, 5540, 5650):
@@ -608,6 +626,32 @@ def aperture(a):
     a.xprism('Cast', XE - 58, XE, [(1170, F), (1630, F), (1630, 470), (1560, 505), (1240, 505), (1170, 470)])
     a.box('Hazard', XE - 59, XE - 58, 1180, 1620, 410, 440)
     a.box('Light', XE - 60, XE - 56, 1170, 1630, 466, 472)
+    chamber(a, c, ax)                       # last, so the existing material slots keep their indices
+
+
+def chamber(a, c, ax):
+    """The containment chamber behind the aperture (2026-12-13): a 1 m deep, 290 cm radius drum cut into the hall's
+    half of the east wall. Ink liner, three steel containment hoops with amber strips, four copper field pins on the
+    back plate aimed at the ball, and a red-amber warning lamp band at the mouth. h runs out of the wall, so the
+    chamber is h -4 .. -104 (the aperture origin is 4 cm off the wall)."""
+    hb = -4 - CHAMBER_DEPTH + 1                                             # 1 cm proud of the block face behind
+    ring(a, 'Ink', c, ax, hb, -2, 290, 300, n=72)                           # liner
+    disk(a, 'Ink', c, ax, hb, 300, 72)                                      # back plate
+    ring(a, 'Steel', c, ax, hb, hb + 6, 220, 290, n=72)                     # back flange
+    for h in (-24, -50, -76):                                               # containment hoops
+        ring(a, 'Steel', c, ax, h - 4, h + 4, 268, 290, n=72)
+        ring(a, 'Amber', c, ax, h - 1.5, h + 1.5, 266, 268, n=72)
+    for k in range(4):                                                      # field pins on the back plate
+        dm = 45 + 90 * k
+        base = polar(c, ax, hb + 6, 150, dm)
+        lathe(a, 'Steel', base, ax, [(0, 0), (0, 16), (6, 16), (8, 10), (8, 0)], 16)
+        tube(a, 'Copper', polar(c, ax, hb + 14, 150, dm), polar(c, ax, hb + 44, 110, dm), 4, 10)
+        lathe(a, 'Copper', polar(c, ax, hb + 44, 110, dm), sub3(polar(c, ax, hb + 50, 104, dm), polar(c, ax, hb + 44, 110, dm)),
+              [(0, 0), (0, 5), (6, 2), (8, 0)], 10)
+    for k in range(8):                                                      # warning lamps round the mouth
+        d0 = k * 45 + 15
+        ring(a, 'Steel', c, ax, -10, -4, 282, 290, d0, d0 + 14, 3)
+        ring(a, 'Heat', c, ax, -9, -5, 280, 282, d0 + 2, d0 + 12, 3)
 
 
 def sub3(p, q):
@@ -1196,6 +1240,41 @@ def stage_build():
         save_record(full)
     les.save_current_level()
     return dict(spawned=len(rec['spawned']), assets=len(rec['assets']), hidden=list(rec['hidden']))
+
+
+def stage_rebake():
+    """Rebuild baked hall meshes in place (REBAKE, default the walls and the aperture): actors, transforms, collision
+    and per-actor material overrides stay; new material slots are appended, taking their material from MATS."""
+    ensure_level()
+    mats = {k: ue.load_asset(p) for k, p in MATS.items()}
+    mats['Amber'] = amber()
+    mats.update(FD['materials'](False))
+    fns = dict(Walls=(walls, (7000, 1400, 1000)), Aperture=(aperture, (XE - 4, 1400, 930)))
+    out = {}
+    for name in globals().get('REBAKE', ['Walls', 'Aperture']):
+        fn, o = fns[name]
+        a = Asm(name, o)
+        fn(a)
+        sm = ue.load_asset(BAKE_DIR + '/SM_TH_' + name)
+        old = {str(x.material_slot_name): x.material_interface for x in sm.get_editor_property('static_materials')}
+        order = list(old) + [k for k in a.parts if k not in old]
+        assert set(old) <= set(a.parts), set(old) - set(a.parts)
+        slot = {k: old.get(k) or mats[k] for k in order}
+        mesh = ue.DynamicMesh()
+        for k in order:
+            verts, norms, uvs, tris = a.parts[k]
+            mesh.append_buffers_to_mesh(ue.GeometryScriptSimpleMeshBuffers(vertices=verts, normals=norms, uv0=uvs,
+                                                                            triangles=tris), order.index(k))
+        before = sm.get_num_triangles(0)
+        opts = ue.GeometryScriptCopyMeshToAssetOptions(enable_recompute_normals=False, enable_recompute_tangents=True,
+                                                       replace_materials=True, new_materials=[slot[k] for k in order])
+        _, outcome = ue.GeometryScript_AssetUtils.copy_mesh_to_static_mesh(mesh, sm, opts, ue.GeometryScriptMeshWriteLOD(), False)
+        assert outcome == ue.GeometryScriptOutcomePins.SUCCESS, str(outcome)
+        sm.set_editor_property('static_materials', [ue.StaticMaterial(material_interface=slot[k], material_slot_name=k)
+                                                    for k in order])
+        assert db.save_loaded_asset(sm)
+        out[name] = (before, sm.get_num_triangles(0), len(order))
+    return out
 
 
 def stage_revert():
