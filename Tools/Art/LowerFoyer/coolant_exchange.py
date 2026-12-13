@@ -168,7 +168,8 @@ def canopy(a):
     for x in (5720,6070,6830,7080):
         a.box('Steel',x-18,x+18,-325,325,905,944,cut=8)
     for x in (5630,7160):
-        a.box('Graphite',x-33,x+33,-490,490,865,901)
+        # 2 cm under the rib soffit it used to share (2026-12-13, Claude)
+        a.box('Graphite',x-33,x+33,-490,490,865,899)
     for x in (5740,6920):
         for y in (-170,170):
             pipe(a,'Light',(x,y,780),(x,y,829),6)
@@ -254,7 +255,8 @@ def walls(a, recovery=False):
     a.box('Steel',5360,5600,-300,300,693,700)
 
 def treatment(a):
-    a.box('Sea',5900,6800,-840,-834,58,345)
+    # starts on top of the steel kerb instead of sharing its ends and base (2026-12-13, Claude)
+    a.box('Sea',5900,6800,-840,-834,66,345)
     a.box('Steel',5900,6800,-840,-600,58,66)
     for z in (87,310):
         pipe(a,'Copper',(5898,-800,z),(6802,-800,z),13)
@@ -295,7 +297,8 @@ def floor(a):
         a.box('Ink',5630,7180,*sorted((s*482,s*530)),1.26,1.85)
         for x in range(5640,7160,16):
             a.box('Struct',x,x+8,*sorted((s*485,s*527)),1.86,2.4)
-        a.box('Teal',6030,6830,*sorted((s*145,s*165)),1.3,1.7)
+        # top 1 mm under the steel track (1.7) that crosses it at x 6780 (2026-12-13, Claude)
+        a.box('Teal',6030,6830,*sorted((s*145,s*165)),1.3,1.6)
     a.box('Steel',6200,6700,-173,173,1.26,2,cut=73)
     a.box('Ink',6220,6680,-155,155,2,2.4,cut=65)
     a.box('Struct',6250,6650,-135,135,2.4,3,cut=50)
@@ -323,7 +326,8 @@ def spine(a):
             a.box('Steel',x-6,x+6,y0,y1,0,38)
             a.box('Teal',x-5,x+5,y0,y1,59,68)
             a.prism('Struct','y',y0,y1,[(x,221),(x+side*5,221),(x+side*62,294),(x+side*62,300),(x,300)])
-            pipe(a,'Teal',(x+side*12,y0,196),(x+side*12,y1,196),9)
+            # ends 1 cm inside the end plates, whose faces its caps used to share (2026-12-13, Claude)
+            pipe(a,'Teal',(x+side*12,y0+1,196),(x+side*12,y1-1,196),9)
             for end in (y0+12,y1-12):
                 a.panel('Steel','y',end-12,end+12,x-26,x+26,159,235,9)
                 a.panel('Light','y',end-5,end+5,x-28,x+28,170,221,7)
