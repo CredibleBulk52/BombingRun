@@ -280,8 +280,11 @@ def coffer2(a, x0, x1):
     i = 70.0
     for bx0, bx1, by0, by1 in ((x0, x1, CY0, CY0 + i), (x0, x1, CY1 - i, CY1), (x0, x0 + i, CY0, CY1), (x1 - i, x1, CY0, CY1)):
         a.box('Cast', bx0, bx1, by0, by1, CEIL, CEIL + 130)
-    a.box('Steel', x0 + i - 4, x1 - i + 4, CY0 + i - 4, CY0 + i, CEIL + 2, CEIL + 130)
-    a.box('Steel', x0 + i - 4, x1 - i + 4, CY1 - i, CY1 - i + 4, CEIL + 2, CEIL + 130)
+    # Steel facing on the ring's inner faces. 2026-12-13 (Claude): it used to sit inside the ring with its face exactly
+    # on the ring's (y CY0+70 / CY1-70), and the two flickered along every coffer; it now stands 1 cm proud, and its
+    # foot 1 cm above the cross beams' bottom flange that it shared a plane with.
+    a.box('Steel', x0 + i - 4, x1 - i + 4, CY0 + i, CY0 + i + 1, CEIL + 3, CEIL + 130)
+    a.box('Steel', x0 + i - 4, x1 - i + 4, CY1 - i - 1, CY1 - i, CEIL + 3, CEIL + 130)
     n = max(1, round((x1 - x0) / 420))
     for k in range(1, n + 1):
         bx = x0 + (x1 - x0) * k / (n + 1)
@@ -1075,3 +1078,29 @@ def lights2(rec):
         light(rec, ue.PointLight, 'Shaft%d' % k, (7550, yy, soffit_z(yy) - 60), (0, 0), col, 9, 650)
     light(rec, ue.SpotLight, 'ShaftFoot', (7550, 2540, 290), (-80, -90), TEAL, 30, 600, False,
           inner_cone_angle=30., outer_cone_angle=55.)
+
+
+def rebake_in_place(name='Finishes', fn=None, origin=(7800, 4000, 800)):
+    """Rebuild one baked group (SM_PH_<name>) into its existing asset: the placed actor, its transform, its collision
+    profile and the level are left alone, and materials come from the asset's own slots. Complex-as-simple collision
+    follows the new render mesh. Returns (triangles before, triangles after)."""
+    fn = fn or globals()[name.lower()]
+    path = MESH_DIR + '/SM_PH_' + name
+    sm = ue.load_asset(path)
+    assert sm, path
+    slots = {str(s.material_slot_name): s.material_interface for s in sm.get_editor_property('static_materials')}
+    a = Asm(name, origin)
+    fn(a)
+    missing = [k for k in a.parts if k not in slots]
+    assert not missing, missing
+    mesh = ue.DynamicMesh()
+    for index, (key, (verts, norms, uvs, tris)) in enumerate(a.parts.items()):
+        mesh.append_buffers_to_mesh(ue.GeometryScriptSimpleMeshBuffers(vertices=verts, normals=norms, uv0=uvs, triangles=tris), index)
+    before = sm.get_num_triangles(0)
+    opts = ue.GeometryScriptCopyMeshToAssetOptions(enable_recompute_normals=False, enable_recompute_tangents=True,
+                                                   replace_materials=True, new_materials=[slots[k] for k in a.parts])
+    _, outcome = ue.GeometryScript_AssetUtils.copy_mesh_to_static_mesh(mesh, sm, opts, ue.GeometryScriptMeshWriteLOD(), False)
+    assert outcome == ue.GeometryScriptOutcomePins.SUCCESS, str(outcome)
+    sm.set_editor_property('static_materials', [ue.StaticMaterial(material_interface=slots[k], material_slot_name=k) for k in a.parts])
+    assert db.save_loaded_asset(sm)
+    return before, sm.get_num_triangles(0)
