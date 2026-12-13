@@ -296,6 +296,15 @@ void ABRTeleportDisc::Tick(float DeltaSeconds)
 		if (Thrower->IsLocallyControlled() && Thrower->GetController())
 		{
 			Camera->SetWorldRotation(Thrower->GetControlRotation());
+
+			// while looking through the disc, hide its own glowing top: the camera sits 40 cm above it, so looking
+			// down filled the view with a big glowing circle (local only, everyone else still sees the disc)
+			const APlayerController* PC = Cast<APlayerController>(Thrower->GetController());
+			const bool bViewingThroughDisc = PC && PC->GetViewTarget() == this;
+			if (Mesh->IsVisible() == bViewingThroughDisc)
+			{
+				Mesh->SetVisibility(!bViewingThroughDisc);
+			}
 		}
 	}
 }

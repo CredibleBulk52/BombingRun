@@ -10,6 +10,8 @@ class USphereComponent;
 class UStaticMeshComponent;
 class UProjectileMovementComponent;
 class UPointLightComponent;
+class UFXSystemAsset;
+class UFXSystemComponent;
 class ABRCharacter;
 
 UENUM(BlueprintType)
@@ -58,9 +60,48 @@ protected:
 	UPROPERTY(EditAnywhere, Category="Ball", meta=(Units="s"))
 	float ThrowerPickupDelay = 0.6f;
 
-	/** Where the ball sits relative to the carrier */
+	/** Where the (hidden) ball rides relative to the carrier; the carrier wears the aura instead */
 	UPROPERTY(EditAnywhere, Category="Ball")
-	FVector CarryOffset = FVector(40.0f, 25.0f, 10.0f);
+	FVector CarryOffset = FVector(0.0f, 0.0f, 0.0f);
+
+	/** Collision radius of the ball. 34 cm (was 28) so throw-ins through the goal rim are a little harder. */
+	UPROPERTY(EditAnywhere, Category="Ball", meta=(Units="cm", ClampMin=10))
+	float BallRadius = 34.0f;
+
+	/** The loose ball's look: a Niagara system from the Energy Balls pack (each map's ball can pick its own) */
+	UPROPERTY(EditAnywhere, Category="Ball|Look")
+	TSoftObjectPtr<UFXSystemAsset> BallEffect;
+
+	/** Effect scale for the loose ball; 0.37 makes NS_BR_FireBall3's molten core fill the 34 cm collision */
+	UPROPERTY(EditAnywhere, Category="Ball|Look")
+	float BallEffectScale = 0.37f;
+
+	/** What the carrier wears while holding the ball: the same effect, recoloured by a User.TeamTint colour */
+	UPROPERTY(EditAnywhere, Category="Ball|Look")
+	TSoftObjectPtr<UFXSystemAsset> CarrierAuraEffect;
+
+	/** Aura scale and offset from the carrier's capsule centre (taller than wide, so it wraps the body) */
+	UPROPERTY(EditAnywhere, Category="Ball|Look")
+	FVector CarrierAuraScale = FVector(0.85f, 0.85f, 1.05f);
+
+	UPROPERTY(EditAnywhere, Category="Ball|Look")
+	FVector CarrierAuraOffset = FVector(0.0f, 0.0f, 0.0f);
+
+	/** Hide the aura from the carrier's own first-person camera (it would fill their screen) */
+	UPROPERTY(EditAnywhere, Category="Ball|Look")
+	bool bHideAuraFromCarrier = true;
+
+	/** The loose ball's effect, created at BeginPlay (null on a dedicated server or if the asset is missing) */
+	UPROPERTY(Transient)
+	TObjectPtr<UFXSystemComponent> EnergyEffect;
+
+	/** The aura on the current carrier (owned by the carrier, so it dies with them) */
+	UPROPERTY(Transient)
+	TObjectPtr<UFXSystemComponent> CarrierAura;
+
+	/** Who is wearing CarrierAura */
+	UPROPERTY(Transient)
+	TObjectPtr<ABRCharacter> AuraWearer;
 
 	/** Current state */
 	UPROPERTY(ReplicatedUsing=OnRep_BallState, BlueprintReadOnly, Category="Ball")
@@ -103,6 +144,7 @@ protected:
 
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+	virtual void OnConstruction(const FTransform& Transform) override;
 
 	/** Falling off the map sends the ball home instead of deleting it */
 	virtual void FellOutOfWorld(const class UDamageType& DmgType) override;
@@ -137,6 +179,12 @@ protected:
 
 	// swaps the plain sphere for the energy ball effect (visual only)
 	void AttachEnergyEffect();
+
+	/** Creates a Niagara component for an effect asset (by reflection: this module has no Niagara dependency) */
+	UFXSystemComponent* MakeEffectComponent(UObject* Outer, UFXSystemAsset* Effect, bool bWithUserParameters = false) const;
+
+	/** Puts the team-tinted aura on the carrier, or takes it off (visual only, runs on every machine) */
+	void UpdateCarrierAura();
 
 	/** Server: make the ball loose with the given velocity */
 	void Release(const FVector& StartLocation, const FVector& Velocity, bool bIsThrow, ABRCharacter* Thrower);

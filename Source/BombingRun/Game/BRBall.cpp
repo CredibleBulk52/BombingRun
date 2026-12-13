@@ -13,6 +13,7 @@
 #include "Net/UnrealNetwork.h"
 #include "FXSystemComponent.h"
 #include "FXSystemAsset.h"
+#include "BRTypes.h"
 
 ABRBall::ABRBall()
 {
@@ -24,7 +25,7 @@ ABRBall::ABRBall()
 
 	// collision: bounce off the world, overlap players (to be picked up) and triggers (goals)
 	Collision = CreateDefaultSubobject<USphereComponent>(TEXT("Collision"));
-	Collision->InitSphereRadius(28.0f);
+	Collision->InitSphereRadius(BallRadius);
 	Collision->SetCollisionObjectType(ECC_WorldDynamic);
 	Collision->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 	Collision->SetCollisionResponseToAllChannels(ECR_Block);
@@ -39,7 +40,7 @@ ABRBall::ABRBall()
 	Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mesh"));
 	Mesh->SetupAttachment(Collision);
 	Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	Mesh->SetRelativeScale3D(FVector(0.56f));
+	Mesh->SetRelativeScale3D(FVector(BallRadius / 50.0f));		// the engine sphere is 100 cm across
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> SphereMesh(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
 	if (SphereMesh.Succeeded())
 	{
@@ -64,6 +65,20 @@ ABRBall::ABRBall()
 	Movement->MaxSpeed = 5000.0f;
 	Movement->ProjectileGravityScale = 1.0f;
 	Movement->bAutoActivate = false;
+
+	// Induction's ball: NS_FireBall_3 from the Energy Balls pack (picked 2026-12-13); the aura is its team-tinted copy.
+	// Built by Tools/Art/Ball/ball_assets.py. Other maps can point their ball at other effects from the pack.
+	BallEffect = TSoftObjectPtr<UFXSystemAsset>(FSoftObjectPath(TEXT("/Game/BombingRun/Art/FX/Ball/NS_BR_FireBall3.NS_BR_FireBall3")));
+	CarrierAuraEffect = TSoftObjectPtr<UFXSystemAsset>(FSoftObjectPath(TEXT("/Game/BombingRun/Art/FX/Ball/NS_BR_FireBall3_Aura.NS_BR_FireBall3_Aura")));
+}
+
+void ABRBall::OnConstruction(const FTransform& Transform)
+{
+	Super::OnConstruction(Transform);
+
+	// a radius edited on a placed ball takes effect in the editor too
+	Collision->SetSphereRadius(BallRadius);
+	Mesh->SetRelativeScale3D(FVector(BallRadius / 50.0f));
 }
 
 void ABRBall::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -102,33 +117,101 @@ void ABRBall::BeginPlay()
 	UpdateStatePresentation();
 }
 
-namespace
+UFXSystemComponent* ABRBall::MakeEffectComponent(UObject* Outer, UFXSystemAsset* Effect, bool bWithUserParameters) const
 {
-	// The ball's look: our copy of the Energy Balls pack's fire ball, the same effect the transformer hall's containment
-	// unit holds. Loaded by path and created through the engine's generic effect classes, so this module needs no
-	// Niagara dependency. (A cooked build must cook /Game/BombingRun/Art/FX/Ball; the editor and PIE load it directly.)
-	const TCHAR* BallEffectPath = TEXT("/Game/BombingRun/Art/FX/Ball/NS_BR_Ball.NS_BR_Ball");
-	constexpr float BallEffectScale = 0.3f;		// tune the effect's size against the 28 cm collision here
-}
-
-void ABRBall::AttachEnergyEffect()
-{
-	UFXSystemAsset* Effect = LoadObject<UFXSystemAsset>(nullptr, BallEffectPath);
 	UClass* EffectClass = FindObject<UClass>(nullptr, TEXT("/Script/Niagara.NiagaraComponent"));
 	FObjectProperty* AssetProp = EffectClass ? FindFProperty<FObjectProperty>(EffectClass, TEXT("Asset")) : nullptr;
 	if (!Effect || !AssetProp || GetNetMode() == NM_DedicatedServer)
 	{
-		return;		// keep the plain sphere
+		return nullptr;
 	}
-	UFXSystemComponent* Fx = NewObject<UFXSystemComponent>(this, EffectClass, TEXT("EnergyEffect"));
-	AssetProp->SetObjectPropertyValue_InContainer(Fx, Effect);
-	Fx->SetupAttachment(Collision);
+	UFXSystemComponent* Fx = NewObject<UFXSystemComponent>(Outer, EffectClass);
+
+	// Go through the component's own SetAsset so it copies the system's User parameters (e.g. User.TeamTint);
+	// writing the Asset property alone leaves the component with no user parameters to override.
+	// (Only where needed: the loose ball set up this way would not activate in PIE.)
+	UFunction* SetAsset = bWithUserParameters ? Fx->FindFunction(FName("SetAsset")) : nullptr;
+	if (SetAsset)
+	{
+		uint8* Parms = static_cast<uint8*>(FMemory_Alloca_Aligned(SetAsset->ParmsSize, SetAsset->GetMinAlignment()));
+		SetAsset->InitializeStruct(Parms);
+		for (TFieldIterator<FProperty> It(SetAsset); It && It->HasAnyPropertyFlags(CPF_Parm); ++It)
+		{
+			if (FObjectProperty* ObjParm = CastField<FObjectProperty>(*It))
+			{
+				ObjParm->SetObjectPropertyValue_InContainer(Parms, Effect);
+			}
+			else if (FBoolProperty* BoolParm = CastField<FBoolProperty>(*It))
+			{
+				BoolParm->SetPropertyValue_InContainer(Parms, true);
+			}
+		}
+		Fx->ProcessEvent(SetAsset, Parms);
+		SetAsset->DestroyStruct(Parms);
+	}
+	else
+	{
+		AssetProp->SetObjectPropertyValue_InContainer(Fx, Effect);
+	}
 	Fx->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Fx->SetCastShadow(false);
+	return Fx;
+}
+
+void ABRBall::AttachEnergyEffect()
+{
+	// loaded here rather than cooked as a hard reference, so a missing asset only costs the look (plain sphere)
+	UFXSystemComponent* Fx = MakeEffectComponent(this, BallEffect.LoadSynchronous());
+	if (!Fx)
+	{
+		return;
+	}
+	Fx->SetupAttachment(Collision);
 	Fx->SetRelativeScale3D(FVector(BallEffectScale));
 	Fx->RegisterComponent();
 	Fx->Activate(true);
+	EnergyEffect = Fx;
 	Mesh->SetVisibility(false);
 	Glow->SetLightColor(FLinearColor(1.0f, 0.42f, 0.08f));		// match the fire ball's orange
+	CarrierAuraEffect.LoadSynchronous();		// load the aura now so the first pickup doesn't hitch
+}
+
+void ABRBall::UpdateCarrierAura()
+{
+	ABRCharacter* Wearer = BallState == EBRBallState::Carried ? Carrier.Get() : nullptr;
+
+	if (Wearer != AuraWearer || !IsValid(CarrierAura))
+	{
+		if (IsValid(CarrierAura))
+		{
+			CarrierAura->DestroyComponent();
+		}
+		CarrierAura = nullptr;
+		AuraWearer = Wearer;
+
+		if (Wearer && Wearer->GetRootComponent())
+		{
+			// owned by the carrier, so OwnerNoSee hides it from their own camera and it goes away with their body
+			if (UFXSystemComponent* Fx = MakeEffectComponent(Wearer, CarrierAuraEffect.LoadSynchronous(), true))
+			{
+				Fx->SetupAttachment(Wearer->GetRootComponent());
+				Fx->SetRelativeLocation(CarrierAuraOffset);
+				Fx->SetRelativeScale3D(CarrierAuraScale);
+				Fx->SetOwnerNoSee(bHideAuraFromCarrier);
+				Fx->RegisterComponent();
+				Fx->Activate(true);
+				CarrierAura = Fx;
+			}
+		}
+	}
+
+	// the team can arrive after the pickup on a client, so refresh the colour every time
+	if (IsValid(CarrierAura) && AuraWearer)
+	{
+		const FLinearColor TeamColor = BRTeam::GetColor(AuraWearer->GetTeam());
+		CarrierAura->SetColorParameter(FName("TeamTint"), TeamColor);
+		CarrierAura->SetColorParameter(FName("LavaEmissive"), TeamColor * 20.0f);		// the molten shell's material glow
+	}
 }
 
 void ABRBall::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -136,6 +219,12 @@ void ABRBall::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	Super::EndPlay(EndPlayReason);
 
 	GetWorld()->GetTimerManager().ClearTimer(ReturnTimer);
+
+	if (IsValid(CarrierAura))
+	{
+		CarrierAura->DestroyComponent();
+	}
+	CarrierAura = nullptr;
 }
 
 void ABRBall::FellOutOfWorld(const UDamageType& DmgType)
@@ -379,4 +468,20 @@ void ABRBall::UpdateStatePresentation()
 		Movement->StopMovementImmediately();
 		Movement->Deactivate();
 	}
+
+	// a carried ball disappears: the carrier wears its effect instead
+	Glow->SetVisibility(!bCarried);
+	// The loose ball's effect is removed while carried and made fresh on release: a hidden or deactivated Niagara
+	// component was culled and would not start again (PIE, 2026-12-13).
+	if (bCarried && EnergyEffect)
+	{
+		EnergyEffect->DestroyComponent();
+		EnergyEffect = nullptr;
+	}
+	else if (!bCarried && !EnergyEffect && HasActorBegunPlay())
+	{
+		AttachEnergyEffect();
+	}
+	Mesh->SetVisibility(!bCarried && !EnergyEffect);
+	UpdateCarrierAura();
 }
