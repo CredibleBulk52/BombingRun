@@ -1,0 +1,925 @@
+{
+ "carve": {
+  "spawned": [
+   "PH_Block_206_0",
+   "PH_Block_206_1",
+   "PH_Block_206_2",
+   "PH_Block_206_3",
+   "PH_Block_206_4",
+   "PH_Block_206_5",
+   "PH_Block_206_6",
+   "PH_Block_206_7",
+   "PH_Block_206_8",
+   "PH_Block_206_9",
+   "PH_Block_269_0",
+   "PH_Block_265_0",
+   "PH_Block_265_1",
+   "PH_Block_265_2",
+   "PH_Block_265_3",
+   "PH_Block_270_0",
+   "PH_Block_270_1",
+   "PH_Block_270_2",
+   "PH_Block_270_3",
+   "PH_Block_267_0",
+   "PH_Block_267_1",
+   "PH_Block_267_2",
+   "PH_Block_267_3",
+   "PH_Block_271_0",
+   "PH_Block_271_1",
+   "PH_Block_271_2",
+   "PH_Block_266_0",
+   "PH_Block_266_1",
+   "PH_Block_266_2",
+   "PH_Block_272_0",
+   "PH_Block_272_1",
+   "PH_Block_272_2",
+   "PH_Block_272_3",
+   "PH_Block_268_0",
+   "PH_Block_268_1",
+   "PH_Block_268_2",
+   "PH_Block_268_3",
+   "PH_Block_273_0",
+   "PH_Block_273_1",
+   "PH_Block_273_2",
+   "PH_Block_273_3",
+   "PH_Guard_C1",
+   "PH_Guard_C2",
+   "PH_Guard_C3"
+  ],
+  "hidden": {
+   "Block_206": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": true
+   },
+   "Block_269": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": true
+   },
+   "Block_265": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": true
+   },
+   "Block_270": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": true
+   },
+   "Block_267": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": true
+   },
+   "Block_271": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": true
+   },
+   "Block_266": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": true
+   },
+   "Block_272": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": true
+   },
+   "Block_268": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": true
+   },
+   "Block_273": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": true
+   }
+  },
+  "pieces": {
+   "Block_206": [
+    [
+     5300.0,
+     5950.0,
+     4500.0,
+     5500.0,
+     400.0,
+     2000.0
+    ],
+    [
+     7060.0,
+     7450.0,
+     4500.0,
+     5500.0,
+     400.0,
+     2000.0
+    ],
+    [
+     8700.0,
+     9080.0,
+     4500.0,
+     5500.0,
+     400.0,
+     2000.0
+    ],
+    [
+     10140.0,
+     10300.0,
+     4500.0,
+     5500.0,
+     400.0,
+     2000.0
+    ],
+    [
+     9080.0,
+     10140.0,
+     4760.0,
+     5500.0,
+     400.0,
+     2000.0
+    ],
+    [
+     9080.0,
+     10140.0,
+     4500.0,
+     4760.0,
+     980.0,
+     2000.0
+    ],
+    [
+     7450.0,
+     8700.0,
+     4760.0,
+     5500.0,
+     400.0,
+     2000.0
+    ],
+    [
+     7450.0,
+     8700.0,
+     4500.0,
+     4760.0,
+     980.0,
+     2000.0
+    ],
+    [
+     5950.0,
+     7060.0,
+     4800.0,
+     5500.0,
+     400.0,
+     2000.0
+    ],
+    [
+     5950.0,
+     7060.0,
+     4500.0,
+     4800.0,
+     980.0,
+     2000.0
+    ]
+   ],
+   "Block_269": [
+    [
+     5300.0,
+     5800.0,
+     3500.0,
+     4500.0,
+     1200.0,
+     2000.0
+    ]
+   ],
+   "Block_265": [
+    [
+     5800.0,
+     5890.0,
+     1900.0,
+     4500.0,
+     1200.0,
+     2000.0
+    ],
+    [
+     5890.0,
+     6800.0,
+     1900.0,
+     3700.0,
+     1200.0,
+     2000.0
+    ],
+    [
+     5890.0,
+     6800.0,
+     4300.0,
+     4500.0,
+     1200.0,
+     2000.0
+    ],
+    [
+     5890.0,
+     6800.0,
+     3700.0,
+     4300.0,
+     1500.0,
+     2000.0
+    ]
+   ],
+   "Block_270": [
+    [
+     7120.0,
+     7300.0,
+     3500.0,
+     4500.0,
+     1200.0,
+     2000.0
+    ],
+    [
+     6800.0,
+     7120.0,
+     3500.0,
+     3700.0,
+     1200.0,
+     2000.0
+    ],
+    [
+     6800.0,
+     7120.0,
+     4300.0,
+     4500.0,
+     1200.0,
+     2000.0
+    ],
+    [
+     6800.0,
+     7120.0,
+     3700.0,
+     4300.0,
+     1500.0,
+     2000.0
+    ]
+   ],
+   "Block_267": [
+    [
+     7300.0,
+     7380.0,
+     2500.0,
+     4500.0,
+     1200.0,
+     2000.0
+    ],
+    [
+     7380.0,
+     7800.0,
+     2500.0,
+     3700.0,
+     1200.0,
+     2000.0
+    ],
+    [
+     7380.0,
+     7800.0,
+     4300.0,
+     4500.0,
+     1200.0,
+     2000.0
+    ],
+    [
+     7380.0,
+     7800.0,
+     3700.0,
+     4300.0,
+     1500.0,
+     2000.0
+    ]
+   ],
+   "Block_271": [
+    [
+     7800.0,
+     8200.0,
+     3500.0,
+     3700.0,
+     1200.0,
+     2000.0
+    ],
+    [
+     7800.0,
+     8200.0,
+     4300.0,
+     4500.0,
+     1200.0,
+     2000.0
+    ],
+    [
+     7800.0,
+     8200.0,
+     3700.0,
+     4300.0,
+     1500.0,
+     2000.0
+    ]
+   ],
+   "Block_266": [
+    [
+     8200.0,
+     8600.0,
+     1900.0,
+     3700.0,
+     1200.0,
+     2000.0
+    ],
+    [
+     8200.0,
+     8600.0,
+     4300.0,
+     4500.0,
+     1200.0,
+     2000.0
+    ],
+    [
+     8200.0,
+     8600.0,
+     3700.0,
+     4300.0,
+     1500.0,
+     2000.0
+    ]
+   ],
+   "Block_272": [
+    [
+     8740.0,
+     8900.0,
+     3500.0,
+     4500.0,
+     1200.0,
+     2000.0
+    ],
+    [
+     8600.0,
+     8740.0,
+     3500.0,
+     3700.0,
+     1200.0,
+     2000.0
+    ],
+    [
+     8600.0,
+     8740.0,
+     4300.0,
+     4500.0,
+     1200.0,
+     2000.0
+    ],
+    [
+     8600.0,
+     8740.0,
+     3700.0,
+     4300.0,
+     1500.0,
+     2000.0
+    ]
+   ],
+   "Block_268": [
+    [
+     8900.0,
+     9000.0,
+     3300.0,
+     4500.0,
+     1200.0,
+     2000.0
+    ],
+    [
+     9000.0,
+     9200.0,
+     3300.0,
+     3700.0,
+     1200.0,
+     2000.0
+    ],
+    [
+     9000.0,
+     9200.0,
+     4300.0,
+     4500.0,
+     1200.0,
+     2000.0
+    ],
+    [
+     9000.0,
+     9200.0,
+     3700.0,
+     4300.0,
+     1500.0,
+     2000.0
+    ]
+   ],
+   "Block_273": [
+    [
+     10140.0,
+     10300.0,
+     3500.0,
+     4500.0,
+     1200.0,
+     2000.0
+    ],
+    [
+     9200.0,
+     10140.0,
+     3500.0,
+     3700.0,
+     1200.0,
+     2000.0
+    ],
+    [
+     9200.0,
+     10140.0,
+     4300.0,
+     4500.0,
+     1200.0,
+     2000.0
+    ],
+    [
+     9200.0,
+     10140.0,
+     3700.0,
+     4300.0,
+     1500.0,
+     2000.0
+    ]
+   ]
+  }
+ },
+ "carve2": {
+  "spawned": [
+   "PH_Block_191_0",
+   "PH_Block_191_1",
+   "PH_Block_191_2",
+   "PH_Block_191_3",
+   "PH_Block_191_4",
+   "PH_Block_191_5",
+   "PH_Block_191_6",
+   "PH_Block_191_7",
+   "PH_Block_195_0",
+   "PH_Block_195_1",
+   "PH_Block_195_2",
+   "PH_Block_195_3",
+   "PH_Block_195_4",
+   "PH_Block_195_5",
+   "PH_Block_195_6",
+   "PH_Block_195_7",
+   "PH_Block_195_8",
+   "PH_Block_196_0",
+   "PH_Block_196_1",
+   "PH_Block_196_2",
+   "PH_Block_196_3",
+   "PH_Block_196_4",
+   "PH_Block_196_5",
+   "PH_Block_196_6",
+   "PH_Block_183_0",
+   "PH_Block_183_1",
+   "PH_Block_183_2",
+   "PH_Block_183_3",
+   "PH_Block_203_0",
+   "PH_Block_203_1",
+   "PH_Block_203_2",
+   "PH_Block_203_3",
+   "PH_Guard2_lbay_Ww0",
+   "PH_Guard2_lbay_Ww1",
+   "PH_Guard2_lbay_Ww2",
+   "PH_Guard2_lbay_We0",
+   "PH_Guard2_lbay_We1",
+   "PH_Guard2_lbay_Ew0",
+   "PH_Guard2_lbay_Ee0",
+   "PH_Guard2_niche_S1",
+   "PH_Guard2_niche_S2",
+   "PH_Guard2_niche_S3"
+  ],
+  "hidden": {
+   "Block_191": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": true
+   },
+   "Block_195": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": true
+   },
+   "Block_196": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": true
+   },
+   "Block_183": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": true
+   },
+   "Block_203": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": true
+   }
+  },
+  "pieces": {
+   "Block_191": [
+    [
+     5300.0,
+     5740.0,
+     1900.0,
+     3500.0,
+     400.0,
+     2000.0
+    ],
+    [
+     5740.0,
+     5800.0,
+     1900.0,
+     2260.0,
+     400.0,
+     2000.0
+    ],
+    [
+     5740.0,
+     5800.0,
+     2540.0,
+     2580.0,
+     400.0,
+     2000.0
+    ],
+    [
+     5740.0,
+     5800.0,
+     2860.0,
+     2900.0,
+     400.0,
+     2000.0
+    ],
+    [
+     5740.0,
+     5800.0,
+     3180.0,
+     3500.0,
+     400.0,
+     2000.0
+    ],
+    [
+     5740.0,
+     5800.0,
+     2900.0,
+     3180.0,
+     1000.0,
+     2000.0
+    ],
+    [
+     5740.0,
+     5800.0,
+     2580.0,
+     2860.0,
+     1000.0,
+     2000.0
+    ],
+    [
+     5740.0,
+     5800.0,
+     2260.0,
+     2540.0,
+     1000.0,
+     2000.0
+    ]
+   ],
+   "Block_195": [
+    [
+     6860.0,
+     6920.0,
+     2500.0,
+     3500.0,
+     400.0,
+     2000.0
+    ],
+    [
+     7180.0,
+     7300.0,
+     2500.0,
+     3500.0,
+     400.0,
+     2000.0
+    ],
+    [
+     6920.0,
+     7180.0,
+     2500.0,
+     3420.0,
+     400.0,
+     2000.0
+    ],
+    [
+     6920.0,
+     7180.0,
+     3420.0,
+     3500.0,
+     940.0,
+     2000.0
+    ],
+    [
+     6800.0,
+     6860.0,
+     2500.0,
+     2580.0,
+     400.0,
+     2000.0
+    ],
+    [
+     6800.0,
+     6860.0,
+     2860.0,
+     2900.0,
+     400.0,
+     2000.0
+    ],
+    [
+     6800.0,
+     6860.0,
+     3180.0,
+     3500.0,
+     400.0,
+     2000.0
+    ],
+    [
+     6800.0,
+     6860.0,
+     2900.0,
+     3180.0,
+     1000.0,
+     2000.0
+    ],
+    [
+     6800.0,
+     6860.0,
+     2580.0,
+     2860.0,
+     1000.0,
+     2000.0
+    ]
+   ],
+   "Block_196": [
+    [
+     7800.0,
+     7915.0,
+     2500.0,
+     3500.0,
+     400.0,
+     2000.0
+    ],
+    [
+     8085.0,
+     8130.0,
+     2500.0,
+     3500.0,
+     400.0,
+     2000.0
+    ],
+    [
+     7915.0,
+     8085.0,
+     2500.0,
+     3420.0,
+     400.0,
+     2000.0
+    ],
+    [
+     7915.0,
+     8085.0,
+     3420.0,
+     3500.0,
+     940.0,
+     2000.0
+    ],
+    [
+     8130.0,
+     8200.0,
+     2500.0,
+     2860.0,
+     400.0,
+     2000.0
+    ],
+    [
+     8130.0,
+     8200.0,
+     3040.0,
+     3500.0,
+     400.0,
+     2000.0
+    ],
+    [
+     8130.0,
+     8200.0,
+     2860.0,
+     3040.0,
+     1000.0,
+     2000.0
+    ]
+   ],
+   "Block_183": [
+    [
+     8670.0,
+     8700.0,
+     900.0,
+     3500.0,
+     400.0,
+     2000.0
+    ],
+    [
+     8600.0,
+     8670.0,
+     900.0,
+     2300.0,
+     400.0,
+     2000.0
+    ],
+    [
+     8600.0,
+     8670.0,
+     3150.0,
+     3500.0,
+     400.0,
+     2000.0
+    ],
+    [
+     8600.0,
+     8670.0,
+     2300.0,
+     3150.0,
+     1000.0,
+     2000.0
+    ]
+   ],
+   "Block_203": [
+    [
+     9200.0,
+     9480.0,
+     3300.0,
+     3500.0,
+     400.0,
+     2000.0
+    ],
+    [
+     10120.0,
+     12300.0,
+     3300.0,
+     3500.0,
+     400.0,
+     2000.0
+    ],
+    [
+     9480.0,
+     10120.0,
+     3300.0,
+     3380.0,
+     400.0,
+     2000.0
+    ],
+    [
+     9480.0,
+     10120.0,
+     3380.0,
+     3500.0,
+     940.0,
+     2000.0
+    ]
+   ]
+  }
+ },
+ "build": {
+  "spawned": [
+   "PH_Architecture",
+   "PH_Beams",
+   "PH_Rack",
+   "PH_Finishes",
+   "PH_Floor",
+   "PH_Machinery",
+   "PH_LinkW",
+   "PH_LinkE",
+   "PH_Shaft",
+   "PH_Clutter",
+   "PH_Fan0",
+   "PH_Fan1",
+   "PH_C3Terminal",
+   "PH_Box0",
+   "PH_Box1",
+   "PH_Box2",
+   "PH_C1Cables",
+   "PH_S3Crate1",
+   "PH_S3Crate4",
+   "PH_S2Diag",
+   "PH_S2Box",
+   "PH_Mark_C1",
+   "PH_Mark_C2",
+   "PH_Mark_C3",
+   "PH_Mark_Core",
+   "PH_Mark_Hall",
+   "PH_Mark_LinkW",
+   "PH_Mark_LinkE",
+   "PH_Mark_L0",
+   "PH_Mark_L0Foot",
+   "PH_Mark_L0Foot2",
+   "PH_TapW2400_0",
+   "PH_TapW2400_1",
+   "PH_TapW2720_0",
+   "PH_TapW2720_1",
+   "PH_TapE2950_0",
+   "PH_TapE2950_1",
+   "PH_P101",
+   "PH_P101b",
+   "PH_P102",
+   "PH_P102b",
+   "PH_E201",
+   "PH_E201b",
+   "PH_V0",
+   "PH_V1",
+   "PH_V2",
+   "PH_V3",
+   "PH_CofferC1",
+   "PH_CofferC2",
+   "PH_CofferC3",
+   "PH_RecessC1",
+   "PH_RecessC2",
+   "PH_RecessC3",
+   "PH_Beam5760",
+   "PH_Beam7250",
+   "PH_Beam8870",
+   "PH_CoreAccess",
+   "PH_EndWall",
+   "PH_LinkW",
+   "PH_LinkE",
+   "PH_TapW2400",
+   "PH_TapW2720",
+   "PH_TapE2950",
+   "PH_PortalWL",
+   "PH_PortalST",
+   "PH_PortalEL",
+   "PH_Cove6900",
+   "PH_Cove7900",
+   "PH_Cove9260",
+   "PH_NicheS1",
+   "PH_NicheS2",
+   "PH_NicheS3",
+   "PH_LBayWw0",
+   "PH_LBayWw1",
+   "PH_LBayWw2",
+   "PH_LBayWe0",
+   "PH_LBayWe1",
+   "PH_LBayEw0",
+   "PH_LBayEe0",
+   "PH_Shaft0",
+   "PH_Shaft1",
+   "PH_Shaft2",
+   "PH_ShaftFoot"
+  ],
+  "assets": [
+   "/Game/BombingRun/Induction/PumpHall/SM_PH_Architecture",
+   "/Game/BombingRun/Induction/PumpHall/SM_PH_Beams",
+   "/Game/BombingRun/Induction/PumpHall/SM_PH_Rack",
+   "/Game/BombingRun/Induction/PumpHall/SM_PH_Finishes",
+   "/Game/BombingRun/Induction/PumpHall/SM_PH_Floor",
+   "/Game/BombingRun/Induction/PumpHall/SM_PH_Machinery",
+   "/Game/BombingRun/Induction/PumpHall/SM_PH_LinkW",
+   "/Game/BombingRun/Induction/PumpHall/SM_PH_LinkE",
+   "/Game/BombingRun/Induction/PumpHall/SM_PH_Shaft",
+   "/Game/BombingRun/Induction/PumpHall/SM_PH_Clutter",
+   "/Game/BombingRun/Induction/PumpHall/SM_PH_FanRotorZ"
+  ],
+  "hidden": {
+   "Induction_SideHallGallery": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": false
+   },
+   "Induction_SideHallTransfer": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": false
+   },
+   "Induction_GalleryTurn": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": true
+   },
+   "Induction_GalleryEnd": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": true
+   },
+   "Induction_GalleryTransfer": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": true
+   },
+   "Blue_Light_SideCorridor": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": true
+   }
+  }
+ }
+}

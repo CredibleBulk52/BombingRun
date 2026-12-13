@@ -18,6 +18,7 @@ LEGS = [
     ('core_wall_back_out_through_gate01', (8400, 1400), 180, 6.0, ('x', -5200)),
     ('south_aisle_past_T1_T2', (5450, 1000), 0, 5.0, ('x', 8200)),
     ('north_aisle_past_switchgear', (5450, 1800), 0, 5.0, ('x', 8200)),
+    ('east_wall_past_core_aperture', (8466, 1000), 90, 3.0, ('y', 1900)),
 ]
 
 

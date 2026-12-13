@@ -1,0 +1,53 @@
+"""Bounds, pivots and material slots of the kit meshes considered for the control wing (read only).
+Writes Saved/cw_kit_audit.json."""
+import json
+import unreal as ue
+
+MB = '/Game/Modular_Scifi_Mechanic_Base/Mesh/SM/'
+CL = '/Game/SciFi_Cliff/Meshes/'
+BC = '/Game/SF_Brutalist_city/Meshes/'
+NAMES = [MB + p for p in (
+    'PROP/COMPUTER/SM_COMPUTER_01', 'PROP/COMPUTER/SM_COMPUTER_02', 'PROP/MACHINE/SM_ELEVATOR_CONSOLE_01',
+    'PROP/MACHINE/SM_ELECTRIC_BOX_01_CLOSE', 'PROP/MACHINE/SM_ELECTRIC_BOX_01_OPEN', 'PROP/MACHINE/SM_POWER_GENERATOR_01',
+    'PROP/OTHERS/SM_PANEL_01', 'PROP/OTHERS/SM_SLIDERAIL_01', 'PROP/OTHERS/SM_SACANNER_01_OUT', 'PROP/LAMP/SM_SCANNER_01',
+    'PROP/LAMP/SM_LAMP_01', 'PROP/LAMP/SM_LAMP_02', 'PROP/LAMP/SM_LAMP_03', 'PROP/LAMP/SM_LAMP_04',
+    'PROP/BRACKET/SM_CEILING_BRACKET', 'PROP/BRACKET/SM_LIGHTBRACKET_01', 'PROP/BRACKET/SM_LIGHTBRACKET_02',
+    'PROP/BRACKET/SM_WALL_INSTALLATION_02', 'PROP/BRACKET/SM_CONNECTION_DEVICE_01',
+    'PROP/PLATFORM/SM_RING_PLATFORM_01', 'PROP/PLATFORM/SM_RING_PLATFORM_02', 'PROP/TRACK/SM_TRACK_01', 'PROP/TRACK/SM_TRACK_02',
+    'PROP/ARMSET/SM_ARMREST_01', 'PROP/STEADY/SM_STEADY_01', 'PROP/STEADY/SM_STEADY_02',
+    'CABLE_PIPE/SM_CABLE_MASS_01', 'CABLE_PIPE/SM_CABLE_MASS_02', 'CABLE_PIPE/SM_CABLE_MASS_03', 'CABLE_PIPE/SM_CABLE_MASS_04',
+    'CABLE_PIPE/SM_CABLE_01', 'CABLE_PIPE/SM_CABLE_INSULATE_01', 'CABLE_PIPE/SM_PIPE_CONNECTOR_01',
+    'SRTUCTURE/CEILING/SM_CEILING_01_DOWN', 'SRTUCTURE/CEILING/SM_CEILING_01_UP', 'SRTUCTURE/CEILING/SM_CEILING_02_DOWN',
+    'SRTUCTURE/CEILING/SM_CEILING_02_UP', 'SRTUCTURE/CEILING/SM_CEILING_03_UP', 'SRTUCTURE/CEILING/SM_CEILING_04',
+    'SRTUCTURE/CEILING/SM_CEILING_05', 'SRTUCTURE/CEILING/SM_CEILING_06', 'SRTUCTURE/CEILING/SM_CEILING_07',
+    'SRTUCTURE/CEILING/SM_CEILING_09',
+    'SRTUCTURE/DOOR_FRAME/SM_DOORFRAME_01_1_3', 'SRTUCTURE/DOOR_FRAME/SM_DOORFRAME_01_UP', 'SRTUCTURE/DOOR_FRAME/SM_DOOR_01_LEFT',
+    'SRTUCTURE/DOOR_FRAME/SM_DOOR_01_RIGHT', 'SRTUCTURE/DOOR_FRAME/SM_DOOR_02_DOWN_001', 'SRTUCTURE/DOOR_FRAME/SM_DOOR_02_UP_002',
+    'SRTUCTURE/DOOR_FRAME/SM_DOOR_03', 'SRTUCTURE/DOOR_FRAME/SM_DOOR_FRAME_01_INSIDE', 'SRTUCTURE/DOOR_FRAME/SM_DOOR_FRAME_01_OUTSIDE',
+    'SRTUCTURE/DOOR_FRAME/SM_DOOR_FRAME_02_DOWN', 'SRTUCTURE/DOOR_FRAME/SM_DOOR_FRAME_02_UP', 'SRTUCTURE/DOOR_FRAME/SM_DOOR_FRAME_03',
+    'SRTUCTURE/DOOR_FRAME/SM_FRAME_04', 'SRTUCTURE/DOOR_FRAME/SM_FRAME_05',
+    'SRTUCTURE/FLOOR/SM_ELEVATOR_01_FLOOR_DOWN', 'SRTUCTURE/FLOOR/SM_ELEVATOR_01_FLOOR_UP', 'SRTUCTURE/FLOOR/SM_FLOOR_01',
+    'SRTUCTURE/FLOOR/SM_FLOOR_05', 'SRTUCTURE/FLOOR/SM_FLOOR_08',
+    'SRTUCTURE/WALL/SM_ELEVATOR_WALL_01_002', 'SRTUCTURE/WALL/SM_ELEVATOR_WALL_02', 'SRTUCTURE/WALL/SM_GLASS_01',
+    'SRTUCTURE/WALL/SM_WALL_02_DOWN', 'SRTUCTURE/WALL/SM_WALL_02_UP', 'SRTUCTURE/WALL/SM_WALL_04_DOWN', 'SRTUCTURE/WALL/SM_WALL_04_UP',
+    'SRTUCTURE/WALL/SM_WALL_05_DOWN', 'SRTUCTURE/WALL/SM_WALL_05_UP_MID', 'SRTUCTURE/WALL/SM_WALL_07', 'SRTUCTURE/WALL/SM_WALL_08_DISPLAY',
+    'SRTUCTURE/WALL/SM_WALL_09', 'SRTUCTURE/WALL/SM_WALL_10', 'SRTUCTURE/WALL/SM_WALL_11', 'SRTUCTURE/WALL/SM_WALL_12',
+    'SRTUCTURE/WALL/SM_WALL_13')] + [CL + p for p in (
+    'Details/SM_detail_01', 'Details/SM_detail_02', 'Details/SM_detail_03', 'Details/SM_detail_04', 'Details/SM_small_light',
+    'Circular_module/SM_circular_module_01', 'Corridor/SM_corridor_01', 'Square/SM_square_module_01',
+    'Crates/SM_crate_01', 'Crates/SM_crate_03')] + [BC + p for p in (
+    'Vent/SM_vent', 'Lamp/SM_small_lamp', 'Lamp/SM_vertical_lamp_01', 'Lamp/SM_building_light_03', 'Pilars/SM_small_pillar')]
+
+out = {}
+for p in NAMES:
+    m = ue.load_asset(p)
+    if not m:
+        out[p.split('/')[-1]] = 'MISSING'
+        continue
+    b = m.get_bounding_box()
+    out[p.split('/')[-1]] = dict(path=p, lo=[round(v, 1) for v in (b.min.x, b.min.y, b.min.z)],
+                                 hi=[round(v, 1) for v in (b.max.x, b.max.y, b.max.z)],
+                                 tris=m.get_num_triangles(0),
+                                 mats=[(s.material_slot_name.__str__(), s.material_interface.get_name() if s.material_interface else None)
+                                       for s in m.static_materials])
+json.dump(out, open('C:/Dev/BombingRun/Saved/cw_kit_audit.json', 'w'), indent=0)

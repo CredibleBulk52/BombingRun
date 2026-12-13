@@ -31,6 +31,13 @@ SHOTS = {
     'P5': ('P5_from_north_link_back_into_hall', (6300, 2900, 570), (0, -90)),
     'P6': ('P6_look_up_ceiling', (6100, 1400, 570), (32, 10)),
     'P7': ('P7_east_link_into_hall', (8400, 2900, 570), (0, -110)),
+    # fidelity-pass detail views, still from player standing positions on the hall floor
+    'F1': ('F1_core_aperture', (7600, 1400, 570), (16, 0)),
+    'F2': ('F2_core_aperture_oblique', (8150, 1000, 570), (14, 35)),
+    'F3': ('F3_T1_recess', (6300, 1320, 570), (8, -90)),
+    'F4': ('F4_T2_recess', (7725, 1320, 570), (8, -90)),
+    'F5': ('F5_switchgear_recess', (7725, 1480, 570), (6, 90)),
+    'F6': ('F6_T1_bushings_overhead', (6150, 1250, 570), (34, -70)),
 }
 
 

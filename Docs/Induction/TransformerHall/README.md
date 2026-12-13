@@ -158,3 +158,164 @@ original survey photo 22 (same camera, same pre-change hall, earlier session).
 - The north links beyond their mouths (L4-B) are untouched and now look plain next to the hall.
 - The orange core field is the hottest colour in the room; it could be toned down if it competes with the goal.
 - The low-gravity facts above affect the crawl and the receiver bridge; they need a design decision, not art.
+
+---
+
+# Fidelity pass (2026-12-12)
+
+A refinement pass on the same hall: the composition, routes, doors, floor and lighting layout are unchanged. The
+goal was to turn the remaining painted blocks into believable equipment, replace the flat orange core disc with a
+working energy aperture, and make the room feel maintained and in use, with subtle motion that suits a shooter.
+
+- Milestone taken first: `/Game/BombingRun/Maps/Induction_Milestones/Lvl_BRInduction_Milestone_PreHallFidelity`.
+  The first pass's meshes stay where they were (`/Game/BombingRun/Induction/TransformerHall/SM_TH_*`) so that map
+  still opens correctly; this pass bakes into `/Game/BombingRun/Induction/TransformerHall/Fidelity/` and its
+  materials are in `.../TransformerHall/Materials/`. `record_PreHallFidelity.json` is the build record as it was.
+- Scripts: `transformer_hall.py` (build stage, re-runnable) and the new `fidelity.py` (materials, lathe and polar
+  geometry helpers). Run as before:
+  `runpy.run_path('C:/Dev/BombingRun/Tools/Art/TransformerHall/transformer_hall.py', init_globals={'STAGES': ['build']})`.
+- The editor was out of the Multi-User session for the whole pass. Nothing was committed or pushed.
+
+## Core feed 02: the energy transfer aperture
+
+The 7.7 m flat disc with 16 painted fins is now a plasma containment aperture on the core wall, built in layers that
+give it about 85 cm of real depth:
+
+| Layer (front to back) | What it is | Motion |
+|---|---|---|
+| Four electrode spokes | graphite arms on the collar with copper tips | static; thin arcs flick from each tip into the plasma for a fraction of a second at random intervals (additive, no light) |
+| Static collar | steel ring with a light-steel lip, cobalt edge and 32 bolts | none |
+| Containment ring A | carrier ring with eight copper coil packs, each with an amber inset | turns slowly (about 30 s per turn) |
+| Containment ring B | inner ring with twelve teeth and six amber insets, forming the chamber wall | turns the other way, slower |
+| Two plasma veils | additive layers of swirling filaments | swirl at different speeds and directions |
+| Plasma core | opaque turbulent swirl, orange to hot yellow, brighter at the centre | slow continuous swirl and a gentle pulse |
+| Back plate and pedestal | dark plate behind the rings; cast pedestal with a hazard band | none |
+
+All the motion is GPU-only material animation (no Blueprint tick, no particles): the plasma is a custom noise shader
+working in the aperture's own space, and the rings turn by world-position offset about the aperture centre. The
+emissive levels were set so the core reads orange, not white: the first build was overexposed and was toned down
+(core gain 4.2 to 1.7, veils to 0.7 and 0.5). The orange core light was moved forward and raised slightly
+(110 cd, radius 11 m) so it lights the end wall and floor in a controlled way.
+
+**It does not read as the goal.** The goal is a thin, bright, light-blue ring floating in open space. The aperture is
+warm orange, wall-mounted, filled (not a hole), heavily framed by machinery, and sits on a pedestal.
+
+The collector header was raised (z 1385-1445) so the collar sits just under it, with three copper feed straps
+dropping onto the collar. The "CORE FEED 02" sign moved up to stay clear of the header.
+
+## Transformers T1 and T2
+
+| Part | Before | Now |
+|---|---|---|
+| HV bushings | bone cylinders with stacked disc sheds | glazed brown porcelain, turned profile with alternating large and small sheds and drip edges; steel turret and bolted flange; aluminium cap; copper stud and terminal clamp |
+| Overhead link | brass bar straight up into the lintel | copper conductors rise from each terminal to a porcelain post insulator hung from the soffit, turn back into a bolted bus duct on the recess back wall; a duct runs under the soffit to the lintel and a **bus riser climbs the vault haunch into the hall's trunking**, so the overhead system visibly feeds the machines |
+| Tank | flat painted box with three bands | painted tank with vertical stiffeners, two stiffener rings, a bolted cover flange (bolt rows top and side), a bolted access panel with handle, a rating plate, oil and winding temperature gauges with status lamps |
+| Radiators | flat fins | pressed fins with folded edges, headers with end caps, yellow isolating valves; T1 has four cooling fans with shrouds and wire guards, **fans turning** |
+| Conservator | plain cylinder | dished ends, level gauge, Buchholz relay with sight glass, silica-gel breather |
+| Cable box | ink box | painted box with green/green/amber status lamps and a copper earth strap to the plinth |
+| LV bushings | small bone stacks | porcelain with sheds and copper flag terminals |
+| Railing | grey | steel posts and mid rail, **yellow top rail**, toe board, a yellow warning placard |
+
+## Switchgear (north recess)
+
+The repainted kit wall read as a flat plate with dark shapes (the repaint had removed its detail). It is replaced by
+a six-panel medium-voltage switchgear line-up: louvred tops, doors with mimic diagrams, small live status screens,
+indicator lamps (one panel showing a red trip lamp), yellow racking points, handles and ID plates. **Panel 4 is open
+for maintenance**: door off, a deep bay with three copper busbars on porcelain stand-offs, a hanging yellow
+lock-out tag and an amber beacon blinking on top, lit by a small work light.
+
+## Storytelling and props (all behind the guard planes or flush on walls)
+
+- **Core diagnostics station** on the south wall beside the aperture: a large amber telemetry display (waveform,
+  bar graph, header blocks, scanlines, blinking cursor), a smaller cyan display, a lamp row (three green, one amber
+  blinking, one red), four breaker switches, a caution plate and a cable gland with a conduit to the floor. 8 cm proud
+  at most.
+- **T2 maintenance terminal** (kit `SM_COMPUTER_01`, repainted) with a live cyan diagnostic screen, and a hydraulic
+  jack (kit `SM_JACK_BODY`) parked on the other side of the plinth.
+- **T1**: a cable junction box on the recess back wall and a power cabinet beside the radiator (kit pieces,
+  repainted).
+- **Floor inspection hatches** at T1 and at the diagnostics station: hinged steel plates with bolts and a yellow
+  lift handle, 1 cm proud, no collision.
+
+## Materials
+
+New instances, each told apart by colour, roughness and metalness rather than added noise or dirt:
+
+| Material | Use |
+|---|---|
+| Glazed porcelain (dark brown, low roughness) | every insulator |
+| Copper, dark copper | conductors, terminals, coil packs, earth straps, busbars |
+| Aluminium | caps, bolts, plates, duct straps |
+| Tank paint, light paint (semi-gloss, no detail pattern) | transformer tanks, radiators, switchgear, ducts |
+| Safety yellow, rubber | rails, valves, tags, handles |
+| Dial face, silica gel, kit glass | gauges, breather, sight glass |
+
+Brass is gone from the conductors (the trunking straps are aluminium, the header strip copper). The concrete,
+graphite, ink and steels of the first pass are unchanged. The tank paint initially showed the surface material's
+cross-shaped detail pattern; detail was turned off for the painted metals.
+
+Animated materials: `M_TH_Plasma`, `M_TH_PlasmaVeil`, `M_TH_Rotor` (rings, fans), `M_TH_Screen` (displays),
+`M_TH_Signal` / `M_TH_SignalAdd` (steady and blinking lamps, arcs).
+
+## Checks
+
+**Route sweeps** (`route_check.py`, capsule 34 × 96 cm): all **8 routes clear** with floor at z 400 — the six from the
+first pass plus two new ones: along the east wall 1 m in front of the aperture, and past the diagnostics station.
+Jump columns give the same results as the first pass (full quad arc on the centre line and in front of the aperture;
+capped by the vault shelf near the walls).
+
+**Collision**: the aperture has its own mesh collision. It stands about 25 cm further out than the old disc at the
+electrode spokes, but the spokes start 2.1 m above the floor. At body height the collar stands 76 cm off the wall
+(the old disc 62 cm) and now comes down to 0.9 m above the floor, with the 58 cm pedestal below it. The east-wall
+sweep and walk 1 m out from the wall pass cleanly. The new bus risers on the haunches collide (they are within quad-jump reach). Everything else added is
+decorative with no collision, and all of it is either behind the recess guards or within 8 cm of a wall or floor.
+
+**Play test** (PIE, `pie_walk.py`, now 8 legs): all legs walked in walking mode at floor height. The west-link
+return leg again reports "fail" only because its end mark is set too far; the pawn crossed into the hall (y 1227).
+The new leg along the east wall past the aperture ran from y 1000 out through the east link without a snag.
+
+**Frame rate** (PIE, `r.ScreenPercentage 50`, three samples per view, editor at the 120 fps cap):
+
+| View | Frame | Game thread | GPU |
+|---|---|---|---|
+| Facing the aperture | 8.3 ms | 7.5-8.1 ms | 8.4-9.1 ms |
+| Facing Gate 01 | 8.3 ms | 6.5-7.8 ms | 8.4-8.6 ms |
+| At T1 | 8.3 ms | 6.5-6.9 ms | 8.0-8.6 ms |
+| At the switchgear | 8.3 ms | 6.8-7.3 ms | 8.4-8.7 ms |
+
+Still 120 fps everywhere. GPU is up by roughly 0.3-0.8 ms against the first pass (8.1-8.3 ms), mostly when the
+aperture fills the view (two additive layers over a large area). These are upper bounds at the frame cap, not a
+precise cost; full resolution was not measured.
+
+**Z-fighting and clipping**: checked in the review captures. Two near-coplanar pairs found in code review were
+separated (a copper strap 2 mm over the plinth, the diagnostic screens 2 mm over their bezels). In the first build the
+aperture's plasma disc sat behind the 3 cm wall cladding and was hidden; the whole aperture was moved 4 cm off the
+wall. No machinery clips the recess walls.
+
+## Screenshots (fidelity pass)
+
+Same cameras as before plus six detail views, all at player eye height (1.7 m) from the hall floor.
+
+| Folder | What |
+|---|---|
+| `fidelity_before/` | the hall at the start of this pass |
+| `fidelity_after/` | the finished pass |
+| `fidelity_wip1/` - `fidelity_wip3/` | review builds (overbright plasma, flat switchgear, closed maintenance bay) |
+| `_fidelity_before_after_pairs.jpg` | nine views side by side |
+
+New cameras: F1 the aperture head-on, F2 the aperture from the south-east, F3 T1, F4 T2, F5 the switchgear, F6 T1's
+bushings and overhead link looking up.
+
+## How to undo the fidelity pass
+
+- Open `Lvl_BRInduction_Milestone_PreHallFidelity` (the main map as it was before this pass); or
+- copy `record_PreHallFidelity.json` over `record.json`, check out the previous `transformer_hall.py` from Git and run
+  the build stage.
+
+## Open points
+
+- The aperture is the brightest thing in the east end. If it pulls too much attention in play, the plasma gain is
+  one number per layer in `fidelity.py`.
+- The fans and rings turn at fixed speeds; they could slow or stop to show the reactor state if gameplay ever wants
+  that (it would need a material parameter collection or a small Blueprint).
+- The north links (L4-B) still look plain next to the hall.

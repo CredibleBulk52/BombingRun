@@ -1,0 +1,406 @@
+{
+ "carve": {
+  "spawned": [
+   "CW_Block_257_0",
+   "CW_Block_257_1",
+   "CW_Block_257_2",
+   "CW_Block_257_3",
+   "CW_Block_257_4",
+   "CW_Block_254_0",
+   "CW_Block_254_1",
+   "CW_Block_254_2",
+   "CW_Block_254_3",
+   "CW_Block_258_0",
+   "CW_Block_258_1",
+   "CW_Block_258_2",
+   "CW_Block_259_0",
+   "CW_Block_259_1",
+   "CW_Block_259_2",
+   "CW_Block_170_0",
+   "CW_Block_170_1",
+   "CW_Block_170_2",
+   "CW_Block_170_3",
+   "CW_Block_170_4",
+   "CW_Block_170_5",
+   "CW_Block_170_6",
+   "CW_Block_170_7",
+   "CW_Block_170_8",
+   "CW_Block_166_0",
+   "CW_Block_166_1",
+   "CW_Block_166_2",
+   "CW_Block_166_3",
+   "CW_Block_166_4",
+   "CW_Block_161_0",
+   "CW_Guard_R1",
+   "CW_Guard_R2",
+   "CW_Guard_R3",
+   "CW_ServerGlassCollision"
+  ],
+  "hidden": {
+   "Block_257": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": true
+   },
+   "Block_254": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": true
+   },
+   "Block_258": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": true
+   },
+   "Block_259": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": true
+   },
+   "Block_170": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": true
+   },
+   "Block_166": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": true
+   },
+   "Block_161": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": true
+   }
+  },
+  "pieces": {
+   "Block_257": [
+    [
+     5400.0,
+     5500,
+     -1900.0,
+     -900.0,
+     1200.0,
+     2000.0
+    ],
+    [
+     6700,
+     6800.0,
+     -1900.0,
+     -900.0,
+     1200.0,
+     2000.0
+    ],
+    [
+     5500,
+     6700,
+     -1900.0,
+     -1500,
+     1200.0,
+     2000.0
+    ],
+    [
+     5500,
+     6700,
+     -950,
+     -900.0,
+     1200.0,
+     2000.0
+    ],
+    [
+     5500,
+     6700,
+     -1500,
+     -950,
+     1500.0,
+     2000.0
+    ]
+   ],
+   "Block_254": [
+    [
+     6800.0,
+     6950,
+     -2100.0,
+     -900.0,
+     1200.0,
+     2000.0
+    ],
+    [
+     6950,
+     7800.0,
+     -2100.0,
+     -1500,
+     1200.0,
+     2000.0
+    ],
+    [
+     6950,
+     7800.0,
+     -950,
+     -900.0,
+     1200.0,
+     2000.0
+    ],
+    [
+     6950,
+     7800.0,
+     -1500,
+     -950,
+     1500.0,
+     2000.0
+    ]
+   ],
+   "Block_258": [
+    [
+     7800.0,
+     7900.0,
+     -1900.0,
+     -1500,
+     1200.0,
+     2000.0
+    ],
+    [
+     7800.0,
+     7900.0,
+     -950,
+     -900.0,
+     1200.0,
+     2000.0
+    ],
+    [
+     7800.0,
+     7900.0,
+     -1500,
+     -950,
+     1500.0,
+     2000.0
+    ]
+   ],
+   "Block_259": [
+    [
+     8150,
+     8300.0,
+     -1500.0,
+     -900.0,
+     1200.0,
+     2000.0
+    ],
+    [
+     7900.0,
+     8150,
+     -950,
+     -900.0,
+     1200.0,
+     2000.0
+    ],
+    [
+     7900.0,
+     8150,
+     -1500.0,
+     -950,
+     1500.0,
+     2000.0
+    ]
+   ],
+   "Block_170": [
+    [
+     5300.0,
+     5550,
+     -900.0,
+     -600.0,
+     400.0,
+     2000.0
+    ],
+    [
+     6650,
+     6950,
+     -900.0,
+     -600.0,
+     400.0,
+     2000.0
+    ],
+    [
+     8150,
+     8300.0,
+     -900.0,
+     -600.0,
+     400.0,
+     2000.0
+    ],
+    [
+     6950,
+     8150,
+     -720.0,
+     -600.0,
+     400.0,
+     2000.0
+    ],
+    [
+     6950,
+     8150,
+     -900.0,
+     -720.0,
+     400.0,
+     420
+    ],
+    [
+     6950,
+     8150,
+     -900.0,
+     -720.0,
+     1100.0,
+     2000.0
+    ],
+    [
+     5550,
+     6650,
+     -720.0,
+     -600.0,
+     400.0,
+     2000.0
+    ],
+    [
+     5550,
+     6650,
+     -900.0,
+     -720.0,
+     400.0,
+     420
+    ],
+    [
+     5550,
+     6650,
+     -900.0,
+     -720.0,
+     1100.0,
+     2000.0
+    ]
+   ],
+   "Block_166": [
+    [
+     8440.0,
+     8700.0,
+     -1500.0,
+     900.0,
+     400.0,
+     2000.0
+    ],
+    [
+     8300.0,
+     8440.0,
+     -1500.0,
+     -1440.0,
+     400.0,
+     2000.0
+    ],
+    [
+     8300.0,
+     8440.0,
+     -960.0,
+     900.0,
+     400.0,
+     2000.0
+    ],
+    [
+     8300.0,
+     8440.0,
+     -1440.0,
+     -960.0,
+     400.0,
+     420
+    ],
+    [
+     8300.0,
+     8440.0,
+     -1440.0,
+     -960.0,
+     1100.0,
+     2000.0
+    ]
+   ],
+   "Block_161": [
+    [
+     7800.0,
+     7900.0,
+     -2500.0,
+     -1900.0,
+     1200.0,
+     2000.0
+    ]
+   ]
+  }
+ },
+ "build": {
+  "spawned": [
+   "CW_Architecture",
+   "CW_Recesses",
+   "CW_ServerRoom",
+   "CW_Divider",
+   "CW_Shaft",
+   "CW_Workstation0",
+   "CW_Workstation1",
+   "CW_Console0",
+   "CW_Console1",
+   "CW_BayD_00",
+   "CW_BayD_01",
+   "CW_BayD_02",
+   "CW_BayD_10",
+   "CW_BayD_11",
+   "CW_BayD_12",
+   "CW_BayE_00",
+   "CW_BayE_01",
+   "CW_BayE_02",
+   "CW_BayE_10",
+   "CW_BayE_11",
+   "CW_BayE_12",
+   "CW_BeamBoundary",
+   "CW_BeamShaft",
+   "CW_ShaftCables6880_0",
+   "CW_ShaftCables6880_1",
+   "CW_ShaftCables6880_2",
+   "CW_ShaftCables7720_0",
+   "CW_ShaftCables7720_1",
+   "CW_ShaftCables7720_2",
+   "CW_DBCables",
+   "CW_ServerVent0",
+   "CW_ServerVent1",
+   "CW_D4Door",
+   "CW_Mark_Wing",
+   "CW_Mark_Wing2",
+   "CW_Mark_R1",
+   "CW_Mark_R2",
+   "CW_Mark_R3",
+   "CW_Mark_Server",
+   "CW_Mark_Shaft",
+   "CW_Mark_Shaft2",
+   "CW_Mark_Portal",
+   "CW_Mark_Divider",
+   "CW_Mark_DB3",
+   "CW_BayD",
+   "CW_BayE",
+   "CW_RecessR1",
+   "CW_RecessR2",
+   "CW_RecessR3",
+   "CW_Server",
+   "CW_Divider",
+   "CW_ShaftWest",
+   "CW_ShaftSouth",
+   "CW_D4",
+   "CW_Portal"
+  ],
+  "assets": [
+   "/Game/BombingRun/Induction/ControlWing/SM_CW_Architecture",
+   "/Game/BombingRun/Induction/ControlWing/SM_CW_Recesses",
+   "/Game/BombingRun/Induction/ControlWing/SM_CW_ServerRoom",
+   "/Game/BombingRun/Induction/ControlWing/SM_CW_Divider",
+   "/Game/BombingRun/Induction/ControlWing/SM_CW_Shaft"
+  ],
+  "hidden": {
+   "Block_165": {
+    "hidden_in_game": false,
+    "visible": true,
+    "collision": true
+   }
+  }
+ }
+}

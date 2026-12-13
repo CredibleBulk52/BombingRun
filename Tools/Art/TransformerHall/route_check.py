@@ -24,9 +24,12 @@ ROUTES = {
     'south_side_walk': [(5400, 1000), (8500, 1000)],
     'north_side_walk': [(5400, 1800), (8500, 1800)],
     'west_link_to_east_link_through_hall': [(6300, 2900), (6300, 1500), (8400, 1500), (8400, 2900)],
+    'past_core_aperture': [(8466, 1000), (8466, 1800), (8466, 2900)],   # 1 m in front of the east wall
+    'south_wall_diagnostics': [(8200, 980), (8540, 980)],
 }
 JUMP_POINTS = {'narthex': (5500, 1400), 'ring': (6300, 1400), 'mid': (7000, 1400), 'east_bay': (8000, 1400),
-               'beside_T1': (6200, 1000), 'beside_T2': (7700, 1000), 'beside_switchgear': (7700, 1800)}
+               'beside_T1': (6200, 1000), 'beside_T2': (7700, 1000), 'beside_switchgear': (7700, 1800),
+               'front_of_aperture': (8450, 1400)}
 
 
 def hit_info(hits):

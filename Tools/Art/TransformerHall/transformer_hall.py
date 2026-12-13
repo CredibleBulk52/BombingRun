@@ -7,8 +7,11 @@ Milestone before this pass: Maps/Induction_Milestones/Lvl_BRInduction_Milestone_
 
 Stages
   carve    split the collision blocks around L4-A: raise the ceiling into the roof slab over x 5750..8600 and open
-           the machinery recesses. Every recess is sealed at the old wall plane by an invisible guard, so walls,
-           door openings and floor stay exactly where they were for players. Only the ceiling actually moves.
+           the machinery recesses. The recesses are open to players (decision b2 of the collision pass; the guard
+           planes that once sealed them are no longer made). Walls, door openings and floor keep their places.
+  Collision: the architecture, transformers and switchgear are baked with their own triangles as collision, and
+           every kit piece is placed solid (Tools/Art/Collision/solid.py), so a rebuild recreates all of it. Floor,
+           floor detail, fan rotors, text and lights have none.
   build    hide the old L4-A dressing and lights, bake the new architecture and machinery, place kit pieces,
            signage and lights (re-runnable: clears its own previous build first)
   revert   undo build and carve, restoring every block, actor and light to its recorded state
@@ -29,6 +32,7 @@ import unreal as ue
 
 LEVEL = '/Game/BombingRun/Maps/Lvl_BRInduction_BlueFidelity'
 MESH_DIR = '/Game/BombingRun/Induction/TransformerHall'
+BAKE_DIR = MESH_DIR + '/Fidelity'   # fidelity pass bakes here; the PreHallFidelity milestone keeps the meshes in MESH_DIR
 RECORD = 'C:/Dev/BombingRun/Tools/Art/TransformerHall/record.json'
 OUT = 'C:/Dev/BombingRun/Saved/transformer_hall_out.txt'
 FOLDER = 'Induction/TransformerHall'
@@ -39,6 +43,11 @@ eas = ue.get_editor_subsystem(ue.EditorActorSubsystem)
 les = ue.get_editor_subsystem(ue.LevelEditorSubsystem)
 db = ue.get_editor_subsystem(ue.EditorAssetSubsystem)
 ProfileAssembly = runpy.run_path(str(Path(__file__).parent.parent / 'induction_geometry.py'))['ProfileAssembly']
+FD = runpy.run_path(str(Path(__file__).parent / 'fidelity.py'))
+lathe, tube, ring, disk, obox, quad, screen = (FD[k] for k in ('lathe', 'tube', 'ring', 'disk', 'obox', 'quad', 'screen'))
+insulator, jagged, polar, polyline_tube = FD['insulator'], FD['jagged'], FD['polar'], FD['polyline_tube']
+bolt_ring, bolt_row = FD['bolt_ring'], FD['bolt_row']
+SOLID = runpy.run_path(str(Path(__file__).parent.parent / 'Collision' / 'solid.py'))   # collision that rebuilds with the art
 
 # ---- the envelope ----------------------------------------------------------------------------------
 F, SPRING, CAP = 400.0, 1200.0, 1850.0
@@ -66,7 +75,8 @@ GUARDS = {
     'Guard_Switchgear': (SG[0], SG[1], 1900, 1920, 400, SG[3]),
     'Guard_Door': (DN[0], DN[1], 1900, 1920, 400, DN[3]),
 }
-OLD_ART = ['Induction_ReceiverPassage', 'Induction_ServiceBay', 'Induction_ServiceBayShutter', 'Induction_GateLuminaire2']
+OLD_ART = ['Induction_ReceiverPassage', 'Induction_ServiceBay', 'Induction_ServiceBayShutter', 'Induction_GateLuminaire2',
+           'Induction_GateLuminaire1']     # its pair: hung 34 cm under the Gate 01 lintel with nothing holding it (QA 2026-12)
 OLD_LIGHTS = ['Blue_Light_MidHall', 'Induction_UpperHall', 'Induction_PassageWorklight0', 'Induction_PassageWorklight1',
               'Induction_PassageWorklight2']
 
@@ -177,9 +187,8 @@ def stage_carve():
             hide(rec, a)
             a.set_actor_enable_collision(False)
         cube = labels['Block_261'].static_mesh_component.static_mesh
-        for g, box in GUARDS.items():
-            p = spawn_box(cube, box, 'TH_' + g, visible=False, profile='InvisibleWall')
-            rec['spawned'].append(p.get_actor_label())
+        # decision b2 (collision pass, 2026-12): the recesses are open and their contents collide, so the guard
+        # planes are no longer spawned (GUARDS kept for reference)
     finally:
         save_record(full)
     les.save_current_level()
@@ -265,12 +274,13 @@ def clerestory(a):
     yr = YS + 280
     for x0, x1 in bays:
         for m in (False, True):
-            a.box('Ink', x0, x1, yr, yr + 1, 1470, 1730, m)
+            a.box('Ink', x0, x1, yr, yr + 1, 1471, 1730, m)          # 1 cm clear of the light shelf underside
             a.box('Amber', x0 + 20, x1 - 20, yr + 1, yr + 2, 1500, 1700, m)
             for z in range(1510, 1700, 24):
                 a.xprism('Steel', x0 + 10, x1 - 10, [(yr + 1, z), (yr + 16, z - 7), (yr + 16, z - 3), (yr + 1, z + 4)], m)
-            a.box('Lamp', x0 + 30, x1 - 30, YS + 222, YS + 240, 1467, 1469, m)       # shelf soffit slot
-            a.box('Steel', x0, x1, YS - 1, YS + 6, 1188, 1206, m)                      # spring-line angle
+            a.box('Lamp', x0 + 30, x1 - 30, YS + 222, YS + 240, 1466, 1468, m)       # shelf soffit slot, 2 cm under the shelf
+            # spring-line angle: 2 cm proud of the wall cornice (no shared face) and 1 cm into the ribs at its ends
+            a.box('Steel', x0 - 1, x1 + 1 if x1 < XE else x1, YS - 1, YS + 8, 1188, 1206, m)
         a.box('Lamp', x0, x1, 1385, 1415, 1843, 1844.5)                                # spine
 
 
@@ -280,27 +290,14 @@ def conductors(a):
     for m in (False, True):
         a.box('Light', RIBS[0] + RW, XE - 60, YS + 140, YS + 195, 1405, 1466, m)
         for x in range(int(RIBS[0] + 200), int(XE - 100), 260):
-            a.box('Brass', x, x + 12, YS + 134, YS + 201, 1399, 1468, m)
+            a.box('Alu', x, x + 12, YS + 134, YS + 201, 1399, 1468, m)
         a.box('Cobalt', RIBS[0] + RW, XE - 60, YS + 195, YS + 196, 1420, 1426, m)
         # the trunk turns down the end wall into the header
-        a.box('Light', XE - 60, XE, YS + 140, YS + 195, 1330, 1466, m)
-    a.box('Steel', XE - 60, XE, YS + 140, YN - 140, 1330, 1395)                         # header
-    a.box('Brass', XE - 64, XE - 60, YS + 160, YN - 160, 1350, 1375)
-    yc, zc = 1400.0, 930.0
-    a.sector('Steel', 'x', XE - 55, XE, yc, zc, 300, 385, 0, 360)                      # core feed ring
-    a.sector('Cobalt', 'x', XE - 58, XE - 55, yc, zc, 372, 382, 0, 360)
-    a.cyl('Ink', 'x', XE - 20, XE, yc, zc, 300, 48)
-    a.sector('Heat', 'x', XE - 22, XE - 20, yc, zc, 70, 290, 0, 360)
-    for k in range(16):                                                               # radial grille
-        ang = 2 * math.pi * k / 16
-        a.prism('Steel', 'x', XE - 40, XE - 22, [(yc + r * math.cos(ang + s * .03), zc + r * math.sin(ang + s * .03))
-                                                 for r, s in ((70, -1), (295, -.25), (295, .25), (70, 1))])
-    a.cyl('Brass', 'x', XE - 45, XE - 20, yc, zc, 70, 24)
-    for k in range(8):
-        ang = 2 * math.pi * (k + .5) / 8
-        cy, cz = yc + 342 * math.cos(ang), zc + 342 * math.sin(ang)
-        a.box('Brass', XE - 62, XE - 55, cy - 14, cy + 14, cz - 14, cz + 14)
-    a.box('Light', XE - 50, XE, yc - 35, yc + 35, zc + 385, 1340)                        # riser from header to ring
+        a.box('Light', XE - 60, XE, YS + 140, YS + 195, 1385, 1466, m)
+    a.box('Steel', XE - 60, XE, YS + 140, YN - 140, 1385, 1445)                         # collector header
+    a.box('Copper', XE - 64, XE - 60, YS + 160, YN - 160, 1402, 1427)
+    for y in (1340, 1400, 1460):                                                       # feed straps to the aperture
+        a.box('Copper', XE - 44, XE - 24, y - 9, y + 9, 1355, 1386)
     # induction ring over the crossing
     rx, ry = RING
     a.sector('Steel', 'z', 1500, 1560, rx, ry, 300, 360, 0, 360)
@@ -310,7 +307,7 @@ def conductors(a):
         ang = math.radians(45 + 90 * k)
         cx, cy = rx + 330 * math.cos(ang), ry + 330 * math.sin(ang)
         a.box('Steel', cx - 5, cx + 5, cy - 5, cy + 5, 1560, 1806)
-        a.box('Brass', cx - 16, cx + 16, cy - 16, cy + 16, 1540, 1572)
+        a.box('Alu', cx - 16, cx + 16, cy - 16, cy + 16, 1540, 1572)
 
 
 def clad(a, x0, x1, m=False, top=SPRING, slots=()):
@@ -339,7 +336,7 @@ def walls(a):
                           (RIBS[3] + RW, XE, ())):
         clad(a, x0, x1, False, slots=slots)
     # north wall stretches (the links stay open)
-    for x0, x1, slots in ((XG + 60, RIBS[0] - RW, (5450, 5600)), (RIBS[1] + RW, DN[0], ()), (DN[1], RIBS[2] - RW, ()),
+    for x0, x1, slots in ((XG + 60, RIBS[0] - RW, (5450, 5600)), (RIBS[1] + RW, DN[0] - 0.5, ()), (DN[1] + 0.5, RIBS[2] - RW, ()),
                           (RIBS[2] + RW, SG[0], ()), (SG[1], RIBS[3] - RW, ())):
         clad(a, x0, x1, True, slots=slots)
     # end (core) wall, facing -x: same coursing, full height to the cap behind the vault
@@ -381,86 +378,354 @@ def recess_frame(a, x0, x1, yb, head=SPRING, m=False):
 
 
 def transformer(a, x0, x1, yb, back_radiators=False):
-    """Oil-filled power transformer on a cast plinth inside its recess, front behind the old wall plane."""
+    """Oil-filled power transformer on a cast plinth inside its recess, front behind the old wall plane.
+    Fidelity pass: painted tank with stiffeners, bolted cover flange and access panel, gauges and rating plate,
+    glazed porcelain bushings with sheds, copper terminals and overhead conductors on post insulators into a
+    back-wall bus duct, fan-assisted radiators, conservator with breather, yellow safety rail."""
     W = x1 - x0
     xc = (x0 + x1) / 2
     yf = 840.0
     td = min(yf - yb - 20, 180.0)
     tw = min(W * (0.6 if back_radiators else 0.44), 420.0)
     ty0 = yf - td
+    tx0, tx1 = xc - tw / 2, xc + tw / 2
     # plinth with chamfered front and steel nosing
     a.xprism('Cast', x0 + 6, x1 - 6, [(yb + 3, F), (YS - 5, F), (YS - 5, 440), (YS - 20, 455), (yb + 3, 455)])
     a.box('Light', x0 + 6, x1 - 6, YS - 7, YS - 3, 436, 446)
-    # cable trench grille in the plinth front
     a.box('Ink', x0 + 40, x1 - 40, YS - 60, YS - 25, 455, 456)
-    # tank
-    a.box('Ink', xc - tw / 2 - 10, xc + tw / 2 + 10, ty0 - 10, yf + 10, 455, 475, cut=6)
-    a.panel('Struct', 'z', 475, 800, xc - tw / 2, xc + tw / 2, ty0, yf, 18)
-    for z in (540, 620, 700):
-        a.panel('Steel', 'z', z, z + 10, xc - tw / 2 - 3, xc + tw / 2 + 3, ty0 - 3, yf + 3, 20)
-    a.panel('Steel', 'z', 800, 812, xc - tw / 2 - 8, xc + tw / 2 + 8, ty0 - 8, yf + 8, 22)
-    a.box('Ink', xc - 70, xc + 70, yf, yf + 3, 640, 760)
-    a.box('Cobalt', xc - 70, xc + 70, yf + 3, yf + 4, 742, 750)
-    a.box('Ink', xc - tw / 2 + 20, xc - tw / 2 + 90, yf, yf + 16, 490, 580)              # cable box
+    # skid and tank
+    a.box('Steel', tx0 - 10, tx1 + 10, ty0 - 10, yf + 10, 455, 475, cut=6)
+    a.panel('Paint', 'z', 475, 800, tx0, tx1, ty0, yf, 18)
+    for z in (540, 700):                                                                  # horizontal stiffener rings
+        a.panel('Paint', 'z', z, z + 8, tx0 - 4, tx1 + 4, ty0 - 4, yf + 4, 20)
+    sx = tx0 + 40
+    while sx < tx1 - 30:                                                                  # vertical stiffeners, front
+        if abs(sx - xc) > 80:
+            a.box('Paint', sx - 4, sx + 4, yf, yf + 5, 478, 798)
+        sx += 66
+    a.panel('Paint', 'z', 800, 814, tx0 - 9, tx1 + 9, ty0 - 9, yf + 9, 22)                 # cover flange
+    bolt_row(a, 'Alu', (tx0 - 4, yf + 5, 814), (tx1 + 4, yf + 5, 814), int(tw / 16), 'z', 1.6, 1.8)
+    bolt_row(a, 'Alu', (tx0 - 4, yf + 9, 806), (tx1 + 4, yf + 9, 806), int(tw / 16), 'y', 1.6, 1.4)
+    # designation plate (the T mark sits on it) and a rating plate
+    a.box('Steel', xc - 75, xc + 75, yf, yf + 2, 635, 765)                              # plate frame
+    a.box('Ink', xc - 70, xc + 70, yf + 2, yf + 3, 640, 760)
+    a.box('Cobalt', xc - 70, xc + 70, yf + 3, yf + 3.4, 742, 750)
+    for bx in (xc - 72, xc + 72):
+        for bz in (638, 700, 762):
+            lathe(a, 'Alu', (bx, yf + 2, bz), 'y', [(0, 0), (0, 1.3), (.8, 1.3), (.8, 0)], 6)
+    a.box('Alu', xc + 26, xc + 76, yf, yf + 1.5, 582, 618)                             # rating plate (text is a sign)
+    for bx in (xc + 28.5, xc + 73.5):
+        for bz in (584.5, 615.5):
+            lathe(a, 'Steel', (bx, yf + 1.5, bz), 'y', [(0, 0), (0, .8), (.4, .8), (.4, 0)], 6)
+    # bolted access panel
+    px0, px1, pz0, pz1 = xc - 72, xc - 8, 560, 625
+    a.box('PaintLight', px0, px1, yf, yf + 2.5, pz0, pz1)
+    for bx in (px0 + 5, px1 - 5):
+        for bz in (pz0 + 5, (pz0 + pz1) / 2, pz1 - 5):
+            lathe(a, 'Alu', (bx, yf + 2.5, bz), 'y', [(0, 0), (0, 1.6), (1.5, 1.6), (1.5, 0)], 6)
+    tube(a, 'Steel', (px0 + 18, yf + 7, pz0 + 30), (px1 - 18, yf + 7, pz0 + 30), 1.2, 6)
+    for hx in (px0 + 18, px1 - 18):
+        tube(a, 'Steel', (hx, yf + 2.5, pz0 + 30), (hx, yf + 7.5, pz0 + 30), 1.2, 6)
+    # temperature gauges (oil, winding)
+    for gx in (tx1 - 60, tx1 - 30):
+        g = (gx, yf, 735)
+        lathe(a, 'Alu', g, 'y', [(0, 0), (0, 11), (5, 11), (5, 9), (2, 9)], 18)
+        disk(a, 'Dial', g, 'y', 2.2, 9, 18)
+        obox(a, 'Ink', (gx + 2.5, yf + 2.6, 737), (3.2, 0, -1.2), (0, .3, 0), (.6, 0, 1.6))
+        a.box('LampGreen', gx - 1.5, gx + 1.5, yf, yf + 2, 715, 718)
+    # cable box with lamp cluster and a copper earth strap down to the plinth
+    a.box('PaintLight', tx0 + 20, tx0 + 90, yf, yf + 16, 490, 580)
+    a.box('Ink', tx0 + 23, tx0 + 87, yf + 16, yf + 16.3, 493, 494)                          # door seam
+    a.box('Ink', tx0 + 23, tx0 + 87, yf + 16, yf + 16.3, 576, 577)
+    for hz in (500, 560):
+        lathe(a, 'Steel', (tx0 + 21, yf + 16.5, hz), 'z', [(0, 0), (0, 1.4), (10, 1.4), (10, 0)], 8)
+    obox(a, 'Steel', (tx0 + 84, yf + 18, 535), (1.2, 0, 0), (0, 1.6, 0), (0, 0, 7))         # latch
+    for gx in (tx0 + 35, tx0 + 55, tx0 + 75):                                              # cable glands
+        lathe(a, 'Alu', (gx, yf + 8, 490), (0, 0, -1), [(0, 0), (0, 5), (4, 5), (5, 3.5), (8, 3.5), (8, 0)], 10)
+    for k, lm in enumerate(('LampGreen', 'LampGreen', 'LampAmber')):
+        a.box(lm, tx0 + 32 + k * 12, tx0 + 38 + k * 12, yf + 16, yf + 17.5, 566, 572)
+    a.box('Copper', tx0 + 96, tx0 + 100, yf + 4, yf + 5, 456, 520)
+    a.box('Copper', tx0 + 96, tx0 + 100, yf + 5, YS - 20, 455.6, 456.4)
     # radiators
     if back_radiators:
         banks = [(x0 + 50, x1 - 50, yb + 40, ty0 - 40)]
     else:
         bw = min((W - tw) / 2 - 70, 190)
-        banks = [(xc + tw / 2 + 30, xc + tw / 2 + 30 + bw, ty0 + 10, yf - 20),
-                 (xc - tw / 2 - 30 - bw, xc - tw / 2 - 30, ty0 + 10, yf - 20)]
+        banks = [(tx1 + 30, tx1 + 30 + bw, ty0 + 10, yf - 20), (tx0 - 30 - bw, tx0 - 30, ty0 + 10, yf - 20)]
+    fans = []
     for bx0, bx1, by0, by1 in banks:
         if by1 - by0 < 40:
             continue
-        a.box('Ink', bx0, bx1, by0, by1, 455, 478)
+        a.box('Steel', bx0, bx1, by0, by1, 455, 478)
         fx = bx0 + 4
         while fx < bx1 - 6:
-            a.panel('Steel', 'x', fx, fx + 4, by0 + 5, by1 - 5, 485, 772, 0)
-            fx += 15
+            a.panel('Paint', 'x', fx, fx + 3, by0 + 5, by1 - 5, 485, 772, 0)
+            a.panel('PaintLight', 'x', fx - .5, fx + 3.5, by0 + 2, by0 + 5, 485, 772, 0)   # pressed edge
+            fx += 13
         for zh in (478, 778):
-            a.cyl('Light', 'x', bx0 - 4, bx1 + 4, (by0 + by1) / 2, zh, 9, 10)
+            a.cyl('PaintLight', 'x', bx0 - 4, bx1 + 4, (by0 + by1) / 2, zh, 9, 12)
+            for ex in (bx0 - 6, bx1 + 2):
+                a.cyl('Steel', 'x', ex, ex + 4, (by0 + by1) / 2, zh, 12, 12)
         if not back_radiators:
             near = bx0 if bx0 > xc else bx1
-            a.cyl('Light', 'x', *sorted((near, xc + (tw / 2 if bx0 > xc else -tw / 2))), (by0 + by1) / 2, 778, 7, 10)
-            a.cyl('Light', 'x', *sorted((near, xc + (tw / 2 if bx0 > xc else -tw / 2))), (by0 + by1) / 2, 500, 7, 10)
+            for zz in (778, 500):
+                a.cyl('PaintLight', 'x', *sorted((near, tx1 if bx0 > xc else tx0)), (by0 + by1) / 2, zz, 7, 12)
+                for vx in (near + (8 if bx0 > xc else -16),):
+                    a.cyl('Yellow', 'x', vx, vx + 8, (by0 + by1) / 2, zz, 9, 12)                  # isolating valves
+            # fan-assisted cooling: shroud and guard here, the turning rotor is its own actor
+            fxc = (bx0 + bx1) / 2
+            for fz in (575, 700):
+                c = (fxc, by1 + 2, fz)
+                ring(a, 'PaintLight', c, 'y', 0, 12, 37, 40, n=24)
+                for rr in (14, 26, 38):
+                    ring(a, 'Steel', c, 'y', 18, 19.2, rr - .7, rr + .7, n=24)
+                for k in range(4):
+                    ang = math.radians(45 + 90 * k)
+                    p = (fxc + 38 * math.cos(ang), by1 + 2 + 18.6, fz + 38 * math.sin(ang))
+                    tube(a, 'Steel', (fxc, by1 + 20.6, fz), p, .7, 5)
+                    q = (fxc + 39 * math.cos(ang), by1 + 2, fz + 39 * math.sin(ang))
+                    tube(a, 'Steel', q, add3(q, (0, 18, 0)), .8, 5)
+                obox(a, 'Steel', (fxc, by1 - 1, fz - 30), (5, 0, 0), (0, 3, 0), (0, 0, 8))
+                fans.append((fxc, by1 + 2, fz))
         else:
             for px in (bx0 + 60, (bx0 + bx1) / 2, bx1 - 60):
-                a.cyl('Light', 'y', by1, ty0, px, 778, 7, 10)
-    # HV bushings with brass busbars rising into the recess head
+                a.cyl('PaintLight', 'y', by1, ty0, px, 778, 7, 12)
+                a.cyl('Yellow', 'y', by1 + 4, by1 + 12, px, 778, 9, 12)
+    # HV bushings: steel turret and flange, glazed porcelain with alternating sheds, aluminium cap, copper stud
     by = yf - td * 0.55
-    for k in (-1, 0, 1):
-        bx = xc + k * tw * 0.3
-        a.cyl('Steel', 'z', 812, 832, bx, by, 24)
-        a.cyl('Bone', 'z', 832, 1040, bx, by, 14)
-        for z in range(842, 1030, 21):
-            a.cyl('Bone', 'z', z, z + 7, bx, by, 25)
-        a.cyl('Brass', 'z', 1040, 1060, bx, by, 18)
-        a.cyl('Brass', 'z', 1060, 1085, bx, by, 8)
-        a.box('Brass', bx - 5, bx + 5, by - 5, by + 5, 1085, SPRING)
-        a.cyl('Bone', 'z', 1120, 1135, bx, by, 13)
-    # LV bushings along the front edge
+    hv = [xc + k * tw * 0.3 for k in (-1, 0, 1)]
+    for bx in hv:
+        lathe(a, 'Paint', (bx, by, 812), 'z', [(0, 0), (0, 26), (14, 26), (14, 22), (20, 22), (20, 0)], 20)
+        bolt_ring(a, 'Alu', (bx, by, 826), 'z', 24, 10, 1.6, 2.0)
+        insulator(a, 'Porcelain', (bx, by, 832), 'z', 210, 13, 11, 25, 20, 20)
+        lathe(a, 'Alu', (bx, by, 1042), 'z', [(0, 0), (0, 16), (6, 16), (14, 11), (18, 11), (18, 0)], 16)
+        lathe(a, 'Copper', (bx, by, 1060), 'z', [(0, 0), (0, 5), (16, 5), (16, 0)], 10)
+        obox(a, 'Copper', (bx, by, 1080), (7, 0, 0), (0, 7, 0), (0, 0, 4))                      # terminal clamp
+    # overhead: conductors rise to post insulators hung from the soffit and run back into a wall-mounted bus duct
+    duct_y0, duct_y1 = yb + 3, yb + 48
+    a.box('Light', x0 + 30, x1 - 30, duct_y0, duct_y1, 1095, 1155)
+    a.box('Ink', x0 + 30, x1 - 30, duct_y1, duct_y1 + 1, 1118, 1124)
+    for sx2 in [x0 + 30 + k * (W - 60) / 6 for k in range(7)]:
+        a.box('Alu', sx2 - 3, sx2 + 3, duct_y0, duct_y1 + 2, 1092, 1158)
+    a.box('Light', x1 - 110, x1 - 50, duct_y0, YS - 30, 1150, 1196)                               # duct to the lintel
+    for bx in hv:
+        polyline_tube(a, 'Copper', [(bx, by, 1084), (bx, by, 1132), (bx, duct_y1, 1132)], 4.5, 10)
+        lathe(a, 'Porcelain', (bx, by, 1196), (0, 0, -1),
+              [(0, 0), (0, 9), (5, 9), (6, 7)] + sum([[(10 + 9 * i, 7), (11.5 + 9 * i, 15), (13.5 + 9 * i, 15),
+                                                       (16 + 9 * i, 8)] for i in range(4)], []) + [(52, 7), (52, 0)], 16)
+        obox(a, 'Alu', (bx, by, 1140), (8, 0, 0), (0, 8, 0), (0, 0, 4))
+        lathe(a, 'Porcelain', (bx, duct_y1, 1132), 'y', [(0, 0), (0, 10), (4, 10), (5, 7), (9, 7), (10, 12),
+                                                         (12, 12), (14, 7), (16, 7), (16, 0)], 14)
+    # LV bushings along the front edge, copper flags and braided leads into the cable box
     for k in (-1, 0, 1):
         lx = xc + k * 50
-        a.cyl('Bone', 'z', 812, 860, lx, yf - 22, 8)
-        for z in (822, 838):
-            a.cyl('Bone', 'z', z, z + 5, lx, yf - 22, 13)
-        a.cyl('Brass', 'z', 860, 870, lx, yf - 22, 9)
-    # conservator on brackets, behind the bushings
-    cy = ty0 + 20 if back_radiators else ty0 + 18
+        insulator(a, 'Porcelain', (lx, yf - 22, 814), 'z', 52, 7, 3, 13, 11, 14)
+        obox(a, 'Copper', (lx, yf - 22, 872), (1.2, 0, 0), (0, 6, 0), (0, 0, 7))
+    # conservator on brackets, Buchholz relay on its pipe, silica-gel breather and level gauge
+    cy = ty0 + 18
     cl0, cl1 = xc - tw * 0.4, xc + tw * 0.4
-    a.cyl('Light', 'x', cl0, cl1, cy, 930, 26, 18)
-    for ex in (cl0 - 4, cl1):
-        a.cyl('Steel', 'x', ex, ex + 4, cy, 930, 29, 18)
+    a.cyl('Paint', 'x', cl0, cl1, cy, 930, 26, 20)
+    for ex in (cl0 - 5, cl1):
+        lathe(a, 'Paint', (ex if ex < xc else ex, cy, 930), (-1, 0, 0) if ex < xc else (1, 0, 0),
+              [(0, 0), (0, 29), (3, 29), (5, 22), (5, 0)], 20)
+    disk(a, 'Dial', (cl1 + 5.2, cy, 930), 'x', 0, 10, 16)
+    obox(a, 'Ink', (cl1 + 5.6, cy, 934), (0, 0, 0.3), (0, .8, 0), (0, 0, 4))
     for ex in (cl0 + 30, cl1 - 30):
         a.box('Steel', ex - 6, ex + 6, cy - 6, cy + 6, 812, 906)
-    a.cyl('Steel', 'z', 812, 905, cl0 + 70, cy + 10, 5, 8)
-    # front railing (on the plinth, behind the guard plane)
+    px = cl0 + 70
+    tube(a, 'Paint', (px, cy + 10, 812), (px, cy + 10, 905), 5, 10)
+    a.box('PaintLight', px - 12, px + 12, cy + 2, cy + 18, 850, 870)                            # Buchholz relay
+    disk(a, 'Glass', (px, cy + 18.2, 860), 'y', 0, 5, 12)
+    tube(a, 'Steel', (cl0 + 40, cy, 904), (cl0 + 40, cy, 870), 1.5, 6)                         # breather
+    lathe(a, 'Alu', (cl0 + 40, cy, 840), 'z', [(0, 0), (0, 7), (4, 7), (4, 0)], 12)
+    lathe(a, 'Gel', (cl0 + 40, cy, 844), 'z', [(0, 6), (22, 6)], 12)
+    lathe(a, 'Alu', (cl0 + 40, cy, 866), 'z', [(0, 0), (0, 7), (4, 7), (4, 0)], 12)
+    # front railing: steel posts, yellow top rail, mid rail and toe board
     px = x0 + 40
     while px <= x1 - 39:
-        a.box('Light', px - 3, px + 3, YS - 17, YS - 11, 455, 566)
+        a.box('Steel', px - 3, px + 3, YS - 17, YS - 11, 455, 566)
         px += (x1 - x0 - 80) / max(1, round((x1 - x0 - 80) / 150))
-    a.box('Bone', x0 + 37, x1 - 37, YS - 18, YS - 10, 558, 566)
-    a.box('Light', x0 + 37, x1 - 37, YS - 16, YS - 12, 508, 513)
+    a.box('Yellow', x0 + 37, x1 - 37, YS - 18, YS - 10, 558, 566)
+    a.box('Steel', x0 + 37, x1 - 37, YS - 16, YS - 12, 508, 513)
+    a.box('Steel', x0 + 37, x1 - 37, YS - 16, YS - 14, 455, 467)
+    # warning placard on the rail
+    a.box('Yellow', xc + 150, xc + 196, YS - 10, YS - 9, 520, 552)                    # placard (text is a sign)
+    a.box('Ink', xc + 150, xc + 196, YS - 9, YS - 8.8, 520, 522)
+    return fans
+
+
+def add3(p, q):
+    return (p[0] + q[0], p[1] + q[1], p[2] + q[2])
+
+
+def aperture(a):
+    """Core feed 02: a geothermal energy transfer aperture on the east wall. A recessed plasma chamber (opaque swirl
+    plus two additive veils turning against each other) inside two counter-rotating containment rings, a static
+    collar, four electrode spokes with intermittent arcs, and a cast pedestal. Origin is the chamber centre, so the
+    world-position materials turn about it. Depth from the wall: 0..96 cm at the spokes, 76 cm at the collar."""
+    c, ax = (XE - 4, 1400.0, 930.0), (-1, 0, 0)     # 4 cm off the wall: the cladding stands 3 cm proud
+    # Layers share one axis through c. Radial and depth clearances keep turning parts apart:
+    #   plasma r<=304 h 30..42 | ring B r 300..336 h 8..50 | gap 6 | ring A r 342..394 h 6..56.6 | gap 4 |
+    #   collar r 398..446 h 0..72 | spokes h 66..90 (static, 9 cm in front of ring A)
+    ring(a, 'Ink', c, ax, 0, 1, 290, 446, n=72)                         # back plate, hidden behind the rings
+    disk(a, 'PlasmaCore', c, ax, 30, 304, 72)                           # plasma sits near the front: no dark tunnel
+    disk(a, 'PlasmaVeilA', c, ax, 36, 303, 72)
+    disk(a, 'PlasmaVeilB', c, ax, 42, 302, 72)
+    # inner ring B (counter-rotating): chamber lip with twelve teeth and six amber inserts
+    ring(a, 'RingB', c, ax, 8, 46, 302, 332, n=96)
+    for k in range(12):
+        d0 = k * 30
+        ring(a, 'RingB', c, ax, 40, 50, 300, 336, d0, d0 + 9, 2)
+        if k % 2 == 0:
+            ring(a, 'RingBGlow', c, ax, 50, 50.6, 308, 328, d0 + 1.5, d0 + 7.5, 2)
+    # outer ring A: carrier ring with eight copper coil packs, each with a glowing front strip
+    ring(a, 'RingA', c, ax, 6, 50, 344, 392, n=96)
+    for k in range(8):
+        d0 = k * 45 + 6
+        ring(a, 'RingACu', c, ax, 12, 54, 342, 394, d0, d0 + 22, 4)
+        ring(a, 'RingA', c, ax, 54, 56, 346, 390, d0 + 2, d0 + 20, 4)
+        ring(a, 'RingAGlow', c, ax, 56, 56.6, 354, 382, d0 + 4, d0 + 18, 4)
+    # static collar and lip
+    ring(a, 'Steel', c, ax, 0, 64, 400, 440, n=96)
+    ring(a, 'Light', c, ax, 64, 72, 398, 446, n=96)
+    ring(a, 'Cobalt', c, ax, 66, 70, 446, 448, n=96)
+    bolt_ring(a, 'Alu', polar(c, ax, 72, 0, 0), ax, 422, 32, 2.2, 2.2)
+    # four electrode spokes clamped on the collar lip, copper tips reaching in over the plasma
+    for k in range(4):
+        dm = 45 + 90 * k
+        ring(a, 'Graphite', c, ax, 72, 90, 398, 452, dm - 3.5, dm + 3.5, 3)   # clamp sits on the collar lip (h 72)
+        ring(a, 'Steel', c, ax, 90, 92, 402, 446, dm - 2.5, dm + 2.5, 3)
+        ring(a, 'Graphite', c, ax, 76, 86, 334, 398, dm - 1.6, dm + 1.6, 2)   # insulated arm out over the rings
+        for bd in (-2.6, 2.6):
+            lathe(a, 'Alu', polar(c, ax, 92, 430, dm + bd), ax, [(0, 0), (0, 2), (2, 2), (2, 0)], 6)
+        tip0, tip1 = polar(c, ax, 80, 336, dm), polar(c, ax, 80, 306, dm)
+        tube(a, 'Copper', tip0, tip1, 7, 12)
+        lathe(a, 'Copper', tip1, sub3(polar(c, ax, 80, 286, dm), tip1), [(0, 0), (0, 7), (14, 2), (16, 0)], 12)
+        for s, seed in ((1, k), (-1, k + 10)):
+            end = polar(c, ax, 40 + 3 * s, 190 + 25 * s, dm + 9 * s)
+            polyline_tube(a, 'Arc', jagged(polar(c, ax, 80, 288, dm), end, 5, 9, seed), 1.1, 5)
+    # pedestal under the collar, with a hazard band
+    a.xprism('Cast', XE - 58, XE, [(1170, F), (1630, F), (1630, 470), (1560, 505), (1240, 505), (1170, 470)])
+    a.box('Hazard', XE - 59, XE - 58, 1180, 1620, 410, 440)
+    a.box('Light', XE - 60, XE - 56, 1170, 1630, 466, 472)
+
+
+def sub3(p, q):
+    return (p[0] - q[0], p[1] - q[1], p[2] - q[2])
+
+
+def risers(a):
+    """Bus risers from each transformer recess head up the vault haunch into the trunking (collide: within reach of
+    a quad jump)."""
+    pts = [(900, 1140), (935, 1140), (935, 1189), (1097.5, 1419.9), (1068.9, 1440), (900, 1200)]
+    for x0, x1, yb in (T1, T2):
+        rx = x1 - 80
+        a.xprism('Light', rx - 30, rx + 30, pts)
+        a.xprism('Cobalt', rx - 31, rx - 30, [(935, 1150), (936, 1150), (936, 1189), (935, 1189)])
+        for f in (.15, .45, .75):
+            y, z = 900 + 190 * f, 1200 + 270 * f
+            a.xprism('Alu', rx - 33, rx + 33, [(y - 2, z - 2), (y + 28.6 + 2, z - 20.1), (y + 28.6 + 6, z - 14), (y + 4, z + 4)])
+
+
+def diagnostics(a):
+    """Core feed diagnostic console on the south wall beside the aperture (x 8250..8540): a wall-hung cabinet with
+    recessed, glazed displays behind bezels, a hood, a sloped control desk with buttons, knobs and a key switch, a
+    cable trunking down into the floor margin and a conduit up to the cornice. Front of the desk 44 cm off the wall;
+    it collides (players can lean on it)."""
+    y, x0, x1 = YS, 8250.0, 8540.0
+    yb, yfr = y + 22, y + 26                                    # cabinet body front, front panel face
+    a.box('PaintDark', x0 + 4, x1 - 4, y, yb - 5, 470, 800)      # body (displays sit in a 5 cm recess in front)
+    a.box('PaintDark', x0 + 4, x1 - 4, yb - 5, yb, 470, 545)
+    for sx in (x0, x1 - 4):                                     # side trims
+        a.box('Steel', sx, sx + 4, y, yfr + 2, 466, 806)
+    a.box('PaintDark', x0, x1, y, y + 44, 800, 808)             # hood
+    a.box('Steel', x0, x1, y + 40, y + 44, 790, 800)
+    # front panel around two display openings (H1 large, H2 small)
+    h1, h2 = (8268.0, 8436.0, 592.0, 756.0), (8458.0, 8526.0, 668.0, 756.0)
+    P = 'PaintDark'
+    a.box(P, x0 + 4, x1 - 4, yb, yfr, 545, h1[2])
+    a.box(P, x0 + 4, x1 - 4, yb, yfr, h1[3], 790)
+    a.box(P, x0 + 4, h1[0], yb, yfr, h1[2], h1[3])
+    a.box(P, h1[1], h2[0], yb, yfr, h1[2], h1[3])
+    a.box(P, h2[1], x1 - 4, yb, yfr, h1[2], h1[3])
+    a.box(P, h2[0], h2[1], yb, yfr, h1[2], h2[2])
+    for hx0, hx1, hz0, hz1 in (h1, h2):
+        # bezel: a raised graphite frame, a dark recess 3 cm deep, the display, glass in front
+        for bx0, bx1, bz0, bz1 in ((hx0 - 5, hx1 + 5, hz0 - 5, hz0), (hx0 - 5, hx1 + 5, hz1, hz1 + 5),
+                                   (hx0 - 5, hx0, hz0, hz1), (hx1, hx1 + 5, hz0, hz1)):
+            a.box('Graphite', bx0, bx1, yfr, yfr + 1.5, bz0, bz1)
+        for bx0, bx1, bz0, bz1 in ((hx0, hx1, hz0, hz0 + 1), (hx0, hx1, hz1 - 1, hz1), (hx0, hx0 + 1, hz0, hz1),
+                                   (hx1 - 1, hx1, hz0, hz1)):
+            a.box('Ink', bx0, bx1, yb - 4, yfr, bz0, bz1)           # recess walls
+        a.box('Ink', hx0, hx1, yb - 5, yb - 4, hz0, hz1)
+        for bx, bz in ((hx0 - 2.5, hz0 - 2.5), (hx1 + 2.5, hz0 - 2.5), (hx0 - 2.5, hz1 + 2.5), (hx1 + 2.5, hz1 + 2.5)):
+            lathe(a, 'Alu', (bx, yfr + 1.5, bz), 'y', [(0, 0), (0, 1.4), (.8, 1.4), (.8, 0)], 6)
+    screen(a, 'ScreenAmber', ((h1[0] + h1[1]) / 2, yb - 3.2, (h1[2] + h1[3]) / 2), (1, 0, 0), (0, 0, 1),
+           h1[1] - h1[0] - 2, h1[3] - h1[2] - 2, (0, 1, 0))
+    screen(a, 'ScreenCyan', ((h2[0] + h2[1]) / 2, yb - 3.2, (h2[2] + h2[3]) / 2), (1, 0, 0), (0, 0, 1),
+           h2[1] - h2[0] - 2, h2[3] - h2[2] - 2, (0, 1, 0))
+    # status lamps and breaker switches on the small display's column
+    for k, lm in enumerate(('LampGreen', 'LampGreen', 'LampGreen', 'LampAmber', 'LampRed')):
+        lx = 8464 + k * 14
+        lathe(a, 'Steel', (lx, yfr, 645), 'y', [(0, 0), (0, 4), (1.5, 4), (1.5, 0)], 10)
+        disk(a, lm, (lx, yfr, 645), 'y', 1.8, 3, 10)
+    for k in range(4):
+        sx = 8462 + k * 17
+        a.box('Ink', sx, sx + 12, yfr, yfr + 1, 596, 626)
+        a.box('Light', sx + 3, sx + 9, yfr + 1, yfr + 4, 606 + (k % 2) * 8, 612 + (k % 2) * 8)
+    # sloped control desk (top runs from the panel at z 545 down and out to z 528 at 44 cm)
+    a.xprism('PaintDark', x0 + 6, x1 - 6, [(yb, 470), (y + 30, 470), (y + 44, 515), (y + 44, 528), (yfr, 545), (yb, 545)])
+    a.box('Steel', x0 + 6, x1 - 6, y + 43, y + 45, 510, 529)                     # desk nosing
+    n = (0, .687, .727)                                                         # outward normal of the desk top
+    for k in range(10):                                                          # push buttons
+        bx = 8290 + k * 12
+        p0 = (bx, y + 33, 538.6)
+        lathe(a, 'Steel', p0, n, [(0, 0), (0, 3.6), (1, 3.6), (1, 0)], 10)
+        lathe(a, ('LampGreen', 'LampGreen', 'LampAmber', 'Rubber', 'Rubber')[k % 5], add3(p0, (0, .69, .73)), n,
+              [(0, 0), (0, 2.6), (1.2, 2.4), (1.4, 0)], 10)
+    for k in range(3):                                                           # rotary knobs with pointers
+        p0 = (8440 + k * 22, y + 33, 538.6)
+        lathe(a, 'Rubber', p0, n, [(0, 0), (0, 4.5), (3, 4), (3.5, 0)], 14)
+        obox(a, 'Lamp', add3(p0, (1.8, 2.45, 2.6)), (1.6, 0, 0), (0, .3, -.28), (0, .2, .21))
+    lathe(a, 'Alu', (8510, y + 33, 538.6), n, [(0, 0), (0, 3.5), (2, 3.5), (2, 1.5), (4, 1.5), (4, 0)], 12)   # key switch
+    a.box('Yellow', 8268, 8388, yfr, yfr + .5, 765, 784)                         # label strip (text is a sign actor)
+    # wall mount: trunking from the cabinet down into the floor margin, conduit up to the cornice
+    a.box('Steel', 8380, 8420, y, y + 14, F, 470)
+    for zz in (420, 450):
+        a.box('Alu', 8378, 8422, y, y + 15, zz, zz + 4)
+    for bx in (x0 + 30, x1 - 30):                                                # wall brackets under the desk
+        a.xprism('Steel', bx - 3, bx + 3, [(y, 440), (y + 4, 440), (y + 36, 468), (y + 36, 472), (y, 472)])
+    tube(a, 'Steel', (8510, y + 9, 808), (8510, y + 9, 1178), 3, 10)
+    for zz in (900, 1050):
+        a.box('Alu', 8504, 8516, y, y + 13, zz, zz + 3)
+
+
+def floor_detail(a):
+    """Inspection hatches in the floor plates (flush, +1 cm)."""
+    for hx, hy in ((6295, 1030), (8345, 1030)):
+        a.box('Light', hx - 45, hx + 45, hy - 45, hy + 45, 403, 404.2)
+        a.box('Ink', hx - 41, hx + 41, hy - 41, hy + 41, 404.2, 404.4)
+        a.box('Steel', hx - 39, hx + 39, hy - 39, hy + 39, 404.2, 404.6)
+        a.box('Yellow', hx + 20, hx + 34, hy - 5, hy + 5, 404.6, 405.2)
+        for sx in (-34, 34):
+            for sy in (-34, 34):
+                lathe(a, 'Alu', (hx + sx, hy + sy, 404.6), 'z', [(0, 0), (0, 1.5), (.8, 1.5), (.8, 0)], 6)
+
+
+def fan_rotor(a):
+    """Cooling fan rotor around the origin, blowing along +y (rotates in its material)."""
+    lathe(a, 'FanY', (0, 0, 0), 'y', [(0, 0), (0, 9), (9, 9), (14, 5), (16, 0)], 14)
+    for k in range(5):
+        t = 2 * math.pi * k / 5
+        e, g = (math.cos(t), 0, math.sin(t)), (-math.sin(t), 0, math.cos(t))
+        p = [add3(add3(mul3(e, 8), mul3(g, 6)), (0, 9, 0)), add3(add3(mul3(e, 8), mul3(g, -6)), (0, 3, 0)),
+             add3(add3(mul3(e, 34), mul3(g, -10)), (0, 4, 0)), add3(add3(mul3(e, 34), mul3(g, 10)), (0, 10, 0))]
+        quad(a, 'FanY', p)
+        quad(a, 'FanY', p[::-1])
+
+
+def mul3(p, s):
+    return (p[0] * s, p[1] * s, p[2] * s)
 
 
 def switchgear_frame(a):
@@ -470,12 +735,117 @@ def switchgear_frame(a):
     a.box('Ink', x0 + 20, x1 - 20, YS - 150 + 3, YS - 140, F, F + 40, m=True)
     # door niche: graphite surround on the wall plane, lamp over the door
     dx0, dx1, dyb, dh = DN
-    a.box('Graphite', dx0 - 30, dx0, YS, YS + 4, F, dh + 30, m=True)
-    a.box('Graphite', dx1, dx1 + 30, YS, YS + 4, F, dh + 30, m=True)
-    a.box('Graphite', dx0 - 30, dx1 + 30, YS, YS + 4, dh, dh + 30, m=True)
-    a.box('Glow', dx0, dx1, YS + 4, YS + 5, dh + 8, dh + 12, m=True)
+    a.box('Graphite', dx0 - 30, dx0, YS, YS + 5, F, dh + 30, m=True)          # 5 cm proud: the cladding plinth is 4
+    a.box('Graphite', dx1, dx1 + 30, YS, YS + 5, F, dh + 30, m=True)
+    a.box('Graphite', dx0 - 30, dx1 + 30, YS, YS + 5, dh, dh + 30, m=True)
+    a.box('Glow', dx0, dx1, YS + 5, YS + 6, dh + 8, dh + 12, m=True)
     a.box('Ink', dx0, dx1, 2800 - dyb, 2800 - dyb + 2, F, dh, m=True)
     a.box('Ink', dx0, dx1, 2800 - dyb, YS, dh - 3, dh, m=True)
+    cubicles(a)
+
+
+def cubicles(a):
+    """Medium-voltage switchgear line-up in the north recess (world y, front faces -y toward the hall). Panel 4 is
+    open for maintenance: door off, copper busbars showing, amber beacon and a yellow tag."""
+    x0, x1, yb, head = SG
+    yf, yback = 1934.0, yb - 6
+    n = 6
+    w = (x1 - x0 - 30) / n
+    a.box('Ink', x0 + 15, x1 - 15, yf + 6, yback, F, F + 14)
+    a.box('Steel', x0 + 15, x1 - 15, yf - 6, yback, 836, 846)
+    for i in range(n):
+        cx0, cx1 = x0 + 15 + i * w + 1, x0 + 15 + (i + 1) * w - 1
+        cxm = (cx0 + cx1) / 2
+        open_ = i == 3
+        if not open_:
+            a.box('PaintLight', cx0, cx1, yf + 4, yback, F + 14, 836)
+        a.box('Ink', cx1, cx1 + 2, yf + 2, yback, F + 14, 836)                          # panel joint shadow
+        for z in range(796, 830, 7):                                                     # top vents
+            a.box('Steel', cx0 + 14, cx1 - 14, yf + 1, yf + 4, z, z + 3)
+        if open_:
+            # door off: a 60 cm deep bay, dark back plate, three copper bars on porcelain stand-offs
+            a.box('PaintLight', cx0, cx1, yf + 62, yback, F + 14, 836)
+            a.box('Ink', cx0 + 6, cx1 - 6, yf + 60, yf + 62, 430, 780)
+            for xx0, xx1 in ((cx0, cx0 + 6), (cx1 - 6, cx1)):
+                a.box('PaintLight', xx0, xx1, yf + 4, yf + 62, F + 14, 836)
+            a.box('PaintLight', cx0, cx1, yf + 4, yf + 62, 780, 836)
+            a.box('PaintLight', cx0, cx1, yf + 4, yf + 62, F + 14, 430)
+            for bz in (520, 600, 680):
+                a.box('Copper', cx0 + 12, cx1 - 12, yf + 30, yf + 38, bz, bz + 10)
+                for bx in (cx0 + 30, cxm, cx1 - 30):
+                    insulator(a, 'Porcelain', (bx, yf + 60, bz + 5), (0, -1, 0), 22, 4, 2, 8, 7, 10)
+            # withdrawn breaker truck on the bay floor, contact arms facing the busbars
+            a.box('PaintDark', cx0 + 18, cx1 - 18, yf + 10, yf + 44, 436, 500)
+            a.box('PaintLight', cx0 + 18, cx1 - 18, yf + 9, yf + 10, 440, 496)
+            for bx in (cx0 + 30, cxm, cx1 - 30):
+                tube(a, 'Copper', (bx, yf + 44, 482), (bx, yf + 56, 482), 2.4, 8)
+                lathe(a, 'Copper', (bx, yf + 56, 482), 'y', [(0, 0), (0, 3.6), (3, 3.6), (3, 0)], 8)
+            for wx in (cx0 + 24, cx1 - 24):
+                for wy in (yf + 16, yf + 38):
+                    lathe(a, 'Rubber', (wx - 2, wy, 438), 'x', [(0, 0), (0, 4), (4, 4), (4, 0)], 10)
+            # control wiring loom down the left cheek, earthing leads clamped on the bars (earthed for work)
+            for k in range(4):
+                tube(a, ('Ink', 'Rubber', 'Ink', 'Copper')[k], (cx0 + 9 + k * 2.6, yf + 52, 440), (cx0 + 9 + k * 2.6, yf + 52, 776), 1.1, 6)
+            for zz in (500, 620, 740):
+                a.box('Steel', cx0 + 7, cx0 + 21, yf + 49, yf + 55, zz, zz + 3)
+            for k, bz in enumerate((520, 600, 680)):
+                polyline_tube(a, 'Yellow', [(cx1 - 26, yf + 30, bz + 5), (cx1 - 18, yf + 22, bz - 10),
+                                            (cx1 - 12, yf + 20, 470 + k * 6)], 1.4, 6)
+                obox(a, 'Alu', (cx1 - 26, yf + 29, bz + 5), (2.5, 0, 0), (0, 1.5, 0), (0, 0, 6))
+            a.box('Copper', cx1 - 14, cx1 - 8, yf + 14, yf + 24, 460, 494)               # earth bar
+            a.box('Yellow', cxm - 15, cxm + 15, yf + 3, yf + 4, 700, 740)                 # lock-out tag on the frame
+            tube(a, 'Ink', (cxm, yf + 2.8, 740), (cxm, yf + 4, 778), .6, 4)
+            lathe(a, 'LampAmber', (cxm, yf + 20, 846), 'z', [(0, 0), (0, 6), (10, 6), (12, 3), (12, 0)], 12)
+            continue
+        a.box('PaintLight', cx0 + 8, cx1 - 8, yf + 1, yf + 4, 440, 785)                  # door
+        for bx0, bx1, bz0, bz1 in ((cx0 + 8, cx1 - 8, 440, 444), (cx0 + 8, cx1 - 8, 781, 785),
+                                   (cx0 + 8, cx0 + 12, 444, 781), (cx1 - 12, cx1 - 8, 444, 781)):
+            a.box('PaintLight', bx0, bx1, yf + .2, yf + 1, bz0, bz1)                      # pressed door edge
+        a.box('Ink', cx0 + 12, cx1 - 12, yf + .6, yf + 1, 612, 613.5)                      # door split line
+        for hz in (470, 612, 755):                                                        # hinges
+            lathe(a, 'Steel', (cx0 + 9, yf, hz), 'z', [(0, 0), (0, 1.8), (12, 1.8), (12, 0)], 8)
+        for z in range(452, 492, 7):                                                      # lower vents
+            a.box('Steel', cx0 + 20, cx1 - 20, yf + .2, yf + 1, z, z + 3)
+        # mimic diagram: bus bar, breaker and earth-switch symbols
+        a.box('Ink', cxm - 28, cxm + 28, yf + .6, yf + 1, 700, 770)
+        a.box('Cobalt', cxm - 1.5, cxm + 1.5, yf + .4, yf + .6, 702, 760)
+        a.box('Cobalt', cxm - 26, cxm + 26, yf + .4, yf + .6, 760, 763)
+        a.box('Dial', cxm - 6, cxm + 6, yf + .3, yf + .4, 724, 736)                         # breaker (closed)
+        a.box('Ink', cxm - 4, cxm + 4, yf + .2, yf + .3, 726, 734)
+        a.box('LampGreen' if i != 5 else 'LampRed', cxm - 3, cxm + 3, yf + .1, yf + .2, 727, 733)
+        a.box('Cobalt', cxm + 1.5, cxm + 14, yf + .4, yf + .6, 712, 714)                    # earth switch
+        a.box('Cobalt', cxm + 12, cxm + 14, yf + .4, yf + .6, 704, 712)
+        for k in range(3):
+            a.box('Cobalt', cxm + 13 - (3 - k) * 1.6, cxm + 13 + (3 - k) * 1.6, yf + .4, yf + .6, 702 - k * 2.6, 703 - k * 2.6)
+        # small status display, recessed behind a graphite bezel and glass
+        sx, sz = cxm - 12, 650
+        for bx0, bx1, bz0, bz1 in ((sx - 14, sx + 14, sz - 11, sz - 8), (sx - 14, sx + 14, sz + 8, sz + 11),
+                                   (sx - 14, sx - 11, sz - 8, sz + 8), (sx + 11, sx + 14, sz - 8, sz + 8)):
+            a.box('Graphite', bx0, bx1, yf - .8, yf + 1, bz0, bz1)
+        screen(a, 'ScreenGreen', (sx, yf + .3, sz), (1, 0, 0), (0, 0, 1), 22, 16, (0, -1, 0))
+        lamps = ('LampGreen', 'LampGreen', 'LampRed' if i == 5 else 'LampGreen')
+        for k, lm in enumerate(lamps):
+            lathe(a, 'Steel', (cxm + 6 + k * 9, yf + 1, 650), (0, -1, 0), [(0, 0), (0, 3.4), (1.2, 3.4), (1.2, 0)], 10)
+            disk(a, lm, (cxm + 6 + k * 9, yf + 1, 650), (0, -1, 0), 1.4, 2.6, 10)
+        # ammeter and control selector
+        lathe(a, 'Steel', (cxm - 12, yf + 1, 598), (0, -1, 0), [(0, 0), (0, 9), (2.5, 9), (2.5, 7.5), (1, 7.5)], 16)
+        disk(a, 'Dial', (cxm - 12, yf + 1, 598), (0, -1, 0), 1.2, 7.5, 16)
+        obox(a, 'Ink', (cxm - 13.5, yf - .4, 600), (2.6, 0, 1.4), (0, .2, 0), (-.25, 0, .45))
+        lathe(a, 'Rubber', (cxm + 14, yf + 1, 598), (0, -1, 0), [(0, 0), (0, 5), (3, 4.5), (3.5, 0)], 14)
+        obox(a, 'Lamp', (cxm + 14, yf - 2.6, 600.5), (.6, 0, 0), (0, .3, 0), (0, 0, 2.5))
+        lathe(a, 'Yellow', (cxm, yf + 1, 540), (0, -1, 0), [(0, 0), (0, 9), (3, 9), (3, 0)], 16)   # racking point
+        obox(a, 'Ink', (cxm, yf - 3, 540), (7, 0, 0), (0, 1, 0), (0, 0, 1.6))
+        # warning triangle sticker
+        tx, tz = cxm - 30, 512
+        quad(a, 'Yellow', [(tx - 9, yf + .1, tz - 7), (tx + 9, yf + .1, tz - 7), (tx, yf + .1, tz + 9), (tx, yf + .1, tz + 9)], (0, -1, 0))
+        quad(a, 'Ink', [(tx - .9, yf, tz - 3), (tx + .9, yf, tz - 3), (tx + .9, yf, tz + 4), (tx - .9, yf, tz + 4)], (0, -1, 0))
+        quad(a, 'Ink', [(tx - .9, yf, tz - 5.5), (tx + .9, yf, tz - 5.5), (tx + .9, yf, tz - 4), (tx - .9, yf, tz - 4)], (0, -1, 0))
+        tube(a, 'Steel', (cx1 - 16, yf - 5, 560), (cx1 - 16, yf - 5, 660), 1.4, 6)            # handle
+        for hz in (560, 660):
+            tube(a, 'Steel', (cx1 - 16, yf + 1, hz), (cx1 - 16, yf - 5, hz), 1.2, 6)
+        a.box('Alu', cxm - 22, cxm + 22, yf + .5, yf + 1, 775, 784)                          # ID plate (text is a sign)
+        for bx in (cxm - 20, cxm + 20):
+            lathe(a, 'Steel', (bx, yf + .5, 779.5), (0, -1, 0), [(0, 0), (0, .9), (.5, .9), (.5, 0)], 6)
 
 
 def floor(a):
@@ -524,7 +894,7 @@ def signage(rec):
             ('TH_Mark_Hall', 'TRANSFORMER HALL  B', (RIBS[0] + RW + 5, 1400, 1268), 0, 62),
             ('TH_Mark_T1', 'T1', ((T1[0] + T1[1]) / 2, 845, 680), 90, 60),
             ('TH_Mark_T2', 'T2', ((T2[0] + T2[1]) / 2, 845, 680), 90, 60),
-            ('TH_Mark_Core', 'CORE FEED  02', (XE - 6, 1400, 1450), 180, 56),
+            ('TH_Mark_Core', 'CORE FEED  02', (XE - 6, 1400, 1520), 180, 56),
             ('TH_Mark_Switch', 'B-02  SWITCHROOM', ((DN[0] + DN[1]) / 2, YN - 6, DN[3] + 60), -90, 22)):
         a = eas.spawn_actor_from_class(ue.TextRenderActor, ue.Vector(*loc), ue.Rotator(roll=0, pitch=0, yaw=yaw))
         a.set_actor_label(name)
@@ -538,6 +908,52 @@ def signage(rec):
             t.set_text_material(rc.text_material)
             t.set_font(rc.font)
             t.set_text_render_color(rc.text_render_color)
+        t.set_collision_profile_name('NoCollision')
+        rec['spawned'].append(name)
+        out.append(name)
+    out += small_print(rec, rc)
+    return out
+
+
+DARK = (18, 18, 20)
+WHITE = (225, 228, 230)
+
+
+def small_print(rec, rc):
+    """Readable text on the plates, placards and tags (text render actors, no collision)."""
+    items = []
+    for tag, (x0, x1, yb), rating in (('T1', T1, ('T1   33 / 11 kV', '25 MVA   ONAF   Dyn11', 'OIL 18 500 L   No. 0417')),
+                                      ('T2', T2, ('T2   33 / 11 kV', '40 MVA   ONAF   Dyn11', 'OIL 26 000 L   No. 0418'))):
+        xc, yf = (x0 + x1) / 2, 840.0
+        for k, line in enumerate(rating):
+            items.append(('TH_Rating%s_%d' % (tag, k), line, (xc + 51, yf + 1.7, 610 - k * 9), 90, 3.6 if k else 4.2, DARK))
+        items.append(('TH_Placard%s_0' % tag, 'DANGER', (xc + 173, YS - 8.6, 543), 90, 8, DARK))
+        items.append(('TH_Placard%s_1' % tag, '33 000 V', (xc + 173, YS - 8.6, 531), 90, 6, DARK))
+    x0, x1 = SG[0], SG[1]
+    w, yf = (x1 - x0 - 30) / 6, 1934.0
+    names = ('P1  INCOMER T1', 'P2  FEEDER L4-B', 'P3  BUS SECTION', None, 'P5  INCOMER T2', 'P6  AUX SUPPLY')
+    for i, nm in enumerate(names):
+        cxm = x0 + 15 + (i + .5) * w
+        if nm:
+            items.append(('TH_Panel%d' % (i + 1), nm, (cxm, yf + .2, 779.5), -90, 4.6, DARK))
+        else:
+            for k, (line, sz) in enumerate((('DANGER', 5.2), ('DO NOT', 4.2), ('OPERATE', 4.2), ('MEN AT WORK', 2.8))):
+                items.append(('TH_Tag%d' % k, line, (cxm, yf + 2.6, 732 - k * 8.5), -90, sz, DARK))
+    items.append(('TH_DiagLabel', 'CORE FEED 02   CONTAINMENT', (8328, YS + 26.8, 774.5), 90, 5, DARK))
+    out = []
+    for name, text, loc, yaw, size, col in items:
+        a = eas.spawn_actor_from_class(ue.TextRenderActor, ue.Vector(*loc), ue.Rotator(roll=0, pitch=0, yaw=yaw))
+        a.set_actor_label(name)
+        a.set_folder_path(FOLDER + '/Labels')
+        t = a.text_render
+        t.set_text(text)
+        t.set_world_size(size)
+        t.set_horizontal_alignment(ue.HorizTextAligment.EHTA_CENTER)
+        t.set_vertical_alignment(ue.VerticalTextAligment.EVRTA_TEXT_CENTER)
+        if rc:
+            t.set_text_material(rc.text_material)
+            t.set_font(rc.font)
+        t.set_text_render_color(ue.Color(r=col[0], g=col[1], b=col[2], a=255))
         t.set_collision_profile_name('NoCollision')
         rec['spawned'].append(name)
         out.append(name)
@@ -555,8 +971,8 @@ MATS = dict(
     Trim='/Game/SF_Brutalist_city/Materials/MI_trim_01', Grille='/Game/Metal_Grille_Materials/Materials/M_Metal_Grille_3')
 
 
-def bake(asm, mats, rec, collide):
-    path = MESH_DIR + '/SM_TH_' + asm.name
+def bake(asm, mats, rec, collide, spawn=True):
+    path = BAKE_DIR + '/SM_TH_' + asm.name
     if db.does_asset_exist(path):
         assert db.delete_asset(path), path
     mesh = ue.DynamicMesh()
@@ -572,6 +988,9 @@ def bake(asm, mats, rec, collide):
     assert sm, str(outcome)
     sm.set_editor_property('static_materials', slots)
     assert db.save_loaded_asset(sm)
+    rec['assets'].append(path)
+    if not spawn:
+        return sm
     act = eas.spawn_actor_from_object(sm, ue.Vector(*asm.origin))
     act.set_actor_label('TH_' + asm.name)
     act.set_folder_path(FOLDER)
@@ -582,20 +1001,23 @@ def bake(asm, mats, rec, collide):
         act.set_actor_enable_collision(False)
         c.set_collision_profile_name('NoCollision')
     rec['spawned'].append(act.get_actor_label())
-    rec['assets'].append(path)
     return act
 
 
-def kit(rec, label, path, loc, yaw=0, scale=(1, 1, 1), pitch=0, roll=0):
+def kit(rec, label, path, loc, yaw=0, scale=(1, 1, 1), pitch=0, roll=0, solid=True):
+    """Place a pack mesh. solid: it collides, through its fitted-collision copy (Collision/solid.py)."""
     m = ue.load_asset(path)
     assert m, path
     a = eas.spawn_actor_from_object(m, ue.Vector(*loc), ue.Rotator(roll=roll, pitch=pitch, yaw=yaw))
     a.set_actor_scale3d(ue.Vector(*scale))
     a.set_actor_label('TH_' + label)
     a.set_folder_path(FOLDER + '/Kit')
-    a.set_actor_enable_collision(False)
-    for c in a.get_components_by_class(ue.StaticMeshComponent):
-        c.set_collision_profile_name('NoCollision')
+    if solid:
+        SOLID['make_solid'](a)
+    else:
+        a.set_actor_enable_collision(False)
+        for c in a.get_components_by_class(ue.StaticMeshComponent):
+            c.set_collision_profile_name('NoCollision')
     rec['spawned'].append(a.get_actor_label())
     return a
 
@@ -603,14 +1025,6 @@ def kit(rec, label, path, loc, yaw=0, scale=(1, 1, 1), pitch=0, roll=0):
 def kit_pieces(rec):
     # switchgear: the audition's winning combination, a kit machine wall inside a concrete recess
     x0, x1, yb, head = SG
-    sw = kit(rec, 'SwitchgearWall', KIT + 'SRTUCTURE/WALL/SM_WALL_10', ((x0 + x1) / 2, yb - 28, F), yaw=180, scale=(0.98, 1, 1.12))
-    # the kit's khaki paint fights the palette: repaint it in the hall's own steels, keep any glow slots
-    paint = [ue.load_asset(MATS['Struct']), ue.load_asset(MATS['Steel'])]
-    c = sw.static_mesh_component
-    for i, mat in enumerate(c.get_materials()):
-        nm = mat.get_name().lower() if mat else ''
-        if not any(k in nm for k in ('emis', 'light', 'glow', 'glass')):
-            c.set_material(i, paint[i % 2])
     kit(rec, 'SwitchgearTruss', KIT + 'PROP/OTHERS/SM_STEEL_01', ((x0 + x1) / 2, YN + 20, head - 4), yaw=0, scale=(1.36, 1, 1.4))
     # the BC door from the old service bay, now in its own niche
     kit(rec, 'SwitchroomDoor', BC + 'Door/SM_door', ((DN[0] + DN[1]) / 2, DN[2] - 18, F), yaw=0, scale=(0.95, 1, 1.0))
@@ -618,8 +1032,41 @@ def kit_pieces(rec):
     for tag, (rx0, rx1, yb2) in (('T1', T1), ('T2', T2)):
         xc = (rx0 + rx1) / 2
         kit(rec, tag + 'Cables', KIT + 'CABLE_PIPE/SM_CABLE_MASS_02', (xc - 150, 860, 470), yaw=90, scale=(0.8, 0.8, 0.8))
-        kit(rec, tag + 'BoxL', KIT + 'PROP/MACHINE/SM_ELECTRIC_BOX_01_CLOSE', (rx0 + 4, 780, 640), yaw=90)
-        kit(rec, tag + 'BoxR', KIT + 'PROP/MACHINE/SM_ELECTRIC_BOX_01_CLOSE', (rx1 - 4, 780, 640), yaw=-90)
+        bl = kit(rec, tag + 'BoxL', KIT + 'PROP/MACHINE/SM_ELECTRIC_BOX_01_CLOSE', (rx0 + 20, 780, 640), yaw=90, roll=-90)    # stood up, door facing into the bay
+        br = kit(rec, tag + 'BoxR', KIT + 'PROP/MACHINE/SM_ELECTRIC_BOX_01_CLOSE', (rx1 - 20, 780, 640), yaw=-90, roll=-90)
+        SOLID['seat'](bl, 'x', rx0 + 3.2, -1)          # on the jamb lining (3 cm), not sunk into it
+        SOLID['seat'](br, 'x', rx1 - 3.2, 1)
+    props(rec)
+
+
+def repaint(actor, screen=None):
+    """Swap the kit's khaki paints for the hall's steels; screens get an animated display material."""
+    paint = [ue.load_asset(MATS['Struct']), ue.load_asset(MATS['Steel']), ue.load_asset(MATS['Light'])]
+    c = actor.static_mesh_component
+    for i, mat in enumerate(c.get_materials()):
+        nm = mat.get_name().lower() if mat else ''
+        if 'emis' in nm or 'screen' in nm:
+            if screen:
+                c.set_material(i, screen)
+        elif not any(k in nm for k in ('light', 'glow', 'glass', 'decal')):
+            c.set_material(i, paint[i % 3])
+
+
+def props(rec):
+    """Maintenance storytelling inside the recesses (behind the guard planes, so nothing stands in a route)."""
+    fm = FD['materials']()
+    x0, x1, yb = T2
+    t = kit(rec, 'T2Terminal', KIT + 'PROP/COMPUTER/SM_COMPUTER_01', (x0 + 68, 790, 455 + 78), yaw=-90)
+    repaint(t, fm['ScreenCyan'])
+    j = kit(rec, 'T2Jack', KIT + 'PROP/MACHINE/SM_JACK_BODY', (x1 - 62, 720, 455 + 51), yaw=30, scale=(.8, .8, .8))
+    SOLID['seat'](j, 'z', 455.1, -1)                  # standing on the T2 plinth (it hovered 12 cm over it)
+    repaint(j)
+    sx0, sx1, syb, shead = SG
+    jb = kit(rec, 'T1Junction', KIT + 'PROP/BRACKET/SM_CONNECTION_DEVICE_01', ((T1[0] + T1[1]) / 2 + 250, T1[2] + 20, 1010))
+    repaint(jb)
+    tb = kit(rec, 'T1Toolcase', KIT + 'PROP/BARREL/SM_BARREL_02', (T1[1] - 150, 862, 455 + 25), yaw=90, scale=(1.3, 1.3, 1.3))
+    SOLID['seat'](tb, 'z', 456.2, -1)                 # standing on the plinth ledge, not sunk 9 cm into it
+    repaint(tb)
 
 
 def light(rec, cls, label, loc, rot, color, intensity, radius, shadows=False, **extra):
@@ -630,7 +1077,7 @@ def light(rec, cls, label, loc, rot, color, intensity, radius, shadows=False, **
     c.set_editor_property('intensity_units', ue.LightUnits.CANDELAS)
     c.set_intensity(intensity)
     c.set_light_color(ue.LinearColor(*[v / 255 for v in color], 1))
-    c.set_attenuation_radius(radius)
+    c.set_editor_property('attenuation_radius', radius)   # set_attenuation_radius() does not stick in the editor (stayed 1000)
     c.set_cast_shadows(shadows)
     for k, v in extra.items():
         c.set_editor_property(k, v)
@@ -656,11 +1103,13 @@ def lights(rec):
         light(rec, ue.PointLight, tag + 'Glow', ((x0 + x1) / 2, yb + 60, 700), (0, 0), BLUE, 12, 500)
     light(rec, ue.PointLight, 'Ring', (RING[0], RING[1], 1440), (0, 0), AMBER, 160, 1700, True)
     light(rec, ue.PointLight, 'Spine', (7700, 1400, 1700), (0, 0), WARM, 70, 1800)
-    light(rec, ue.PointLight, 'Core', (XE - 160, 1400, 930), (0, 0), (255, 120, 50), 90, 900)
+    light(rec, ue.PointLight, 'Core', (XE - 130, 1400, 930), (0, 0), (255, 128, 52), 110, 1100)
+    light(rec, ue.PointLight, 'Diagnostics', (8395, YS + 120, 760), (0, 0), (255, 170, 90), 5, 300)
     for lx in (6300.0, 8400.0):
         light(rec, ue.PointLight, 'Link%d' % lx, (lx, YN + 40, 1140), (0, 0), BLUE, 25, 650)
-    light(rec, ue.RectLight, 'Switchgear', ((SG[0] + SG[1]) / 2, YN + 30, SG[3] - 12), (-60, 90), WARM, 50, 700,
+    light(rec, ue.RectLight, 'Switchgear', ((SG[0] + SG[1]) / 2, YN + 30, SG[3] - 12), (-60, 90), WARM, 28, 700,
           source_width=SG[1] - SG[0] - 80, source_height=15)
+    light(rec, ue.PointLight, 'OpenPanel', (SG[0] + 15 + (SG[1] - SG[0] - 30) / 6 * 3.5, YN + 40, 770), (0, 0), WARM, 2, 220)
 
 
 def clear_build(full):
@@ -668,11 +1117,12 @@ def clear_build(full):
     if not b:
         return
     labels = own()
-    for l in b['spawned']:
-        if l in labels:
-            eas.destroy_actor(labels[l])
+    spawned = set(b['spawned'])
+    for act in eas.get_all_level_actors():      # every actor with a spawned label: a mesh and a light can share one
+        if act.get_actor_label() in spawned and str(act.get_folder_path()).startswith(FOLDER):
+            eas.destroy_actor(act)
     for p in b['assets']:
-        if db.does_asset_exist(p):
+        if p.startswith(BAKE_DIR + '/') and db.does_asset_exist(p):   # never delete the milestone's meshes
             db.delete_asset(p)
     restore_hidden(labels, b['hidden'])
     full.pop('build')
@@ -704,25 +1154,41 @@ def stage_build():
                 hide(rec, labels[l])
         mats = {k: ue.load_asset(p) for k, p in MATS.items()}
         mats['Amber'] = amber()
+        mats.update(FD['materials'](globals().get('REBUILD_MATS', False)))
         assert all(mats.values()), [k for k, v in mats.items() if not v]
         o = (7000, 1400, 1000)
         groups = []
         for name, fn, collide in (('Vault', vault, True), ('Ribs', ribs, True), ('Conductors', conductors, True),
-                                  ('RibDressing', rib_dressing, False), ('Clerestory', clerestory, False),
-                                  ('Walls', walls, False), ('Floor', floor, False)):
+                                  ('RibDressing', rib_dressing, True), ('Clerestory', clerestory, True),
+                                  ('Walls', walls, True), ('Floor', floor, False), ('Risers', risers, True),
+                                  ('Diagnostics', diagnostics, True), ('FloorDetail', floor_detail, False)):
             a = Asm(name, o)
             fn(a)
             groups.append((a, collide))
+        a = Asm('Aperture', (XE - 4, 1400, 930))
+        aperture(a)
+        groups.append((a, True))
+        fans = []
         for tag, (x0, x1, yb), back in (('T1', T1, False), ('T2', T2, True)):
             a = Asm(tag, ((x0 + x1) / 2, 700, 700))
             recess_frame(a, x0, x1, yb)
-            transformer(a, x0, x1, yb, back)
-            groups.append((a, False))
+            fans += transformer(a, x0, x1, yb, back)
+            groups.append((a, True))
         a = Asm('Switchgear', (7400, 1950, 600))
         switchgear_frame(a)
-        groups.append((a, False))
+        groups.append((a, True))
         for a, collide in groups:
             bake(a, mats, rec, collide)
+        fa = Asm('FanRotor', (0, 0, 0))
+        fan_rotor(fa)
+        fsm = bake(fa, mats, rec, False, spawn=False)
+        for i, p in enumerate(fans):
+            act = eas.spawn_actor_from_object(fsm, ue.Vector(*p))
+            act.set_actor_label('TH_Fan%d' % i)
+            act.set_folder_path(FOLDER + '/Fans')
+            act.set_actor_enable_collision(False)
+            act.static_mesh_component.set_collision_profile_name('NoCollision')
+            rec['spawned'].append(act.get_actor_label())
         kit_pieces(rec)
         signage(rec)
         lights(rec)

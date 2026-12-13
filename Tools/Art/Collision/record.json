@@ -1,0 +1,286 @@
+{
+ "proxies": {
+  "Z3_Network": {
+   "asset": "/Game/BombingRun/Induction/Collision/SMC_Z3_Network",
+   "shapes": "complex"
+  },
+  "Z3_Coffers": {
+   "asset": "/Game/BombingRun/Induction/Collision/SMC_Z3_Coffers",
+   "shapes": "complex"
+  },
+  "Z3_Switchback": {
+   "asset": "/Game/BombingRun/Induction/Collision/SMC_Z3_Switchback",
+   "shapes": "complex"
+  },
+  "Z3_Transfer": {
+   "asset": "/Game/BombingRun/Induction/Collision/SMC_Z3_Transfer",
+   "shapes": "complex"
+  },
+  "Z3_Hardware001": {
+   "asset": "/Game/BombingRun/Induction/Collision/SMC_Z3_Hardware001",
+   "shapes": 32
+  },
+  "Z3_Hardware006": {
+   "asset": "/Game/BombingRun/Induction/Collision/SMC_Z3_Hardware006",
+   "shapes": 32
+  },
+  "Z3_Hardware018": {
+   "asset": "/Game/BombingRun/Induction/Collision/SMC_Z3_Hardware018",
+   "shapes": 32
+  },
+  "Z3_Hardware019": {
+   "asset": "/Game/BombingRun/Induction/Collision/SMC_Z3_Hardware019",
+   "shapes": 32
+  },
+  "Z3_Hardware020": {
+   "asset": "/Game/BombingRun/Induction/Collision/SMC_Z3_Hardware020",
+   "shapes": 32
+  },
+  "Z3_Hardware021": {
+   "asset": "/Game/BombingRun/Induction/Collision/SMC_Z3_Hardware021",
+   "shapes": 18
+  },
+  "Z3_Hardware025": {
+   "asset": "/Game/BombingRun/Induction/Collision/SMC_Z3_Hardware025",
+   "shapes": 18
+  },
+  "Z3_Hardware029": {
+   "asset": "/Game/BombingRun/Induction/Collision/SMC_Z3_Hardware029",
+   "shapes": 18
+  },
+  "Z3_Hardware033": {
+   "asset": "/Game/BombingRun/Induction/Collision/SMC_Z3_Hardware033",
+   "shapes": 18
+  },
+  "Z3_Hardware037": {
+   "asset": "/Game/BombingRun/Induction/Collision/SMC_Z3_Hardware037",
+   "shapes": 8
+  },
+  "Z3_Hardware040": {
+   "asset": "/Game/BombingRun/Induction/Collision/SMC_Z3_Hardware040",
+   "shapes": 8
+  },
+  "Z3_Hardware043": {
+   "asset": "/Game/BombingRun/Induction/Collision/SMC_Z3_Hardware043",
+   "shapes": 8
+  },
+  "Z3_Hardware075": {
+   "asset": "/Game/BombingRun/Induction/Collision/SMC_Z3_Hardware075",
+   "shapes": 7
+  },
+  "Z3_Hardware077": {
+   "asset": "/Game/BombingRun/Induction/Collision/SMC_Z3_Hardware077",
+   "shapes": 7
+  },
+  "Z3_Hardware081": {
+   "asset": "/Game/BombingRun/Induction/Collision/SMC_Z3_Hardware081",
+   "shapes": 9
+  },
+  "Z3_Hardware082": {
+   "asset": "/Game/BombingRun/Induction/Collision/SMC_Z3_Hardware082",
+   "shapes": 9
+  },
+  "Z3_Hardware083": {
+   "asset": "/Game/BombingRun/Induction/Collision/SMC_Z3_Hardware083",
+   "shapes": 5
+  },
+  "Z3_Hardware084": {
+   "asset": "/Game/BombingRun/Induction/Collision/SMC_Z3_Hardware084",
+   "shapes": 5
+  }
+ },
+ "guards": {
+  "TH_Guard_T1": {
+   "collision": true
+  },
+  "TH_Guard_T2": {
+   "collision": true
+  },
+  "TH_Guard_Switchgear": {
+   "collision": true
+  },
+  "TH_Guard_Door": {
+   "collision": true
+  },
+  "PH_Guard_C1": {
+   "collision": true
+  },
+  "PH_Guard_C2": {
+   "collision": true
+  },
+  "PH_Guard_C3": {
+   "collision": true
+  },
+  "PH_Guard2_lbay_Ww0": {
+   "collision": true
+  },
+  "PH_Guard2_lbay_Ww1": {
+   "collision": true
+  },
+  "PH_Guard2_lbay_Ww2": {
+   "collision": true
+  },
+  "PH_Guard2_lbay_We0": {
+   "collision": true
+  },
+  "PH_Guard2_lbay_We1": {
+   "collision": true
+  },
+  "PH_Guard2_lbay_Ew0": {
+   "collision": true
+  },
+  "PH_Guard2_lbay_Ee0": {
+   "collision": true
+  },
+  "PH_Guard2_niche_S1": {
+   "collision": true
+  },
+  "PH_Guard2_niche_S2": {
+   "collision": true
+  },
+  "PH_Guard2_niche_S3": {
+   "collision": true
+  },
+  "CW_Guard_R1": {
+   "collision": true
+  },
+  "CW_Guard_R2": {
+   "collision": true
+  },
+  "CW_Guard_R3": {
+   "collision": true
+  }
+ },
+ "raise": {
+  "moved": {},
+  "carved": {
+   "Block_224": {
+    "visible": true,
+    "hidden": false,
+    "collision": true
+   },
+   "Block_225": {
+    "visible": true,
+    "hidden": false,
+    "collision": true
+   },
+   "PH_Block_269_0": {
+    "visible": true,
+    "hidden": false,
+    "collision": true
+   },
+   "PH_Block_265_0": {
+    "visible": true,
+    "hidden": false,
+    "collision": true
+   },
+   "PH_Block_270_0": {
+    "visible": true,
+    "hidden": false,
+    "collision": true
+   },
+   "PH_Block_272_0": {
+    "visible": true,
+    "hidden": false,
+    "collision": true
+   },
+   "PH_Block_268_0": {
+    "visible": true,
+    "hidden": false,
+    "collision": true
+   },
+   "CW_Block_257_1": {
+    "visible": true,
+    "hidden": false,
+    "collision": true
+   },
+   "CW_Block_257_4": {
+    "visible": true,
+    "hidden": false,
+    "collision": true
+   },
+   "CW_Block_254_0": {
+    "visible": true,
+    "hidden": false,
+    "collision": true
+   },
+   "CW_Block_254_1": {
+    "visible": true,
+    "hidden": false,
+    "collision": true
+   },
+   "CW_Block_254_3": {
+    "visible": true,
+    "hidden": false,
+    "collision": true
+   },
+   "CW_Block_258_2": {
+    "visible": true,
+    "hidden": false,
+    "collision": true
+   },
+   "CW_Block_259_2": {
+    "visible": true,
+    "hidden": false,
+    "collision": true
+   },
+   "CW_Block_161_0": {
+    "visible": true,
+    "hidden": false,
+    "collision": true
+   }
+  },
+  "pieces": [
+   "COL_Slot_Block_224_0",
+   "COL_Slot_Block_224_1",
+   "COL_Slot_Block_224_2",
+   "COL_Slot_Block_224_3",
+   "COL_Slot_Block_225_0",
+   "COL_Slot_Block_225_1",
+   "COL_Slot_Block_225_2",
+   "COL_Slot_Block_225_3",
+   "COL_Slot_Block_225_4",
+   "COL_Slot_Block_225_5",
+   "COL_Slot_Block_225_6",
+   "COL_Slot_PH_Block_269_0_0",
+   "COL_Slot_PH_Block_269_0_1",
+   "COL_Slot_PH_Block_269_0_2",
+   "COL_Slot_PH_Block_269_0_3",
+   "COL_Slot_PH_Block_265_0_0",
+   "COL_Slot_PH_Block_265_0_1",
+   "COL_Slot_PH_Block_265_0_2",
+   "COL_Slot_PH_Block_265_0_3",
+   "COL_Slot_PH_Block_270_0_0",
+   "COL_Slot_PH_Block_270_0_1",
+   "COL_Slot_PH_Block_270_0_2",
+   "COL_Slot_PH_Block_270_0_3",
+   "COL_Slot_PH_Block_270_0_4",
+   "COL_Slot_PH_Block_272_0_0",
+   "COL_Slot_PH_Block_272_0_1",
+   "COL_Slot_PH_Block_272_0_2",
+   "COL_Slot_PH_Block_272_0_3",
+   "COL_Slot_PH_Block_268_0_0",
+   "COL_Slot_PH_Block_268_0_1",
+   "COL_Slot_PH_Block_268_0_2",
+   "COL_Slot_PH_Block_268_0_3",
+   "COL_Slot_CW_Block_257_1_0",
+   "COL_Slot_CW_Block_257_1_1",
+   "COL_Slot_CW_Block_257_4_0",
+   "COL_Slot_CW_Block_254_0_0",
+   "COL_Slot_CW_Block_254_0_1",
+   "COL_Slot_CW_Block_254_0_2",
+   "COL_Slot_CW_Block_254_0_3",
+   "COL_Slot_CW_Block_254_0_4",
+   "COL_Slot_CW_Block_254_1_0",
+   "COL_Slot_CW_Block_254_1_1",
+   "COL_Slot_CW_Block_254_3_0",
+   "COL_Slot_CW_Block_258_2_0",
+   "COL_Slot_CW_Block_259_2_0",
+   "COL_Slot_CW_Block_161_0_0",
+   "COL_Slot_CW_Block_161_0_1",
+   "COL_Slot_CW_Block_161_0_2",
+   "COL_Slot_CW_Block_161_0_3"
+  ]
+ },
+ "doors": []
+}
