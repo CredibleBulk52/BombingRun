@@ -1,6 +1,7 @@
 """Core feed 02 effects upgrade (test, 2026-12-13). Run inside Unreal Editor with the blue fidelity map open:
     STAGES = ['build']   puts the upgrade in (re-running rebuilds it)
-    STAGES = ['clear']   takes it all out again: back to the plasma discs and static arcs of transformer_hall.py
+    STAGES = ['orb']     variant B: a volumetric plasma sphere in the hole instead (see stage_orb)
+    STAGES = ['clear']   takes either out again: back to the plasma discs and static arcs of transformer_hall.py
 
 What 'build' adds, all in /Game/BombingRun/Art/FX/CoreFeed (copies; the Free Stylized Laser Beam VFX pack is never
 edited, but its textures and materials are used, so the pack folder must be in the project):
@@ -29,7 +30,7 @@ XE = 8600.0                                   # east (core) wall, as transformer
 C = (XE - 4, 1400.0, 930.0)                   # chamber centre (TH_Aperture's pivot)
 AXIS = (-1, 0, 0)                             # out of the wall
 APERTURE = 'TH_Aperture'
-LABELS = ('TH_CoreBall', 'TH_CoreShimmer', 'TH_CoreArc')
+LABELS = ('TH_CoreBall', 'TH_CoreShimmer', 'TH_CoreArc', 'TH_CoreOrb', 'TH_CoreRing', 'TH_CoreLight')
 OUT = 'C:/Dev/BombingRun/Saved/core_feed_fx.txt'
 
 FD = runpy.run_path(str(Path(__file__).parent / 'fidelity.py'))
@@ -176,6 +177,10 @@ def aperture():
     return a[0], c, slots.index('PlasmaCore')
 
 
+def slot_index(c, name):
+    return [str(x.material_slot_name) for x in c.static_mesh.static_materials].index(name)
+
+
 def remove_actors():
     gone = []
     for a in eas.get_all_level_actors():
@@ -190,7 +195,9 @@ def stage_clear():
     gone = remove_actors()
     act, c, i = aperture()
     act.modify()
-    c.set_material(i, c.static_mesh.static_materials[i].material_interface)    # back to the asset's own material
+    for slot in ('PlasmaCore', 'PlasmaVeilA', 'PlasmaVeilB'):
+        k = slot_index(c, slot)
+        c.set_material(k, c.static_mesh.static_materials[k].material_interface)   # back to the asset's own material
     les.save_current_level()
     return gone
 
@@ -232,6 +239,154 @@ def stage_build():
         a.set_actor_enable_collision(False)
     les.save_current_level()
     return dict(slot=i, arcs=len(arcs))
+
+
+# ---- variant B: a volumetric plasma sphere (2026-12-13) --------------------------------------------------------
+ORB_R = 130.0                  # sphere radius, cm
+ORB_H = 175.0                  # centre this far out from the chamber's back (the plasma disc sits at 30..42)
+ORB_SPEED = 1.0                # material time scale
+ORB_GAIN = 3.0                 # brightness
+RING_R = 178.0                 # crackling ring radius
+LIGHT = dict(intensity=60.0, radius=900.0)
+
+ORB_HLSL = r"""
+// One additive sphere, ray-marched through in six steps: each step is a shell of triplanar noise turning about two
+// axes, faster towards the centre, so the filaments read as volume with a white-hot core behind them.
+float3 p = P / 50.0;                                   // the engine sphere is 50 cm in radius
+float3 v = normalize(V);
+float chord = max(2.0 * dot(p, v), 0.0);
+float t = T * Speed;
+float2 wv = Texture2DSampleLevel(TexC, TexCSampler, p.yz * 0.45 + float2(t * 0.03, -t * 0.02), 0).rg - 0.5;
+float acc = 0.0;
+for (int i = 0; i < 6; i++) {
+    float f = (i + 0.5) / 6.0;
+    float3 q = p - v * chord * f;
+    float r = length(q);
+    float a1 = t * (0.22 + 0.55 * (1.0 - r));
+    float c1 = cos(a1), s1 = sin(a1);
+    float3 qa = float3(c1 * q.x - s1 * q.y, s1 * q.x + c1 * q.y, q.z);
+    float a2 = -t * (0.13 + 0.2 * f);
+    float c2 = cos(a2), s2 = sin(a2);
+    float3 qb = float3(qa.x, c2 * qa.y - s2 * qa.z, s2 * qa.y + c2 * qa.z) * Scale;
+    float3 bw = abs(q) + 0.001;
+    bw = bw * bw;
+    bw /= (bw.x + bw.y + bw.z);
+    float2 o = wv * 0.35 + f * 0.17;
+    float nx = Texture2DSampleLevel(TexA, TexASampler, qb.yz + o, 0).r;
+    float ny = Texture2DSampleLevel(TexA, TexASampler, qb.zx + o + 0.31, 0).r;
+    float nz = Texture2DSampleLevel(TexB, TexBSampler, qb.xy + o + 0.57, 0).r;
+    float n = nx * bw.x + ny * bw.y + nz * bw.z;
+    acc += pow(saturate(n * 1.3), 3.0) * (0.35 + saturate(1.0 - r));
+}
+acc /= 6.0;
+float rc = length(p - v * chord * 0.5);
+float pulse = 0.85 + 0.15 * sin(T * 2.3) * sin(T * 0.7 + 1.0);
+float core = exp(-rc * rc * 9.0) * pulse;
+float rim = pow(saturate(1.0 - dot(p, v)), 3.0);
+float heat = saturate(acc * 2.4 + core * 1.3 + rim * 0.45);
+float3 col = lerp(ColA.rgb, ColB.rgb, saturate(heat * 1.4));
+col = lerp(col, ColC.rgb, saturate(heat * heat * 1.5 - 0.25));
+return col * Gain * saturate(heat * 1.3 + 0.03);
+"""
+
+RING_HLSL = r"""
+float2 d = UV * 2.0 - 1.0;
+float r = length(d);
+float ang = atan2(d.y, d.x) / 6.2831853;
+float j1 = Texture2DSampleLevel(TexA, TexASampler, float2(ang * 4.0 + T * 0.13, T * 0.9), 0).r;
+float j2 = Texture2DSampleLevel(TexA, TexASampler, float2(ang * 11.0 - T * 0.21, T * 1.7 + 0.5), 0).r;
+float rr = R0 + (j1 - 0.5) * 0.04 + (j2 - 0.5) * 0.025;
+float w = Width * (0.5 + j2);
+float band = exp(-pow((r - rr) / w, 2.0));
+float flick = 0.6 + 0.4 * Texture2DSampleLevel(TexA, TexASampler, float2(T * 3.1, ang * 2.0), 0).r;
+return Col.rgb * band * flick * Gain;
+"""
+
+
+def mat_custom(name, hlsl, inputs, textures, scalars, colours, blend, local=False, camera=False):
+    m = material(name)
+    m.set_editor_property('shading_model', ue.MaterialShadingModel.MSM_UNLIT)
+    m.set_editor_property('blend_mode', blend)
+    c = FD['_custom'](m, hlsl, inputs, ue.CustomMaterialOutputType.CMOT_FLOAT3, 0, 0)
+    if local:
+        FD['_wire'](FD['_local_pos'](m, -900, -400), c, 'P')
+    if camera:
+        FD['_wire'](MEL.create_material_expression(m, ue.MaterialExpressionCameraVectorWS, -600, -320), c, 'V')
+    if 'UV' in inputs:
+        FD['_wire'](MEL.create_material_expression(m, ue.MaterialExpressionTextureCoordinate, -600, -320), c, 'UV')
+    FD['_wire'](MEL.create_material_expression(m, ue.MaterialExpressionTime, -600, -250), c, 'T')
+    for i, (k, t) in enumerate(textures):
+        FD['_wire'](tex_param(m, k, PACK + '/Textures/' + t, -600, -150 + 160 * i), c, k)
+    for i, (k, v) in enumerate(scalars):
+        FD['_wire'](FD['_scalar'](m, k, v, -600, 350 + 60 * i), c, k)
+    for i, (k, v) in enumerate(colours):
+        FD['_wire'](FD['_vector'](m, k, v, -600, 600 + 120 * i), c, k)
+    MEL.connect_material_property(c, '', ue.MaterialProperty.MP_EMISSIVE_COLOR)
+    MEL.recompile_material(m)
+    assert db.save_loaded_asset(m)
+    return m
+
+
+def instance(name, parent, scalars):
+    path = DIR + '/' + name
+    mi = ue.load_asset(path) if db.does_asset_exist(path) else ue.AssetToolsHelpers.get_asset_tools().create_asset(
+        name, DIR, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
+    mi.set_editor_property('parent', parent)
+    for k, v in scalars.items():
+        MEL.set_material_instance_scalar_parameter_value(mi, k, v)
+    assert db.save_loaded_asset(mi)
+    return mi
+
+
+def stage_orb():
+    """Variant B: the discs go dim and deep red so the hole reads as a recess, and a volumetric plasma sphere floats in
+    it, with a crackling ring round it and an amber light. Knobs: ORB_R, ORB_H, ORB_SPEED, ORB_GAIN, RING_R, LIGHT."""
+    ensure_level()
+    remove_actors()
+    act, comp, _ = aperture()
+    act.modify()
+    comp.set_material(slot_index(comp, 'PlasmaCore'), instance('MI_CF_SwirlDeep', mat_swirl(), dict(Gain=.35, Speed=.5)))
+    for slot in ('PlasmaVeilA', 'PlasmaVeilB'):
+        k = slot_index(comp, slot)
+        base = comp.static_mesh.static_materials[k].material_interface
+        names = [str(n) for n in MEL.get_scalar_parameter_names(base)]
+        if 'Gain' not in names:
+            continue
+        g = MEL.get_material_instance_scalar_parameter_value(base, 'Gain') if isinstance(base, ue.MaterialInstance) \
+            else MEL.get_material_default_scalar_parameter_value(base, 'Gain')
+        comp.set_material(k, instance('MI_CF_' + slot + 'Dim', base, dict(Gain=g * .2)))
+    centre = polar(C, AXIS, ORB_H, 0, 0)
+    orb_mat = mat_custom('M_CF_Orb', ORB_HLSL, ['P', 'V', 'T', 'TexA', 'TexB', 'TexC', 'Speed', 'Scale', 'Gain',
+                                                 'ColA', 'ColB', 'ColC'],
+                         (('TexA', 'T_NoiseLight_03'), ('TexB', 'T_CausticNoise_1'), ('TexC', 'T_PerlinNoise_1')),
+                         (('Speed', ORB_SPEED), ('Scale', .55), ('Gain', ORB_GAIN)),
+                         (('ColA', (.30, .03, .0, 1)), ('ColB', (1., .38, .05, 1)), ('ColC', (1.6, 1.15, .7, 1))),
+                         ue.BlendMode.BLEND_ADDITIVE, local=True, camera=True)
+    orb = eas.spawn_actor_from_object(ue.load_asset('/Engine/BasicShapes/Sphere'), ue.Vector(*centre))
+    orb.set_actor_label('TH_CoreOrb')
+    orb.set_actor_scale3d(ue.Vector(*([ORB_R / 50.0] * 3)))
+    orb.static_mesh_component.set_material(0, orb_mat)
+    orb.static_mesh_component.set_editor_property('cast_shadow', False)
+    ring_mat = mat_custom('M_CF_Ring', RING_HLSL, ['UV', 'T', 'TexA', 'R0', 'Width', 'Gain', 'Col'],
+                          (('TexA', 'T_NoiseLight_05'),), (('R0', .85), ('Width', .012), ('Gain', 6.)),
+                          (('Col', (1., .42, .08, 1)),), ue.BlendMode.BLEND_ADDITIVE)
+    ring = eas.spawn_actor_from_object(ue.load_asset('/Engine/BasicShapes/Plane'), ue.Vector(*centre), ue.Rotator(0, 90, 0))
+    ring.set_actor_label('TH_CoreRing')
+    ring.set_actor_scale3d(ue.Vector(RING_R / .85 / 50.0, RING_R / .85 / 50.0, 1.0))
+    ring.static_mesh_component.set_material(0, ring_mat)
+    ring.static_mesh_component.set_editor_property('cast_shadow', False)
+    light = eas.spawn_actor_from_class(ue.PointLight, ue.Vector(*polar(C, AXIS, ORB_H + ORB_R + 40, 0, 0)))
+    light.set_actor_label('TH_CoreLight')
+    lc = light.get_component_by_class(ue.PointLightComponent)
+    lc.set_editor_property('intensity', LIGHT['intensity'])
+    lc.set_editor_property('attenuation_radius', LIGHT['radius'])
+    lc.set_editor_property('light_color', ue.Color(255, 140, 50, 255))
+    lc.set_editor_property('cast_shadows', False)
+    for a in (orb, ring, light):
+        a.set_folder_path(FOLDER)
+        a.set_actor_enable_collision(False)
+    les.save_current_level()
+    return dict(centre=[round(x) for x in centre])
 
 
 if __name__ == '__main__' or True:
