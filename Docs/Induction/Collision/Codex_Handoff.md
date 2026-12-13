@@ -1,0 +1,49 @@
+# BlueFidelity collision handoff
+
+**Codex pass complete in Lvl_BRInduction_BlueFidelity.** Saved and reloaded. No commit or push. The pre-pass snapshot is `Induction_Milestones/Lvl_BRInduction_Milestone_PreCodexFit`. The rebuild test copy is `Induction_Studies/Lvl_BRInduction_CollisionFit`.
+
+[Build and QA instructions](../../../Tools/Art/CollisionFit/README.md) · [Collision channels](README.md)
+
+**After a Control Wing rebuild** run the Operations entry point below. The underlying placement script in ControlWing stays untouched. Its raw placement alone omits the collision and light finish. The old instruction to rebuild Z3 proxy actors is retired.
+
+```python
+import runpy, unreal as u
+runpy.run_path('C:/Dev/BombingRun/Tools/Art/CollisionFit/operations.py',
+               init_globals={'MODE':'place'})
+assert u.get_editor_subsystem(u.LevelEditorSubsystem).save_current_level()
+```
+
+## Disposition
+
+| Item | Status | Result |
+|---|---|---|
+| Operations collision | Fixed | All 22 visible actors use their fitted SMC_Z3 meshes directly with BlockAll. Removed 22 COL_Z3 twins. Preserve the mesh assets. The 18 kit pieces use 298 simple shapes in total. Network, Coffers, Switchback and Transfer use their concave triangles. Guards stay off. Cables, effects and minor detailing remain nonblocking. |
+| Light reach | Fixed | Persistent attenuation_radius on 66 lights across Operations, core, collector, coolant and recovery. All matched the authored values after reload. The Operations wrapper also reapplies the 14 Z3 values after placement. |
+| D4 and service hatch | Fixed | Private cosmetic casing seats the feet below the finish and separates the frame faces from adjoining walls. Original actor transforms, leaf boxes, triggers and opening widths remain. Existing scale differences between the two portals are intentional. Player views showed no obvious texture stretching. |
+| Hatch sill and server | Fixed | Replaced buried sill skin with a cap above the casing. Kept the full threshold collision at the sealed backing and the same landing height. |
+| Centre portal | Fixed | Hid the buried Blue_Route_CentralDoor decorative mesh only. Portal and gameplay collision are unchanged. |
+| Goal decks and manifolds | Fixed, visual only | Separated coincident finishes, recessed the ramp stringer tops and hid the redundant Blue_GoalWalkway skin. Kept all original support collision, stairs, scoring and pit actors. |
+| Roof trim | Fixed | Removed redundant runs, terminated strips at wall returns, separated joins and fitted ten simple boxes directly to the remaining strips. Top is 1.5 cm above paving. |
+| Roof Block_290, 293, 294, 298 | Fixed | Disabled all four obsolete blockers. The two switch cabinets use eight fitted boxes. Exchangers use their own triangles. Open spaces now pass traces. The top flange is 8 cm below the previous box top. The visible concrete core between cabinets stays solid. |
+| Court_HeatMain_N_10 | Fixed | Recessed both continuous runs behind steel guards to avoid a ledge over the hazard. All 22 sections share a colliding pipe mesh. The original slab carries the guard face. An isolated ray through the guard hit N_10 7.7 cm behind that plane. |
+| CX_Spine and CX_HX_Socket | Fixed | Replaced projecting pipe and knee details with shallow ribbed covers. Aligned recovery sill, jambs, sign and adjacent ribs to the socket and Block_89. Retained the socket opening and backing blocks. Wall finishes are within 4 cm on the spine and 6 cm at recovery. |
+| L4-D west sky | Checked, no defect found | Reported origins were above the ceiling on the exterior hatch approach. From inside, 1,344 upward rays from two heights hit nearby structure within 7 m. Kept the outdoor approach open. |
+| Block_19 and Block_21 | Checked, retained | Back liner and central goal support still depend on these solids. A gameplay redesign and any distant scenery cleanup are deferred outside this pass. |
+
+## Verified locally
+
+- Rebuilt Operations on the duplicate, saved and reloaded. Confirmed 22 solid actors, zero Z3 twins and all 66 radii after reload on the working map. The proxy migration reduced the working map actor count from 1,859 to 1,837.
+- Inspected player views at the openings, server, portal, goal ramp, roof machinery, trim, coolant walls and court. Rechecked 42 still-visible pairs from the two original coplanarity reports with a 0.3 cm tolerance. No sampled same-facing coplanar hits remained. Intentional joints still intersect.
+- All four lower-foyer routes passed across 816 floor samples. Compared the goal suite with the milestone. All 992 route contacts and clearances matched by position. Shared edges can return either adjacent block label. The 14 objective/start records, 24 sight probes, 25 roof probes and 12 pit probes matched. All 12 exchanger solid/open rays passed.
+
+### Single-player PIE
+
+- Walked into and backed out of R1, R2 and R3 at 240 cm/s. Ran through D4, across the hatch and down the stairs, along both coolant walls, past both roof equipment types, up the goal ramp and along the roof returns. Crossed the shaft lip and stepped off the upper exchanger. A test drop cleared the court pipes.
+- Four-jump tests reached approximately 8.38 and 8.39 m in bays D and E, consistent with the pre-migration coffer limit of about 8.41 m. Both landed on the same floor. Roof test reached 10.22 m and landed on the deck.
+- Dropped the live ball in each recess. The ball rested on R1's desk, just above the floor at R2 during sampling and on the low R3 base. Throws opened D4 and the hatch. The desk, cabinet and exchanger returned the ball. No change to pump rack behavior.
+- Fired the equipped beam at the desk, R3 console, switchgear and exchanger. Observed the four beam endpoints on the surfaces. Ten supplementary beam traces and disc sphere sweeps agreed on the hit actors or open air, including the gap below the exchanger. Disc checks used sweeps only.
+
+### Deferred verification
+
+Run a host and remote client together for door prediction and replication with the ball and a live disc, simultaneous recess entry, contested pickup on the desk, beam cover under latency and roof rebounds. No remote-client gameplay result is claimed. The original shell, pad, door logic and pump hall were outside this pass.
+

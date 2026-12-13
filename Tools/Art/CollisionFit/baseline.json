@@ -1,0 +1,598 @@
+{
+ "actors": {
+  "Block_15": {
+   "box": [
+    -4600,
+    -3500,
+    -1300,
+    5300,
+    3500,
+    0
+   ],
+   "mesh": "/Engine/BasicShapes/Cube",
+   "aco": true,
+   "vis": false,
+   "prof": "BlockAll"
+  },
+  "Block_25": {
+   "box": [
+    4600,
+    3500,
+    -1300,
+    5300,
+    4500,
+    400
+   ],
+   "mesh": "/Engine/BasicShapes/Cube",
+   "aco": true,
+   "vis": true,
+   "prof": "BlockAll"
+  },
+  "Block_41": {
+   "box": [
+    7800,
+    -1500,
+    -500,
+    8200,
+    5500,
+    400
+   ],
+   "mesh": "/Engine/BasicShapes/Cube",
+   "aco": true,
+   "vis": false,
+   "prof": "BlockAll"
+  },
+  "Block_66": {
+   "box": [
+    4900,
+    -3000,
+    0,
+    7300,
+    -600,
+    400
+   ],
+   "mesh": "/Engine/BasicShapes/Cube",
+   "aco": true,
+   "vis": false,
+   "prof": "BlockAll"
+  },
+  "Block_89": {
+   "box": [
+    5600,
+    600,
+    0,
+    7200,
+    5500,
+    400
+   ],
+   "mesh": "/Engine/BasicShapes/Cube",
+   "aco": true,
+   "vis": false,
+   "prof": "BlockAll"
+  },
+  "Block_122": {
+   "box": [
+    7300,
+    -3000,
+    300,
+    7800,
+    2500,
+    400
+   ],
+   "mesh": "/Engine/BasicShapes/Cube",
+   "aco": true,
+   "vis": false,
+   "prof": "BlockAll"
+  },
+  "Block_290": {
+   "box": [
+    12100,
+    -2700,
+    2000,
+    12300,
+    -1500,
+    2400
+   ],
+   "mesh": "/Engine/BasicShapes/Cube",
+   "aco": true,
+   "vis": false,
+   "prof": "BlockAll"
+  },
+  "Block_293": {
+   "box": [
+    9300,
+    -900,
+    2000,
+    9400,
+    900,
+    2300
+   ],
+   "mesh": "/Engine/BasicShapes/Cube",
+   "aco": true,
+   "vis": false,
+   "prof": "BlockAll"
+  },
+  "Block_294": {
+   "box": [
+    9600,
+    -900,
+    2000,
+    9700,
+    900,
+    2300
+   ],
+   "mesh": "/Engine/BasicShapes/Cube",
+   "aco": true,
+   "vis": false,
+   "prof": "BlockAll"
+  },
+  "Block_298": {
+   "box": [
+    12100,
+    1500,
+    2000,
+    12300,
+    2800,
+    2400
+   ],
+   "mesh": "/Engine/BasicShapes/Cube",
+   "aco": true,
+   "vis": false,
+   "prof": "BlockAll"
+  },
+  "Court_Channel_N": {
+   "box": [
+    -5301,
+    3460,
+    -1500,
+    5597,
+    4564,
+    -10
+   ],
+   "mesh": "/Game/BombingRun/Induction/Court/SM_Channel_N",
+   "aco": false,
+   "vis": true,
+   "prof": "NoCollision"
+  },
+  "Court_HeatMain_N_00": {
+   "box": [
+    -5280,
+    3543,
+    -357,
+    -4319,
+    3597,
+    -303
+   ],
+   "mesh": "/Game/SciFi_Cliff/Meshes/Pipes/SM_pipe_02",
+   "aco": false,
+   "vis": true,
+   "prof": "NoCollision"
+  },
+  "Court_HeatMain_N_01": {
+   "box": [
+    -4312,
+    3543,
+    -357,
+    -3351,
+    3597,
+    -303
+   ],
+   "mesh": "/Game/SciFi_Cliff/Meshes/Pipes/SM_pipe_02",
+   "aco": false,
+   "vis": true,
+   "prof": "NoCollision"
+  },
+  "Court_HeatMain_N_02": {
+   "box": [
+    -3344,
+    3543,
+    -357,
+    -2383,
+    3597,
+    -303
+   ],
+   "mesh": "/Game/SciFi_Cliff/Meshes/Pipes/SM_pipe_02",
+   "aco": false,
+   "vis": true,
+   "prof": "NoCollision"
+  },
+  "Court_HeatMain_N_03": {
+   "box": [
+    -2376,
+    3543,
+    -357,
+    -1415,
+    3597,
+    -303
+   ],
+   "mesh": "/Game/SciFi_Cliff/Meshes/Pipes/SM_pipe_02",
+   "aco": false,
+   "vis": true,
+   "prof": "NoCollision"
+  },
+  "Court_HeatMain_N_04": {
+   "box": [
+    -1408,
+    3543,
+    -357,
+    -447,
+    3597,
+    -303
+   ],
+   "mesh": "/Game/SciFi_Cliff/Meshes/Pipes/SM_pipe_02",
+   "aco": false,
+   "vis": true,
+   "prof": "NoCollision"
+  },
+  "Court_HeatMain_N_05": {
+   "box": [
+    -440,
+    3543,
+    -357,
+    521,
+    3597,
+    -303
+   ],
+   "mesh": "/Game/SciFi_Cliff/Meshes/Pipes/SM_pipe_02",
+   "aco": false,
+   "vis": true,
+   "prof": "NoCollision"
+  },
+  "Court_HeatMain_N_06": {
+   "box": [
+    528,
+    3543,
+    -357,
+    1489,
+    3597,
+    -303
+   ],
+   "mesh": "/Game/SciFi_Cliff/Meshes/Pipes/SM_pipe_02",
+   "aco": false,
+   "vis": true,
+   "prof": "NoCollision"
+  },
+  "Court_HeatMain_N_07": {
+   "box": [
+    1496,
+    3543,
+    -357,
+    2457,
+    3597,
+    -303
+   ],
+   "mesh": "/Game/SciFi_Cliff/Meshes/Pipes/SM_pipe_02",
+   "aco": false,
+   "vis": true,
+   "prof": "NoCollision"
+  },
+  "Court_HeatMain_N_08": {
+   "box": [
+    2464,
+    3543,
+    -357,
+    3425,
+    3597,
+    -303
+   ],
+   "mesh": "/Game/SciFi_Cliff/Meshes/Pipes/SM_pipe_02",
+   "aco": false,
+   "vis": true,
+   "prof": "NoCollision"
+  },
+  "Court_HeatMain_N_09": {
+   "box": [
+    3432,
+    3543,
+    -357,
+    4393,
+    3597,
+    -303
+   ],
+   "mesh": "/Game/SciFi_Cliff/Meshes/Pipes/SM_pipe_02",
+   "aco": false,
+   "vis": true,
+   "prof": "NoCollision"
+  },
+  "Court_HeatMain_N_10": {
+   "box": [
+    4400,
+    3543,
+    -357,
+    5281,
+    3597,
+    -303
+   ],
+   "mesh": "/Game/SciFi_Cliff/Meshes/Pipes/SM_pipe_02",
+   "aco": false,
+   "vis": true,
+   "prof": "NoCollision"
+  },
+  "Court_Channel_S": {
+   "box": [
+    -5597,
+    -4564,
+    -1500,
+    5301,
+    -3460,
+    -10
+   ],
+   "mesh": "/Game/BombingRun/Induction/Court/SM_Channel_S",
+   "aco": false,
+   "vis": true,
+   "prof": "NoCollision"
+  },
+  "Court_HeatMain_S_00": {
+   "box": [
+    4319,
+    -3597,
+    -357,
+    5280,
+    -3543,
+    -303
+   ],
+   "mesh": "/Game/SciFi_Cliff/Meshes/Pipes/SM_pipe_02",
+   "aco": false,
+   "vis": true,
+   "prof": "NoCollision"
+  },
+  "Court_HeatMain_S_01": {
+   "box": [
+    3351,
+    -3597,
+    -357,
+    4312,
+    -3543,
+    -303
+   ],
+   "mesh": "/Game/SciFi_Cliff/Meshes/Pipes/SM_pipe_02",
+   "aco": false,
+   "vis": true,
+   "prof": "NoCollision"
+  },
+  "Court_HeatMain_S_02": {
+   "box": [
+    2383,
+    -3597,
+    -357,
+    3344,
+    -3543,
+    -303
+   ],
+   "mesh": "/Game/SciFi_Cliff/Meshes/Pipes/SM_pipe_02",
+   "aco": false,
+   "vis": true,
+   "prof": "NoCollision"
+  },
+  "Court_HeatMain_S_03": {
+   "box": [
+    1415,
+    -3597,
+    -357,
+    2376,
+    -3543,
+    -303
+   ],
+   "mesh": "/Game/SciFi_Cliff/Meshes/Pipes/SM_pipe_02",
+   "aco": false,
+   "vis": true,
+   "prof": "NoCollision"
+  },
+  "Court_HeatMain_S_04": {
+   "box": [
+    447,
+    -3597,
+    -357,
+    1408,
+    -3543,
+    -303
+   ],
+   "mesh": "/Game/SciFi_Cliff/Meshes/Pipes/SM_pipe_02",
+   "aco": false,
+   "vis": true,
+   "prof": "NoCollision"
+  },
+  "Court_HeatMain_S_05": {
+   "box": [
+    -521,
+    -3597,
+    -357,
+    440,
+    -3543,
+    -303
+   ],
+   "mesh": "/Game/SciFi_Cliff/Meshes/Pipes/SM_pipe_02",
+   "aco": false,
+   "vis": true,
+   "prof": "NoCollision"
+  },
+  "Court_HeatMain_S_06": {
+   "box": [
+    -1489,
+    -3597,
+    -357,
+    -528,
+    -3543,
+    -303
+   ],
+   "mesh": "/Game/SciFi_Cliff/Meshes/Pipes/SM_pipe_02",
+   "aco": false,
+   "vis": true,
+   "prof": "NoCollision"
+  },
+  "Court_HeatMain_S_07": {
+   "box": [
+    -2457,
+    -3597,
+    -357,
+    -1496,
+    -3543,
+    -303
+   ],
+   "mesh": "/Game/SciFi_Cliff/Meshes/Pipes/SM_pipe_02",
+   "aco": false,
+   "vis": true,
+   "prof": "NoCollision"
+  },
+  "Court_HeatMain_S_08": {
+   "box": [
+    -3425,
+    -3597,
+    -357,
+    -2464,
+    -3543,
+    -303
+   ],
+   "mesh": "/Game/SciFi_Cliff/Meshes/Pipes/SM_pipe_02",
+   "aco": false,
+   "vis": true,
+   "prof": "NoCollision"
+  },
+  "Court_HeatMain_S_09": {
+   "box": [
+    -4393,
+    -3597,
+    -357,
+    -3432,
+    -3543,
+    -303
+   ],
+   "mesh": "/Game/SciFi_Cliff/Meshes/Pipes/SM_pipe_02",
+   "aco": false,
+   "vis": true,
+   "prof": "NoCollision"
+  },
+  "Court_HeatMain_S_10": {
+   "box": [
+    -5281,
+    -3597,
+    -357,
+    -4400,
+    -3543,
+    -303
+   ],
+   "mesh": "/Game/SciFi_Cliff/Meshes/Pipes/SM_pipe_02",
+   "aco": false,
+   "vis": true,
+   "prof": "NoCollision"
+  },
+  "Roof_DeckEdges": {
+   "box": [
+    5300,
+    -5500,
+    1994,
+    12600,
+    5500,
+    2007
+   ],
+   "mesh": "/Game/BombingRun/Induction/Roof/SM_DeckEdges",
+   "aco": false,
+   "vis": true,
+   "prof": "NoCollision"
+  },
+  "Roof_Switchgear": {
+   "box": [
+    9294,
+    -906,
+    1998,
+    9706,
+    906,
+    2300
+   ],
+   "mesh": "/Game/BombingRun/Induction/Roof/SM_Switchgear",
+   "aco": false,
+   "vis": true,
+   "prof": "NoCollision"
+  },
+  "Roof_Exchangers": {
+   "box": [
+    12098,
+    -2700,
+    1998,
+    12300,
+    2800,
+    2392
+   ],
+   "mesh": "/Game/BombingRun/Induction/Roof/SM_Exchangers",
+   "aco": false,
+   "vis": true,
+   "prof": "NoCollision"
+  },
+  "CX_Walls": {
+   "box": [
+    5360,
+    -614,
+    0,
+    7221,
+    614,
+    893
+   ],
+   "mesh": "/Game/BombingRun/Induction/CoolantExchange/Recovery/SM_CX_HXWalls",
+   "aco": false,
+   "vis": true,
+   "prof": "NoCollision"
+  },
+  "CX_Spine": {
+   "box": [
+    7177,
+    -3000,
+    0,
+    8040,
+    2500,
+    361
+   ],
+   "mesh": "/Game/BombingRun/Induction/CoolantExchange/SM_CX_Spine",
+   "aco": false,
+   "vis": true,
+   "prof": "NoCollision"
+  },
+  "CX_HX_Socket": {
+   "box": [
+    5600,
+    600,
+    0,
+    7200,
+    5500,
+    400
+   ],
+   "mesh": "/Game/BombingRun/Induction/CoolantExchange/Recovery/SM_CX_HXSocket",
+   "aco": false,
+   "vis": true,
+   "prof": "NoCollision"
+  },
+  "CX_HX_Recovery": {
+   "box": [
+    5839,
+    -496,
+    50,
+    7197,
+    860,
+    626
+   ],
+   "mesh": "/Game/BombingRun/Induction/CoolantExchange/Recovery/SM_CX_Recovery",
+   "aco": false,
+   "vis": true,
+   "prof": "NoCollision"
+  }
+ },
+ "sha": {
+  "Tools/Art/induction_geometry.py": "af75997a8686ae9ce4ad21923891366fbcaad7185ff795dc5cf780c3b5c9847e",
+  "Tools/Art/induction_kit.py": "67b5e8bda4d3b4dee3e3c54e89a02a810e4941667796c3560438e070d8deb3a8",
+  "Tools/Art/roof_pass.py": "ae58dfbc3182f39b5d1bf94ac0a7e668d82fc8d6085cdf6869ca3c256f936351",
+  "Tools/Art/court_pass.py": "0967c8cb872dadef015758aec67dbd264bd6ecb501792dadc92685edd4014fcb",
+  "Tools/Art/TransformerHall/fidelity.py": "3618dc80dc56b7a1be93bc2dec5b321ae2bf8aa39cf851de533213f39b21df7b",
+  "Tools/Art/TransformerHall/transformer_hall.py": "96888ce13043c3cc0daf02033d65ab5f5cdd40616bb662e87489a54a2487af44",
+  "Tools/Art/LowerFoyer/coolant_exchange.py": "77f01ae0d68f87f4ed425b128e2dd2e4037b05836acb3d58831a411485b50e5e",
+  "Tools/Art/LowerFoyer/recovery.py": "3bee24c4b6aca3c6d9810649d9f1c76862b01e60c321aa1c0baeb9999cd9b188",
+  "Content/BombingRun/Induction/CoolantExchange/Recovery/SM_CX_HXSocket.uasset": "318cf50df506c2e414beeeb5d5e29b75cc628b99498ed6e2455c25d046f0dfd7",
+  "Content/BombingRun/Induction/CoolantExchange/Recovery/SM_CX_HXWalls.uasset": "f75a140094e79ef4cc57a9455cbdabe12cd5b4023b717330d8bb7368f78886ce",
+  "Content/BombingRun/Induction/CoolantExchange/Recovery/SM_CX_Recovery.uasset": "c1d81f5005be59083becf1e7923a7e40a1491ff85cf1e6dc7b63bc68f5c5ce74",
+  "Content/BombingRun/Induction/CoolantExchange/SM_CX_Spine.uasset": "cd5ff2bc9ddd207f73622292435f779b5868138207418fc20e3b2337e7e90dab",
+  "Content/BombingRun/Induction/Court/SM_Channel_N.uasset": "eea142d0b1194d839c5e337ec9de2f0717a5130d7f4a4716e4d8e2f84718b9c8",
+  "Content/BombingRun/Induction/Court/SM_Channel_S.uasset": "b9ac0190515387f41900f0197f28be81e1883dac97ebf75586129d39861e95f0",
+  "Content/BombingRun/Induction/Roof/SM_DeckEdges.uasset": "1898bd03f21d58f6e591cfd3f1ee4bf3c5556580d8f45e01e5897e93709aa9a8",
+  "Content/BombingRun/Induction/Roof/SM_Exchangers.uasset": "dc17ea500a87126f238d3795016aaa38f85c83b77d20d57e6bf7ce5d3cace0d2",
+  "Content/BombingRun/Induction/Roof/SM_Switchgear.uasset": "f3538120f6055d62d9b542787b66bf17f73e82fa299d289f9fb86a88858c11aa",
+  "Content/SciFi_Cliff/Meshes/Pipes/SM_pipe_02.uasset": "63fd05e8927b9900c7ed4de160881153db8be15f55251c1ebad4bc40bde5887b"
+ }
+}
