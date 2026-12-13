@@ -5,7 +5,8 @@ import runpy
 
 import unreal as ue
 
-kit = runpy.run_path(str(Path(__file__).with_name('induction_chamber.py')))
+kit = runpy.run_path(str(Path(__file__).with_name('induction_chamber.py')),
+                     init_globals={'MAP_GUARD': globals().get('MAP_GUARD', True)})
 Assembly = kit['Assembly']
 actors, assets, levels = (kit[k] for k in ('actors','assets','levels'))
 palette = kit['palette']
@@ -116,8 +117,10 @@ def west_entry():
             (center+285,653),(center-285,653)])
     # Retain both walkable roof footprints. The cantilever thins at its free end.
     a.prism('Stone','z',854,900,[(1300,-3100),(2900,-3100),(2900,-2100),(1300,-2100)])
-    a.prism('Stone','y',-2900,-2100,[(800,867),(855,835),(1230,801),(1300,800),
-                                     (1300,900),(800,900)])
+    # 1 cm inside the relay deck's sides and 1 cm past its end: in the blue fidelity map the deck's last 5 m sits exactly
+    # in this cantilever, and their shared faces flickered along the deck's edge band (2026-12-13, Claude)
+    a.prism('Stone','y',-2899,-2101,[(800,867),(855,835),(1230,801),(1301,800),
+                                     (1301,900),(800,900)])
     for y0,y1 in ((-2885,-2810),(-2235,-2150)):
         a.prism('Steel','y',y0,y1,[(840,856),(1300,694),(1300,802),(910,852)])
     # A folded collar projects from the threshold. Its two ends bear directly on the shoes.
@@ -130,6 +133,27 @@ def west_entry():
     a.prism('Steel','x',1147,1170,[(center-208,702),(center+208,702),
                                    (center+221,722),(center-221,722)])
     return a
+
+
+def rebake_vault():
+    """Rebuild SM_TowerEntryVault from west_entry() into the existing asset: placed actors, their transforms, material
+    overrides and collision are left alone, and the slot materials come from the asset. Returns (tris before, after)."""
+    sm=ue.load_asset(base+'/Meshes/SM_TowerEntryVault')
+    assert sm
+    slots={str(s.material_slot_name):s.material_interface for s in sm.get_editor_property('static_materials')}
+    a=west_entry()
+    assert list(a.parts)==list(slots), (list(a.parts),list(slots))
+    mesh=ue.DynamicMesh()
+    for index,(verts,norms,uvs,tris) in enumerate(a.parts.values()):
+        mesh.append_buffers_to_mesh(ue.GeometryScriptSimpleMeshBuffers(vertices=verts,normals=norms,uv0=uvs,triangles=tris),index)
+    before=sm.get_num_triangles(0)
+    opts=ue.GeometryScriptCopyMeshToAssetOptions(enable_recompute_normals=False,enable_recompute_tangents=True,
+                                                 replace_materials=True,new_materials=[slots[k] for k in a.parts])
+    _,outcome=ue.GeometryScript_AssetUtils.copy_mesh_to_static_mesh(mesh,sm,opts,ue.GeometryScriptMeshWriteLOD(),False)
+    assert outcome==ue.GeometryScriptOutcomePins.SUCCESS, str(outcome)
+    sm.set_editor_property('static_materials',[ue.StaticMaterial(material_interface=slots[k],material_slot_name=k) for k in a.parts])
+    assert assets.save_loaded_asset(sm)
+    return before,sm.get_num_triangles(0)
 
 
 def bridge():

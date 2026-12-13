@@ -16,8 +16,10 @@ actors = ue.get_editor_subsystem(ue.EditorActorSubsystem)
 levels = ue.get_editor_subsystem(ue.LevelEditorSubsystem)
 assets = ue.get_editor_subsystem(ue.EditorAssetSubsystem)
 world = ue.get_editor_subsystem(ue.UnrealEditorSubsystem).get_editor_world()
-assert world.get_path_name().split('.')[0] == MAP
-assert levels.get_current_level().get_outer().get_path_name().split('.')[0] == MAP
+# MAP_GUARD=False (runpy init_globals) only lends the kit to an in-place asset rebake, e.g. induction_gate.rebake_vault()
+if globals().get('MAP_GUARD', True):
+    assert world.get_path_name().split('.')[0] == MAP
+    assert levels.get_current_level().get_outer().get_path_name().split('.')[0] == MAP
 foundry = '/Game/BombingRun/Materials/Foundry/MI_Foundry_'
 palette = {}
 
