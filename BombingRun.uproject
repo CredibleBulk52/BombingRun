@@ -17,10 +17,6 @@
 	],
 	"Plugins": [
 		{
-			"Name": "NiagaraFluids",
-			"Enabled": true
-		},
-		{
 			"Name": "ModelingToolsEditorMode",
 			"Enabled": true,
 			"TargetAllowList": [
@@ -41,6 +37,14 @@
 		},
 		{
 			"Name": "FullBodyIK",
+			"Enabled": true
+		},
+		{
+			"Name": "AllMetaHumanToolsets",
+			"Enabled": true
+		},
+		{
+			"Name": "NiagaraFluids",
 			"Enabled": true
 		},
 		{
