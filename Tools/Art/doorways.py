@@ -173,8 +173,12 @@ def gate_hardware_v2():
     for y, cap in ((-2650, 3650), (2700, 3320)):
         for offset in (-470, 470):
             cy = y + offset
-            P('Ink', 2552, 2790, cy - 115, cy + 115, 6, 480, 26)
-            a.prism('Steel', 'y', cy - 80, cy + 80, [(2510 + D, 14), (2790 + D, 14), (2850 + D, 820), (2736 + D, 725)])
+            # top 1 cm over the north tower plinth's top (Facade_TowerPlinth, z 480), which it used to share and flicker
+            # with; the south tower has no plinth, so both stay alike (2026-12-13, Claude)
+            P('Ink', 2552, 2790, cy - 115, cy + 115, 6, 481, 26)
+            # 1 cm narrower each side: the south tower's outer leg used to share its outer face (y -3200) with the
+            # Block_62 wall and flickered there (2026-12-13, Claude)
+            a.prism('Steel', 'y', cy - 79, cy + 79, [(2510 + D, 14), (2790 + D, 14), (2850 + D, 820), (2736 + D, 725)])
             for z in (190, 600, 1250, 1850, 2440):
                 x = 2635 + z * .085
                 P('Steel', x - 47, x, cy - 79, cy + 79, z, z + 56, 8)
@@ -189,6 +193,26 @@ def gate_hardware_v2():
         P('Rib', 2933, 3035, y, y + 227, 2550, 2675, 19)
         P('Brass', 2927, 2935, y + 26, y + 54, 2590, 2634, 4)
     return a
+
+
+def rebake_in_place(asm):
+    """Rebuild one baked Door_ mesh into its existing asset: the placed actor, its transform, collision settings and the
+    level are left alone, and slot materials come from the asset. Returns (triangles before, triangles after)."""
+    sm = ue.load_asset(MESH_DIR + '/SM_' + asm.name)
+    assert sm, asm.name
+    slots = {str(s.material_slot_name): s.material_interface for s in sm.get_editor_property('static_materials')}
+    assert list(asm.parts) == list(slots), (list(asm.parts), list(slots))
+    mesh = ue.DynamicMesh()
+    for index, (verts, norms, uvs, tris) in enumerate(asm.parts.values()):
+        mesh.append_buffers_to_mesh(ue.GeometryScriptSimpleMeshBuffers(vertices=verts, normals=norms, uv0=uvs, triangles=tris), index)
+    before = sm.get_num_triangles(0)
+    opts = ue.GeometryScriptCopyMeshToAssetOptions(enable_recompute_normals=False, enable_recompute_tangents=True,
+                                                   replace_materials=True, new_materials=[slots[k] for k in asm.parts])
+    _, outcome = ue.GeometryScript_AssetUtils.copy_mesh_to_static_mesh(mesh, sm, opts, ue.GeometryScriptMeshWriteLOD(), False)
+    assert outcome == ue.GeometryScriptOutcomePins.SUCCESS, str(outcome)
+    sm.set_editor_property('static_materials', [ue.StaticMaterial(material_interface=slots[k], material_slot_name=k) for k in asm.parts])
+    assert db.save_loaded_asset(sm)
+    return before, sm.get_num_triangles(0)
 
 
 def slot_materials(actor):
