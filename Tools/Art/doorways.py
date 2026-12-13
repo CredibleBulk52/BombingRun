@@ -347,6 +347,10 @@ def stage_gate01():
         bake(gate_b1_v2(centre=True), dict(mats, **old_b1), rec)
         bake(gate_hardware_v2(), dict(mats, **old_hw), rec)
         bake(gate01_portal(), mats, rec)
+        # the spandrel cladding over the gates and the tower-front hardware stand up to 1 m proud of the blockout:
+        # they collide as their own triangles; neither reaches into a gate's clear opening (2026-12-13, Claude)
+        runpy.run_path(str(Path(__file__).parent / 'Collision' / 'exterior_fit.py'))['solidify'](
+            ['Door_GateB1v2', 'Door_GateHardwareV2'], save=False)
         # 2. the designation moves onto the header fascia
         move(rec, labels['Induction_UpperGateMark'], (FACE_X - 130, 1400, TOP + 142), 180)
         # 3. whole kit pieces, mounted on the frame (all outside the opening)

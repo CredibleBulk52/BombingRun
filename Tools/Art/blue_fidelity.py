@@ -588,6 +588,11 @@ def bridge():
         for s in (-1.0, 1.0):
             knee(a, xc, s)
     P.bake(a)
+    # 2026-12-13 (Claude): the girders, soffit truss and knee braces stood clear of the deck blockout with no
+    # collision; they now collide as their own triangles (no jump pad arc passes under the bridge)
+    import runpy
+    runpy.run_path(os.path.join(os.path.dirname(__file__), 'Collision', 'exterior_fit.py'))['solidify'](
+        ['BF_Bridge_GantryKept', 'BF_Bridge_GantryKnees'], save=False)
     REPORT['bridge'] = (kept, total)
 
 
