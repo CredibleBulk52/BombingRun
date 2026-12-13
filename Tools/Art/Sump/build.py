@@ -92,7 +92,7 @@ labels={
  'Race':[('<  CORE',(8473,-1211,-309),-90,40),('RETURN   >',(8318,-1360,-315),0,27)],
  'Outlet':[('SUMP   /   05',(8814,-1355,-122),0,26),('OUTFALL',(8686,-1355,-122),180,26)]}
 for cy in (-1400,1450):
-    for dy,txt in ((-458,'<   RAMP' if cy<0 else '<   BORE'),(0,'CORE   /   02'),
+    for dy,txt in ((-458,'<   RAMP' if cy<0 else '<   BORE'),(0,'Z1   CORE'),   # one goal-room name (wayfinding standard)
                    (458,'BORE   >' if cy<0 else 'RAMP   >')):
         labels['Outlet'].append((txt,(9282,cy+dy,-325),180,29))
 for y,yaw in ((-3179,90),(3279,-90)):

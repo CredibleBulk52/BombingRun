@@ -509,7 +509,8 @@ def side_portal(a):
 
 
 def end_wall(a):
-    """East end wall (x 10300): clad, with a chevron panel that points back along the hall to the core access."""
+    """East end wall (x 10300): clad, with a dark panel. Its chevrons pointed at the dead end and were removed
+    (2026-12-13, wayfinding standard: no arrows on dead-end walls)."""
     x = XE
     a.box('Ink', x - 1, x, YS, YN, 480, CEIL - 20)
     a.box('Ink', x - 4, x, YS, YN, F, 480)
@@ -520,9 +521,6 @@ def end_wall(a):
     a.box('Steel', x - 6, x, YS, YN, CEIL - 20, CEIL)
     a.box('Graphite', x - 10, x - 3, 3800, 4200, 620, 860, cut=20)
     a.box('Steel', x - 11, x - 10, 3810, 4190, 630, 850, cut=16)
-    for cy in (3930, 4070):                                                         # chevrons pointing -y (core)
-        a.xprism('Glow', x - 12, x - 11, [(cy + 30, 680), (cy + 55, 680), (cy + 5, 740), (cy + 55, 800), (cy + 30, 800),
-                                          (cy - 20, 740)])
 
 
 def link(a, key, sol):

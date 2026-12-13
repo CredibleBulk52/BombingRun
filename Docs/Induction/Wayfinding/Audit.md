@@ -1,10 +1,10 @@
 # Blue base wayfinding audit
 
-13 December 2026, working map `Lvl_BRInduction_BlueFidelity`. Read-only: nothing in the map changed.
+13 December 2026, working map `Lvl_BRInduction_BlueFidelity`. The audit itself was read-only; the fixes came afterwards and are summarised in [After the wayfinding pass](#after-the-wayfinding-pass) at the end.
 
-- [Plan view](Plan.svg): every route cue numbered, coloured by verdict, with an arrow for the way it points.
+- [Plan view](Plan.svg): every route cue numbered, now showing the state after the pass, plus the new signs and chevrons.
 - [Screenshots](shots/): twelve player-height views (W01 to W12). The editor camera was put back afterwards.
-- [Draft convention](Convention_Draft.md): the proposed single style. It needs your approval before anything is changed.
+- [Standard](Standard.md): the approved single style (it began as the draft convention).
 
 ## How this was checked
 
@@ -136,3 +136,39 @@ These are the dashed circles on the plan.
 - Direction checks for #16 and #18 come from the sign transforms. The shot cameras didn't catch those signs, so look at them in Play.
 - It does not check sightlines while moving at speed, or what Red's base looks like (the stage-1 markers are mirrored there).
 - Text fonts were not compared; all signs use TextRender components.
+
+## After the wayfinding pass
+
+Applied the same day by `Tools/Art/Wayfinding/wayfinding.py` (stages `kit`, `rebake`, `place`, `verify`; `revert` undoes it from `record.json`). Screenshots `S01`, `S05`–`S07`, `S09` and `S10` show new signs square-on, and `A03`–`A11` show the floor chevrons. The four south-facing signs (Gate 01, D3, D4 and the crawl mouth) don't show in the editor's screenshot capture from a distance, though they render up close. You checked them in Play on 13 December and they show there, so their screenshots were left out.
+
+**Fixed at the source** (a rebuild won't bring them back):
+- #1 the transformer hall floor arrow is gone (SM_TH_Floor rebuilt);
+- #5 the pump hall end-wall chevrons are gone (SM_PH_Finishes rebuilt);
+- #3 now reads `CONTAINMENT  02`, and the diagnostic label `CONTAINMENT  02   FIELD MONITOR`.
+
+**Placed:** ten eye-height signs (dark panel, amber rule, room line, `CORE`, amber chevron):
+- the four inbound doors: D1, Gate 01, D3 and D4;
+- the transformer hall's east end;
+- the side entry, which replaces #6 at 6.5 m;
+- the switchback, which replaces #16 (its arrow pointed the wrong way);
+- the GW-1 portal;
+- the sump's crawl stairs and crawl mouth, which replace Codex's typed `CORE   >` and `<  CORE`.
+
+There are also four amber chevron sets: the transformer hall turn, the top of the L0 stair, the B-1 arrival, and the bridge to the receiver. The side entry (#7) and the GW-1 portal already had chevron sets that point the right way, so they didn't get a second one.
+
+**Re-worded or hidden:**
+- `CORE / 02` became `Z1   CORE` everywhere: the west gallery label and the two sump outfall labels. `CORE / 02 + SYSTEMS` became `Z1   CORE + SYSTEMS`.
+- `CORE  GALLERY` (#19) became `GW-1   GALLERY`, because the gallery is not the goal.
+- `<  SERVICE` (#18) lost its arrow.
+- The sump's `RETURN   >` exit arrow is hidden.
+
+**Re-run check** (`verify` stage):
+- Every visible text that says CORE now means the goal.
+- Every sign has all four parts and stands 0.8 cm off its wall. Every chevron set sits 0.5 cm above the surface under it.
+- All five hidden cues are hidden and all eight re-worded labels read as intended.
+- No collision was added or changed.
+
+**Left as they are, for you to decide:**
+- Codex's junction signs (#10 to #13) and the sump outfall's `<  RAMP` / `BORE  >` route labels. They point along the routes to the goal, and are the model the standard follows.
+- Codex's three white floor chevron sets in the concourse (one at the GW-1 portal). They point the right way, but they are white, not amber.
+- The side-entry jamb triangles (#7b), the high decorative names (#4, #9, #15), and the goal-chamber lore text (#23).

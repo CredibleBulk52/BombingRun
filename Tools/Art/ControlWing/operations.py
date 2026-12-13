@@ -759,7 +759,7 @@ def signs():
     put('<  SERVICE',(6808,-2000,627),0,19)
     put('VT    01',(7300,-3091,572),90,53)
     put('ROOF   TRANSFER',(7300,-3091,520),90,17)
-    put('03    /    OPS     >',(3813,-1794,575),0,32)
+    put('<    03    /    OPS',(3813,-1794,575),0,32)   # was '>': the turn to D4 is to the reader's left (wayfinding audit 2026-12-13)
     put('D4    /    ACCESS',(3813,-1300,575),0,28)
 
 def lighting():

@@ -756,7 +756,7 @@ def signs():
         t.set_vertical_alignment(u.VerticalTextAligment.EVRTA_TEXT_CENTER)
         t.set_collision_profile_name('NoCollision')
     put('Charge','I N D U C T I O N',(10686,0,288),180,38)
-    put('West','CORE   /   02',(9681,0,1320),0,115)
+    put('West','Z1   CORE',(9681,0,1320),0,115)   # one goal-room name (wayfinding standard 2026-12-13)
     for s in (-1,1):
         put('Zone'+str(s),'02',(12325,s*2496,1490),180,236)
         put('Unit'+str(s),'INDUCTION    /    BLUE',(12322,s*2524,1243),180,45)

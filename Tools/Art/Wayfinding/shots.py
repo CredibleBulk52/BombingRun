@@ -56,3 +56,22 @@ async def capture(call_tool, names=None, warm=1):
         les.editor_set_game_view(game_view)
         ues.set_level_viewport_camera_info(loc, rot)
     return done
+
+
+# after placement: one view per new sign or chevron set
+AFTER = {
+    'A01': ('A01_D1_inbound', (5600, 0, 170), (0, 0)),
+    'A02': ('A02_Gate01_inbound', (5450, 1300, 570), (0, 60)),
+    'A03': ('A03_TH_east_end', (7750, 1400, 570), (-14, 15)),
+    'A04': ('A04_D3_inbound', (5450, 4000, 570), (0, 35)),
+    'A05': ('A05_PH_side_entry', (8600, 4100, 570), (-8, -10)),
+    'A06': ('A06_PH_end_wall', (9500, 4000, 570), (0, 0)),
+    'A07': ('A07_Z3_D4_inbound', (5350, -1200, 570), (0, 50)),
+    'A08': ('A08_Z3_switchback', (4400, -1850, 570), (0, 175)),
+    'A09': ('A09_L4E_to_GW1', (7600, -1700, 570), (-6, 0)),
+    'A10': ('A10_PH_L0_top', (7550, 3550, 570), (-15, 40)),
+    'A11': ('A11_bridge', (14150, 300, 570), (-20, 200)),
+    'A12': ('A12_sump_header', (8300, -2925, -30), (0, 0)),
+    'A13': ('A13_sump_race', (8473, -1500, -360), (0, 90)),
+}
+SHOTS.update(AFTER)

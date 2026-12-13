@@ -1,63 +1,53 @@
-# Wayfinding convention: draft for approval
+# Wayfinding standard
 
-One page. It applies to the blue base interior and its entrances. The red base gets the same, mirrored. Nothing here is built yet.
+Approved 13 December 2026. It applies to the blue base interior and its entrances; the red base gets the same, mirrored.
+
+Your three decisions:
+- no exit arrows;
+- one script covers every area, Codex's included (route markers only);
+- big room names stay high over doorways as decoration, with route signs at eye height.
+
+Built by `Tools/Art/Wayfinding/wayfinding.py`.
 
 ## 1. What gets signed
 
-There are only four kinds of destination. Anything else is equipment and gets an equipment label (rule 6).
-
-| Destination | Word on signs | Used for |
-|---|---|---|
-| The goal | **CORE** | The route to the receiver, and nothing else. No "core feed", "core monitoring" or "core status" on signs. |
-| The way out | **EXIT** plus the door: `EXIT  D1 COURT`, `EXIT  GATE 01`, `EXIT  D3`, `EXIT  D4` | The route back to the field. |
-| The next room on the route | The room name from the survey: `PUMP HALL`, `TRANSFORMER HALL`, `SUMP`, `CONTROL WING`, `CORE GALLERY` | Junctions with more than one route to the core. |
-| Movement aids | `ROOF` (pad), `SERVICE` (L9 hatch), `BRIDGE` (receiver bridge) | Only where they change the route. |
-
-The goal chamber gets one name, **CORE**. Its code is `Z1`, so signs read `Z1 CORE`. Retire TEST CELL, CATCHER, C-02 and INDUCTION as names.
+- **The goal is the only destination with arrows.** It is called **CORE** and nothing else is: no "core feed", "core access" or "core status" on anything a player reads as a sign.
+- The goal room's name is **Z1 CORE**. Retire CORE / 02, TEST CELL, CATCHER, C-02 and INDUCTION as names for it. Lore text that does not say CORE can stay.
+- There are no exit arrows. Doors keep their names (`D1 / COURT`, `GATE 01`) as plain labels.
+- Room names come from the survey and go on the sign's top line, with the zone code: `L4-C   PUMP HALL`.
 
 ## 2. One floor-arrow style
 
 - **Shape:** a set of three flat chevrons, 60 cm wide, inset flush in the floor, with 40 cm between chevrons. No block arrows, and no arrows made from triangles.
-- **Colour:**
-  - **amber** (the energy ball's colour) means towards the CORE;
-  - **cool white** means towards an EXIT.
-  - Nothing else uses these colours on the floor.
+- **Colour:** amber (the energy ball's colour), meaning "towards the CORE". Nothing else uses amber chevrons on the floor.
 - **Where:** only at a decision point (a junction, a door, the top of a stair or ramp), placed 2 to 4 m before the turn, aimed along the walking line after the turn. Never on a straight run, and never pointing at a wall.
-- **Floor lines** stay as the connector between decision points, in the same two colours: amber to the core, white to exits. Zone accent colours (teal, cobalt) can stay on walls and trim, but not as floor lines.
+- **Floor lines** already in place (the transformer hall's blue runway, the lower level's amber and teal lines) stay as room decoration. New route cues are amber chevrons only.
 
 ## 3. One wall-sign style
 
 ```
  ┌──────────────────────────────────┐
- │ L4-C  PUMP HALL                  │   zone code + room you are in (small, 12 cm)
- │ ◀  CORE                          │   destination lines: arrow first or last, on the side it points
- │ EXIT  D3  ▶                      │   (22 cm caps)
+ │ L4-C   PUMP HALL                 │   zone code + room you are in (12 cm)
+ │      CORE   ▶                    │   CORE (24 cm) with an amber chevron on the side it points
  └──────────────────────────────────┘
 ```
 
-- A dark graphite panel with a thin amber or white edge that matches the first destination. White text in one font.
-- The arrow is a chevron mesh, not a typed `<` or `>`, in the colour of its destination: amber for CORE, white for EXIT.
+- A dark panel with a thin amber rule along the top, standing 0.8 cm off the wall. Text in the lower level's font, material and colour (copied from Codex's junction sign).
+- The arrow is an amber chevron mesh, not a typed `<` or `>`: left, right, or up for "straight ahead".
 - **Mounting:** centre 2.4 m above the local floor (between 2.2 and 2.8 m). It goes on the wall facing the player as they approach, square to the direction of travel. Above 3 m only as a repeat of an eye-height sign.
 - Big room-name lettering over a doorway is allowed as decoration, but it never carries an arrow.
 
 ## 4. Placement rules
 
-1. **Every door into the base, inbound:** one sign just inside, with `CORE` plus the next room. Outbound: `EXIT` plus the door name above the opening.
+1. **Every door into the base, inbound:** one sign just inside, pointing to the CORE.
 2. **Every junction with two or more choices:** one sign on the far wall of the junction, read on approach, plus floor chevrons for the CORE branch.
 3. **Dead-end walls never carry arrows.** If a room ends at a wall, the end wall gets the room name only, or `◀ CORE` pointing back along the room when the core is behind the player.
 4. **A level change** (stair, ramp, drop, pad) gets a sign at the top and the bottom saying where it goes.
-5. **The goal chamber:** each arrival point (side entry, west gallery, crawl mouth) gets `BRIDGE / CORE` with an arrow towards the east gallery bridge. The goal stairs get `GALLERY ▲` / `FLOOR ▼`.
+5. **The goal chamber:** the walkway to the receiver (the only walking route to the goal) carries amber chevrons.
 6. **Equipment labels** (T1, P-101, R/02, B-1, V-304, screen captions) are small (8 cm or less), stencil-style, set on the equipment itself, and never include an arrow or a destination word.
 
 ## 5. Ownership
 
-- One script owns every route marker: `Tools/Art/Wayfinding/wayfinding.py`. It places the signs and floor chevrons from a single list of positions, so the whole set can be rebuilt or mirrored for the red base.
-- The existing direction signs are hidden, not deleted, until this set is approved in Play.
-- **Codex's areas** (CX, Z3, Z1): Codex places its own signs from the same spec, or this script covers them if you prefer. Either way it is the same style.
-- The stage-1 `Blue_Route_*` glow bars are hidden in the working map once the new set is in. The team banners stay.
-
-## 6. Decisions for you
-
-1. Amber for core and white for exits, or use team colours (blue to the core in the blue base)?
-2. Should the script cover Codex's areas too, or should Codex do its own from this spec?
-3. Keep the big decorative room names high over doorways (e.g. `TRANSFORMER HALL`), or bring everything down to eye height?
+- `Tools/Art/Wayfinding/wayfinding.py` owns every route marker in every area, Codex's included: signs, floor chevrons, the cues it hides and the labels it re-words. All of it is recorded in `record.json`, so `revert` restores the map exactly.
+- The build scripts that baked wrong arrows were fixed at the source, so a rebuild won't bring them back. The scripts are `TransformerHall/transformer_hall.py` (floor arrow), `PumpHall/pump_hall.py` (end-wall chevrons), and Codex's `ControlWing/operations.py` and `InductionCore/core.py` (one string each).
+- New areas (for example the sump pass) use this kit and add their entries to the lists at the top of the script, rather than placing their own arrows.

@@ -905,7 +905,8 @@ def floor(a):
     for rx0, rx1 in ((T1[0], T1[1]), (T2[0], T2[1])):
         a.box('Ink', rx0 + 10, rx1 - 10, YS, YS + 64, 398, 403.6)
         a.box('Grille', rx0 + 20, rx1 - 20, YS + 6, YS + 58, 398, 403.9)
-    # central tread strip (as on the ramp), ending in a north-pointing arrow at the junction
+    # central tread strip (as on the ramp). Its end arrow pointed east into the containment unit and was removed
+    # (2026-12-13, wayfinding standard): the runway lines and Tools/Art/Wayfinding's chevrons carry the turn north
     sx1 = 8250.0
     a.box('Ink', x0, sx1, 1345, 1455, 398, 403.7)
     x = x0 + 20
@@ -916,7 +917,6 @@ def floor(a):
             a.box('Lamp', x + 27, x + 31, 1360, 1440, 403.7, 404.0)
         x += 40
         i += 1
-    a.zprism('Bone', 403.7, 404.4, [(8300, 1360), (8460, 1360), (8460, 1300), (8560, 1400), (8460, 1500), (8460, 1440), (8300, 1440)][::1])
     # runway lines: y 1150 and 1650, turning north into the east link
     for ly, tx in ((1150.0, 8520.0), (1650.0, 8280.0)):
         a.box('Glow', x0, tx - 40, ly - 2, ly + 2, 403, 403.9)
@@ -940,7 +940,7 @@ def signage(rec):
             ('TH_Mark_Hall', 'TRANSFORMER HALL  B', (RIBS[0] + RW + 5, 1400, 1268), 0, 62),
             ('TH_Mark_T1', 'T1', ((T1[0] + T1[1]) / 2, 845, 680), 90, 60),
             ('TH_Mark_T2', 'T2', ((T2[0] + T2[1]) / 2, 845, 680), 90, 60),
-            ('TH_Mark_Core', 'CORE FEED  02', (XE - 6, 1400, 1520), 180, 56),
+            ('TH_Mark_Core', 'CONTAINMENT  02', (XE - 6, 1400, 1520), 180, 56),
             ('TH_Mark_Switch', 'B-02  SWITCHROOM', ((DN[0] + DN[1]) / 2, YN - 6, DN[3] + 60), -90, 22)):
         a = eas.spawn_actor_from_class(ue.TextRenderActor, ue.Vector(*loc), ue.Rotator(roll=0, pitch=0, yaw=yaw))
         a.set_actor_label(name)
@@ -985,7 +985,7 @@ def small_print(rec, rc):
         else:
             for k, (line, sz) in enumerate((('DANGER', 5.2), ('DO NOT', 4.2), ('OPERATE', 4.2), ('MEN AT WORK', 2.8))):
                 items.append(('TH_Tag%d' % k, line, (cxm, yf + 2.6, 732 - k * 8.5), -90, sz, DARK))
-    items.append(('TH_DiagLabel', 'CORE FEED 02   CONTAINMENT', (8328, YS + 26.8, 774.5), 90, 5, DARK))
+    items.append(('TH_DiagLabel', 'CONTAINMENT  02   FIELD MONITOR', (8328, YS + 26.8, 774.5), 90, 5, DARK))
     out = []
     for name, text, loc, yaw, size, col in items:
         a = eas.spawn_actor_from_class(ue.TextRenderActor, ue.Vector(*loc), ue.Rotator(roll=0, pitch=0, yaw=yaw))
@@ -1252,7 +1252,7 @@ def stage_rebake():
     mats = {k: ue.load_asset(p) for k, p in MATS.items()}
     mats['Amber'] = amber()
     mats.update(FD['materials'](False))
-    fns = dict(Walls=(walls, (7000, 1400, 1000)), Aperture=(aperture, (XE - 4, 1400, 930)))
+    fns = dict(Walls=(walls, (7000, 1400, 1000)), Aperture=(aperture, (XE - 4, 1400, 930)), Floor=(floor, (7000, 1400, 1000)))
     out = {}
     for name in globals().get('REBAKE', ['Walls', 'Aperture']):
         fn, o = fns[name]
