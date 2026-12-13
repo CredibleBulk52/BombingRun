@@ -3,7 +3,7 @@
 The Red base is now a full copy of the completed Blue base, turned 180 degrees about the arena centre, with its own
 crimson team identity. The old, 20 m shorter red base was removed.
 
-- Main map: `/Game/BombingRun/Maps/Induction_Studies/Lvl_BRInduction_TransferCourt` (saved, with the VolcanicDusk_Art sublevel)
+- Main map: `/Game/BombingRun/Maps/Lvl_BRInduction_TransferCourt` (moved here from `Maps/Induction_Studies` on 2026-12-13; streams `Induction_Studies/Lvl_BRInduction_VolcanicDusk_Art`)
 - Recovery point taken before any change: `/Game/BombingRun/Maps/Induction_Milestones/Lvl_BRInduction_Milestone_PreRedBase`
 - Scripts: `Tools/Art/RedBase/` (see "Rebuilding" below)
 - Pictures: `after/` (overheads, `C1_R_core_closeup`, and `pairs/` with Blue on the left and the same view of Red on the right), `before/` (overheads before the change)

@@ -2,7 +2,7 @@
 
 ## Second midfield pass
 
-The current playable level remains `/Game/BombingRun/Maps/Induction_Studies/Lvl_BRInduction_TransferCourt`. See the [shared editor handoff](../ACTIVE_MAP.md).
+The current playable level remains `/Game/BombingRun/Maps/Lvl_BRInduction_TransferCourt`. See the [shared editor handoff](../ACTIVE_MAP.md).
 
 ![Revised distribution court](Distribution.png)
 
@@ -20,7 +20,7 @@ Short local PIE sample at 3494 × 1422, with 100 readings per position. Median a
 
 ![Midfield from above the relay approach](Over.png)
 
-Open **/Game/BombingRun/Maps/Induction_Studies/Lvl_BRInduction_TransferCourt** in Unreal. This playable duplicate includes the same always-loaded volcanic art level as the source. The original **Lvl_BRInduction_VolcanicDusk** and project defaults are unchanged. The recovery copy is **/Game/BombingRun/Maps/Induction_Milestones/Lvl_BRInduction_Milestone_PreTransferCourt**. Both copies share the existing art assets.
+Open **/Game/BombingRun/Maps/Lvl_BRInduction_TransferCourt** in Unreal. This playable duplicate includes the same always-loaded volcanic art level as the source. The original **Lvl_BRInduction_VolcanicDusk** and project defaults are unchanged. The recovery copy is **/Game/BombingRun/Maps/Induction_Milestones/Lvl_BRInduction_Milestone_PreTransferCourt**. Both copies share the existing art assets.
 
 ## Matched views
 
