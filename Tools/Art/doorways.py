@@ -196,30 +196,37 @@ def slot_materials(actor):
     return {str(s.material_slot_name): c.get_material(i) for i, s in enumerate(c.static_mesh.static_materials)}
 
 
-def portal(name, y0, y1, floor, top, jw=170, hh=230, n=14):
+def portal(name, y0, y1, floor, top, jw=170, hh=230, n=14, reveal=True):
     """One deep portal frame on the wall face around an opening (y0..y1, floor..top), with sill and hazard edge.
-    Every piece sits outside the opening and is NoCollision."""
+    Every piece sits outside the opening and is NoCollision. reveal=False leaves out the cobalt jamb reveals and the
+    outer nosing, for a slim frame (small jw) whose jambs are mostly buried in the walls beside it."""
     a = ProfileAssembly(name, (FACE_X, (y0 + y1) / 2, (floor + top) / 2))
     xf, xb = FACE_X - 120, FACE_X + 6          # frame front face, back (tucked into the wall)
     yl, yr = y0 - jw, y1 + jw
     hz = top + hh                                # header top
-    ch = min(110, hh - 40)
+    ch = min(110, hh - 40) if jw > 110 else jw / 2
     # jambs and header as one chamfered ring: outer corners clipped, inner edge exactly on the opening
-    for side in (-1, 1):
+    for side in (-1, 1) if jw > 0 else ():
         y_in = y0 if side < 0 else y1
         y_out = yl if side < 0 else yr
         pts = [(y_in, floor), (y_out, floor), (y_out, hz - ch), (y_out - side * ch, hz), (y_in, hz)]
         a.prism('Steel', 'x', xf, xb, pts)
     a.panel('Steel', 'x', xf, xb, y0, y1, top, hz, 0)
     # cobalt reveal: a team-colour band set into the frame face around the opening
-    for b0, b1 in ((y0 - 46, y0 - 20), (y1 + 20, y1 + 46)):
-        a.panel('Cobalt', 'x', xf - 4, xf, b0, b1, floor + 40, top + 64, 0)
-    a.panel('Cobalt', 'x', xf - 4, xf, y0 - 46, y1 + 46, top + 50, top + 64, 0)
+    if reveal:
+        for b0, b1 in ((y0 - 46, y0 - 20), (y1 + 20, y1 + 46)):
+            a.panel('Cobalt', 'x', xf - 4, xf, b0, b1, floor + 40, top + 64, 0)
+    a.panel('Cobalt', 'x', xf - 4, xf, y0 - (46 if reveal else 0), y1 + (46 if reveal else 0), top + 50, top + 64, 0)
     # light steel nosing on the frame's outer arris, and an ink plinth at the foot of each jamb
     for side in (-1, 1):
         y_out = yl if side < 0 else yr
-        a.panel('Light', 'x', xf - 6, xf, *sorted((y_out, y_out - side * 18)), floor + 140, hz - ch - 10, 0)
-        a.panel('Ink', 'x', xf - 10, xb - 6, *sorted((y_out, y0 if side < 0 else y1)), floor, floor + 120, 6)
+        if reveal:
+            a.panel('Light', 'x', xf - 6, xf, *sorted((y_out, y_out - side * 18)), floor + 140, hz - ch - 10, 0)
+        if jw > 0:
+            # the plinth's inner face stands 1 cm proud of the jamb's (2026-12-13: it shared the jamb's plane and the
+            # foot of every jamb flickered navy/grey)
+            y_in = y0 if side < 0 else y1
+            a.panel('Ink', 'x', xf - 10, xb - 6, *sorted((y_out, y_in - side * 1.0)), floor, floor + 120, 6)
     # header fascia (carries the designation where there is one); a recessed lamp slot lights the threshold
     if hh >= 200:
         a.panel('Ink', 'x', xf - 8, xf, y0 + 60, y1 - 60, top + 80, top + 205, 8)
@@ -284,6 +291,45 @@ def clear_gate01(rec):
     rec.pop('gate01')
 
 
+def centre_portal():
+    # 2026-12-13: header and sill only. The canyon walls (SpatialArt) already flank this opening at y +-300 and its
+    # door posts frame it, so the old 150 cm jambs were buried in the louvred walls, showed through their recesses and
+    # flickered against the wall and post faces at the foot of each side. The header, sill and hazard edge are
+    # unchanged. The opening is the blockout's, so its size for players and the ball is unchanged. The header's soffit
+    # sits at 695, 2 cm below the SpatialArt door lintel (underside 697..700) that it used to share a plane with.
+    return portal('CentrePortal', -298.5, 298.5, 0, 695, jw=0, hh=175, n=8, reveal=False)
+
+
+def gate01_portal():
+    # 2026-12-13: jambs 1.5 cm inside the opening, clear of the blockout faces either side (Block_177 at y 900, the PH
+    # block at y 1900) that they used to sit flush with. No collision of its own, so the opening is unchanged.
+    return portal('Gate01Portal', Y0 + 1.5, Y1 - 1.5, FLOOR, TOP)
+
+
+def stage_gate01_portal():
+    """Rebuild only the Gate 01 frame (same label and asset as stage_gate01 makes)."""
+    ensure_level()
+    labels = own()
+    if 'Door_Gate01Portal' in labels:
+        eas.destroy_actor(labels['Door_Gate01Portal'])
+    rec = dict(spawned=[], assets=[])
+    bake(gate01_portal(), materials(), rec)
+    les.save_current_level()
+    return rec
+
+
+def stage_centre_portal():
+    """Rebuild only the centre door frame (same label and asset as stage_gate01 makes)."""
+    ensure_level()
+    labels = own()
+    if 'Door_CentrePortal' in labels:
+        eas.destroy_actor(labels['Door_CentrePortal'])
+    rec = dict(spawned=[], assets=[])
+    bake(centre_portal(), materials(), rec)
+    les.save_current_level()
+    return rec
+
+
 def stage_gate01():
     ensure_level()
     full = load_record()
@@ -300,7 +346,7 @@ def stage_gate01():
             hide(rec, labels[l])
         bake(gate_b1_v2(centre=True), dict(mats, **old_b1), rec)
         bake(gate_hardware_v2(), dict(mats, **old_hw), rec)
-        bake(portal('Gate01Portal', Y0, Y1, FLOOR, TOP), mats, rec)
+        bake(gate01_portal(), mats, rec)
         # 2. the designation moves onto the header fascia
         move(rec, labels['Induction_UpperGateMark'], (FACE_X - 130, 1400, TOP + 142), 180)
         # 3. whole kit pieces, mounted on the frame (all outside the opening)
@@ -311,7 +357,7 @@ def stage_gate01():
             # work lamps on the header, angled down at the threshold
             kit(rec, 'Gate01Lamp' + side, 'PROP/LAMP/SM_LAMP_03', (xf - 12, Y0 + 170 if side == 'L' else Y1 - 170, TOP + 40), (0, 0, 90), (1.2, 1.2, 1.2))
         # 4. the centre door gets the same frame, sized to its 6 m x 7 m opening (header carries a lit blue line)
-        bake(portal('CentrePortal', -300, 300, 0, 700, jw=150, hh=170, n=8), mats, rec)
+        bake(centre_portal(), mats, rec)
         for side, y in (('L', -170), ('R', 170)):
             kit(rec, 'CentreLamp' + side, 'PROP/LAMP/SM_LAMP_03', (xf - 12, y, 740), (0, 0, 90), (1.1, 1.1, 1.1))
         # door control beside the left jamb, at hand height

@@ -8,12 +8,8 @@ COL_ twin (collision_pass.py), so collision keeps matching. Recorded in zfight_f
                   z 1470, and its sill ends were flush with the wall pilasters at the ceiling line (x 5790..8190)
   TH_Switchgear   +0.5 cm into the wall: its plinth front was flush with the wall skirting at y 1896
   TH_T1Toolcase   +9 cm up: its base sat 9 cm into the T1 ledge (top at z 456)
-  Door_CentrePortal  0.5 % narrower in y about the opening centre (2026-12-13): its jamb faces sat exactly on the
-                  canyon walls at y +-300 and 0.5 cm from the SpatialArt door posts (y -259), so the jambs flickered
-                  where they meet the dark wall panels. Jambs now stand 1.5 cm proud into the opening (no collision of
-                  its own; the blockout keeps the opening size)
-  Door_Gate01Portal  0.3 % narrower in y about the opening centre: jamb faces flush with Block_177 (y 900) and the
-                  PH blockout (y 1900)
+  (Door_CentrePortal: rebuilt slim in doorways.py centre_portal() instead, 2026-12-13)
+  (Door_Gate01Portal: rebuilt 1.5 cm inside its opening in doorways.py gate01_portal() instead, 2026-12-13)
 """
 import json
 
@@ -27,8 +23,6 @@ FIXES = {
     'TH_Clerestory': (0, 0, -0.8, (0.999, 7195.0)),
     'TH_Switchgear': (0, 0.5, 0, None),
     'TH_T1Toolcase': (0, 0, 9.0, None),
-    'Door_CentrePortal': (0, 0, 0, ('y', 0.995, 0.0)),
-    'Door_Gate01Portal': (0, 0, 0, ('y', 0.997, 1400.0)),
 }
 ONLY = globals().get('ONLY')          # optional list of labels to apply
 eas = ue.get_editor_subsystem(ue.EditorActorSubsystem)
