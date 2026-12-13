@@ -25,8 +25,8 @@ art = Path(__file__).resolve().parents[1]
 K = runpy.run_path(str(art / 'InductionCore/core.py'))
 F = K['F']
 A, lathe, ring, tube, ins, obox, load = [K[k] for k in ('A', 'lathe', 'ring', 'tube', 'ins', 'obox', 'load')]
-tri, bolt_row, bolt_ring, norm, cross, add, sub, mul, dot = [F[k] for k in
-    ('tri', 'bolt_row', 'bolt_ring', 'norm', 'cross', 'add', 'sub', 'mul', 'dot')]
+tri, bolt_row, bolt_ring, norm, cross, add, sub, mul, dot, disk = [F[k] for k in
+    ('tri', 'bolt_row', 'bolt_ring', 'norm', 'cross', 'add', 'sub', 'mul', 'dot', 'disk')]
 fit = runpy.run_path(str(art / 'CollisionFit/stage.py'))
 ed = u.get_editor_subsystem(u.EditorActorSubsystem)
 db = u.get_editor_subsystem(u.EditorAssetSubsystem)
@@ -35,9 +35,9 @@ X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
 
 MELT = -1281          # melt bed surface
 PHASES = (-330, 0, 330)
-ZC = -1095            # spine centreline (top -1020, clamps to -1008: under the kill plane)
-H = 150               # lamination height
-LAM, GAP, NLAM = 13, 11, 4
+ZC = -1110            # spine centreline (top -1020, clamps to -1008: under the kill plane)
+H = 180               # lamination height
+LAM, GAP, NLAM = 13, 11, 6
 X0, XB = 9560, 12100  # spine start, first bend
 CROSS = [(9530, 2530), (9960, 2530), (10390, 2530), (10820, 2530), (11530, 980), (11800, 980), (12070, 980)]
 STATIONS = (9745, 10175, 10605, 11175, 11665, 11935)
@@ -180,7 +180,7 @@ def clamp(a, x, y, span):
 
 def station(lo, x):
     """Support frame: refractory piers, an I-beam across the channel and three post insulators."""
-    zb_top = -1250
+    zb_top = -1262
     for yy in (-560, 560):
         lo.box('Oxide', x - 34, x + 34, yy - 34, yy + 34, MELT - 25, zb_top - 26, 6)
         ring(lo, 'Oxide', (x, yy, MELT), Z, -4, 9, 33, 47, n=32)            # crusted collar where the pier meets the melt
@@ -194,8 +194,8 @@ def station(lo, x):
         zi = zb_top
         lo.box('Alu', x - 26, x + 26, y - 26, y + 26, zi, zi + 6, 3)
         bolt_ring(lo, 'Light', (x, y, zi + 6), Z, 20, 4, 2.5, 2.5, 6, .5)
-        ins(lo, 'Porcelain', (x, y, zi + 6), Z, 58, 13, 4, 25, 19, 32)
-        top = zi + 64
+        ins(lo, 'Porcelain', (x, y, zi + 6), Z, 46, 13, 3, 25, 19, 32)
+        top = zi + 52
         lo.box('Alu', x - 22, x + 22, y - 22, y + 22, top, top + 6, 3)
         # cast cradle under the pack, with side cheeks
         lo.box('Steel', x - 30, x + 30, y - span / 2 - 14, y + span / 2 + 14, top + 6, ZC - H / 2, 3)
@@ -208,8 +208,8 @@ def station(lo, x):
 def collectors(lo):
     """Copper collector bars under the grates, in place of the old tubes, each tapped into one phase."""
     offs, span = lam_offsets(2, 14, 10)
-    zc = -1230
-    h = 96
+    zc = -1242
+    h = 76
     sp = lam_offsets()[1]
     for k, (x, yend) in enumerate(CROSS):
         for dx in offs:
@@ -265,6 +265,17 @@ def terminal(hi):
         z = -470 - i * 13
         for yy in (-430, 330):
             hi.box('Ink', x0 - 6, x0, yy, yy + 100, z, z + 6, 1)
+    # gauges either side of the hatch
+    for yy in (-245, 245):
+        ring(hi, 'Alu', (x0 - 6, yy, -505), X, -6, 0, 18, 26, n=32)
+        disk(hi, 'Amber', (x0 - 3, yy, -505), (-1, 0, 0), 0, 19, 32)
+        hi.box('Ink', x0 - 5, x0 - 4, yy - 1.2, yy + 1.2, -508, -490)
+    # team light strip under the roof cap, and hazard chevrons on the plinth
+    hi.box('Lamp', x0 - 18, x0 - 14, -500, 500, -440, -436)
+    for i in range(-20, 20):
+        y0 = i * 26
+        if i % 2 == 0:
+            F['quad'](hi, 'SafetyYellow', [(x0 - 17, y0, -914), (x0 - 17, y0 + 13, -914), (x0 - 17, y0 + 25, -902), (x0 - 17, y0 + 12, -902)], (-1, 0, 0))
     # cable glands dropping from the housing into the core skirt, and an earth bar
     for yy in (-450, -190, 190, 450):
         tube(hi, 'Steel', (x0 + 50, yy, -916), (x0 + 50, yy, -1000), 11, 20)
@@ -272,9 +283,16 @@ def terminal(hi):
     hi.box('CopperDark', x0 - 20, x0 - 14, -480, 480, -884, -874, 1)
     span = lam_offsets()[1]
     for y in PHASES:
-        ring(hi, 'Alu', (x0 - 10, y, ZT), X, -14, 0, 0, 78, n=48)                    # mounting flange
-        bolt_ring(hi, 'Light', (x0 - 24, y, ZT), (-1, 0, 0), 68, 12, 3, 3, 6)
-        ins(hi, 'Porcelain', (x0 - 24, y, ZT), (-1, 0, 0), x0 - 24 - BUSH_X, 30, 6, 56, 46, 40)
+        ring(hi, 'Alu', (x0 - 10, y, ZT), X, -14, 0, 0, 90, n=64)                    # mounting flange
+        bolt_ring(hi, 'Light', (x0 - 24, y, ZT), (-1, 0, 0), 80, 16, 3, 3, 6)
+        ins(hi, 'Porcelain', (x0 - 24, y, ZT), (-1, 0, 0), x0 - 24 - BUSH_X, 36, 6, 66, 55, 48)
+        torus(hi, 'Alu', (BUSH_X + 14, y, ZT), X, 80, 7)                                 # grading ring
+        for deg in (45, 135, 225, 315):                                                  # its three-arm spider
+            q = F['polar']((BUSH_X + 14, y, ZT), X, 0, 76, deg)
+            tube(hi, 'Alu', F['polar']((BUSH_X + 14, y, ZT), X, 0, 38, deg), q, 2.5, 8)
+        # status lamp under each bushing
+        ring(hi, 'Alu', (x0 - 14, y, ZT - 120), X, -4, 0, 0, 16, n=24)
+        lathe(hi, 'Lamp', (x0 - 18, y, ZT - 120), (-1, 0, 0), [(0, 0), (0, 12), (4, 11), (8, 7), (10, 0)], 24)
         ring(hi, 'Alu', (BUSH_X, y, ZT), X, -12, 0, 0, 38, n=32)
         tube(hi, 'CopperDark', (BUSH_X - 34, y, ZT), (BUSH_X - 12, y, ZT), 18, 24)
         # palm joining the pack to the bushing stud
@@ -290,6 +308,11 @@ def terminal(hi):
             ins(hi, 'Porcelain', (xb, y, z + 10), (-1, 0, 0), 20, 7, 1, 13, 11, 24)
     for yy in (-470, 470):
         hi.box('Struct', xb, xb + 32, yy - 16, yy + 16, -1000, -800, 2)
+
+
+def torus(a, mat, c, axis, R, r, n=48, k=12):
+    prof = [(r * math.cos(math.radians(t)), R + r * math.sin(math.radians(t))) for t in range(360, -1, -360 // k)]
+    lathe(a, mat, c, axis, prof, n)
 
 
 def build():
@@ -309,7 +332,8 @@ def mats():
     s2 = '/Game/BombingRun/Induction/Surfaces2/MI_S2_'
     m = {k: load(th + k) for k in ('Copper', 'CopperDark', 'Porcelain', 'Alu', 'Rubber', 'SafetyYellow')}
     m.update(Steel=load(s2 + 'SteelDark'), Light=load(s2 + 'SteelLight'), Struct=load(s2 + 'Structural'), Ink=load(s2 + 'Ink'),
-             Oxide=load('/Game/BombingRun/Induction/Collector/M_Kiln_Oxide'), Tank=load(th + 'TankPaint'))
+             Oxide=load('/Game/BombingRun/Induction/Collector/M_Kiln_Oxide'), Tank=load(th + 'TankPaint'),
+             Lamp=load(th + 'LampBlue'), Amber=load(th + 'LampAmber'))
     m['Copper'], m['CopperDark'] = copper()
     return m
 
@@ -438,6 +462,12 @@ def place(red=False):
         act.set_actor_enable_collision(collide)
         if red:
             act.tags = [u.Name('RedBase'), u.Name('RedOf=Basin_Busbar_' + key)]
+            team = {'Lamp': '/Game/BombingRun/Induction/TransformerHall/Materials/MI_TH_LampRed',
+                    'Oxide': '/Game/BombingRun/Induction/RedTeam/M_Kiln_Oxide_Red'}
+            c = act.static_mesh_component
+            for i, s in enumerate(c.static_mesh.get_editor_property('static_materials')):
+                if str(s.material_slot_name) in team:
+                    c.set_material(i, load(team[str(s.material_slot_name)]))
     return out
 
 

@@ -1,4 +1,4 @@
-# Basin busbar run (mock-up, Blue only), 2026-12-13
+# Basin busbar run, both bases, 2026-12-13
 
 This replaces the pink "confined current" tubes in the basin under the core. Main map: `Lvl_BRInduction_TransferCourt`. Script: `Tools/Art/Busbar/build.py`, using `bake()`, `place()` and `restore()`.
 
@@ -24,9 +24,13 @@ The collectors under the grates turn the melt's heat into current, and the curre
   - A player dropped onto the spine died and respawned.
 - **Not caused by this pass:** a ball dropped at (12695, 0) lands on a ledge of the core itself (`Z1_Dynamo`, z about -600) and stays there.
 
-## Mock-up limits
+## Finish pass (approved design, 2026-12-13)
 
-- The old tubes are only hidden: the `Feed_*` slots on `LC_heat` and `Kiln_Basin` use `M_BR_Hidden`. The old mesh still holds them. `restore()` brings them back.
-- The Red base is not done yet. `place(red=True)` mirrors it once the design is approved.
-- There is no movement yet.
-- Triangles: 91.5k on Low and 32.3k on Riser (no Nanite, no LODs).
+- **Spine.** Each phase now has six laminations and is 180 cm tall, so it reads from the gallery. The spine centre is at -1110, and its top and clamps stay under -1000.
+- **Bushings.** Each core bushing now has a larger flange and an aluminium grading ring.
+- **Housing.** A team-coloured lamp sits under each bushing, with a lamp strip under the roof cap, two gauges, and hazard chevrons on the plinth.
+- **Red base.** `place(red=True)` builds Red with yaw 180 and the `Red_` prefix, using red lamps and the Red oxide.
+- **Checked in play on both bases.** A ball dropped on the spine, a clamp, a collector and the riser goes home every time. A player dropped on the Red spine dies and respawns.
+- **Triangles.** 107.5k on Low and 47.8k on Riser for each base, with no Nanite and no LODs. Performance has not been measured. Multiplayer has not been tested.
+- **Old tubes.** They are only hidden, with the `Feed_*` slots set to `M_BR_Hidden`. `restore()` and `restore(red=True)` bring them back.
+- **Movement.** There is none yet.
