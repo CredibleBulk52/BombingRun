@@ -662,6 +662,20 @@ def vents():
     import runpy
     runpy.run_path(os.path.join(os.path.dirname(__file__), 'Collision', 'exterior_fit.py'))['solidify'](
         ['BF_Vents_IntakeKept', 'BF_Vents_IntakeLouvres'], save=False)
+    # that made two of the intake's sloped buttresses down in the lethal north courtyard channel into ledges (tops
+    # z -494..-251, above Blue_SidePit's -600), so a small extra hazard box covers them; its top stays 1 m under the
+    # courtyard edge (2026-12-13, Claude)
+    eas = ue.get_editor_subsystem(ue.EditorActorSubsystem)
+    lab = 'Blue_SidePit_IntakeButtresses'
+    hz = [x for x in eas.get_all_level_actors() if x.get_actor_label() == lab]
+    hz = hz[0] if hz else eas.spawn_actor_from_class(ue.load_class(None, '/Script/BombingRun.BRHazardVolume'),
+                                                      ue.Vector(4400.0, 3900.0, -400.0))
+    hz.set_actor_label(lab)
+    hz.set_folder_path('Gameplay/Hazards')
+    hz.set_actor_location(ue.Vector(4400.0, 3900.0, -400.0), False, False)
+    hz.set_editor_property('size', ue.Vector(200.0, 800.0, 500.0))      # x 4300..4500, y 3500..4300, z -650..-150
+    for c in hz.get_components_by_class(ue.StaticMeshComponent):
+        c.set_visibility(False)                                          # like the side pits (court_pass.py)
     REPORT['vents'] = (kept, total)
 
 
