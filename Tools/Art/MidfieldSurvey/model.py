@@ -1,7 +1,7 @@
 # Loads the midfield collision scan into solid intervals per column (volumes and markers skipped).
 import json
-SCAN = 'C:/Dev/BombingRun/Saved/midfield_scan50.json'
-INVF = 'C:/Dev/BombingRun/Saved/midfield_inv.json'
+SCAN = 'C:/Dev/BombingRun/Saved/midfield_scan50_bf.json'
+INVF = 'C:/Dev/BombingRun/Saved/midfield_inv_bf.json'
 SKIP = {'BRRouteTag', 'BRHazardVolume', 'PlayerStart', 'BRGlowBox', 'BRGoal', 'BRJumpPad', 'TextRenderActor',
         'PointLight', 'RectLight', 'PostProcessVolume', 'BRBall'}
 def inv():

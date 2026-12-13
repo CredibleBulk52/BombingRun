@@ -1,8 +1,8 @@
 # Midfield survey
 
-A read-only survey of the midfield (the open court between the two gates), made to prepare the midfield construction pass. It checks the existing reference set against the level as it is built today, fills in the missing measurements and jump checks, and lists the photos still to take. Nothing in the level was moved, added or saved, and the editor camera was not touched.
+A read-only survey of the midfield (the open court between the two gates), made to prepare the midfield construction pass. It checks the existing reference set against the level as it is built today, fills in the missing measurements and jump checks, and lists the photos still to take. Nothing in the level was moved, added or saved, and the editor camera was not touched (the photos use an offscreen capture).
 
-- **Map scanned:** `/Game/BombingRun/Maps/Induction_Studies/Lvl_BRInduction_CoreAccess` (with `Lvl_BRInduction_SpatialArt`). This is the copy of the main map that was open in the editor on 13 December 2026, while Codex worked on the sump in it. Its midfield actors match the main map's; re-run the scan in `Lvl_BRInduction_BlueFidelity` when the editor is free to confirm.
+- **Map scanned:** `/Game/BombingRun/Maps/Lvl_BRInduction_BlueFidelity` (with `Lvl_BRInduction_SpatialArt`), after Codex's lower core access pass was pushed. A first scan of the `Lvl_BRInduction_CoreAccess` copy gave an identical midfield (all 48,697 columns match).
 - **Method:** a 50 cm collision scan of x −58 to +58 m and y −52 to +52 m (vertical ray chains through every collider), plus an actor inventory. Numbers come from collision, so they are what the player actually stands on.
 - **Date:** 13 December 2026
 
@@ -66,22 +66,23 @@ So every midfield height is reachable without ramps when the mutators are on. Wi
 
 ## Findings
 
-1. **A 1 m slot runs across both relay decks** at x 20 to 21 m (blue, y −29 to −21) and x −21 to −20 m (red). The two deck blocks do not meet. The player capsule is 0.68 m wide, so a player can fall through to the court. The deck art may hide it visually. Worth a walk test, then a collision fix if it is not intended.
+1. **A 1 m slot runs across both relay decks** at x 20 to 21 m (blue, y −29 to −21) and x −21 to −20 m (red). The two deck blocks do not meet. A player-sized capsule trace (radius 34 cm, half height 88 cm) dropped at x 20.5 m falls straight through both decks onto the court. The deck art is continuous over the slot (photo M08), so players cannot see it. Not yet tested in Play in Editor; it needs a collision fix (bridge the 1 m between `Block_211` and `Block_212`, and the red pair `Block_221` and `Block_222`) unless it is meant to be a drop slot.
 2. **The north catwalk rail is 99 m long; the south one is 106 m.** The north rail stops at x 46 next to the blue balcony, so the two sides are not exact mirrors there.
 3. **The midfield has no jump pads, player starts or pickups.** Only the ball and the route tags at the gates.
 
-## Still missing (needs the editor free)
+## Photos (main map, 13 December 2026)
 
-The current-look photos. The ConceptReference camera positions can be reused so before and after line up:
+Taken with the offscreen scene capture in `Lvl_BRInduction_BlueFidelity` after Codex's pass was pushed, so the editor camera did not move. Lit, 1920 px wide. Regenerate with `Tools/Art/MidfieldSurvey/shots.py`.
 
-| # | Shot | Camera (cm, degrees) |
+| # | File | View |
 |---|---|---|
-| 01 | Orthographic overhead of the midfield, 120 m wide | (0, 0, 30000), pitch −90 |
-| 02 | Elevated three-quarter, both gates | (0, −17000, 11000), pitch −32, yaw 90, FOV 75 |
-| 03 / 04 | Eye height toward the blue and red gates | (3300, −1200, 170) yaw 0; mirror |
-| 05 | Side elevation from the south | ortho from −Y |
-| 06 | From the blue relay deck toward the ball | (2400, −2500, 1070), yaw 180 |
-| 07 | From a north stepping stone across the court | (0, 4000, 170), yaw −90 |
-| 08 | The relay deck slot (finding 1) | (2050, −3500, 1100), pitch −35, yaw 90 |
+| M01 | [photos/M01_overhead_ortho.png](photos/M01_overhead_ortho.png) | True orthographic overhead, 120 m wide. Blue on the right; +Y is at the bottom, as in ConceptReference 01a |
+| M02 | [photos/M02_elevated_three_quarter.png](photos/M02_elevated_three_quarter.png) | Elevated three-quarter from the south, same camera as ConceptReference 02 (blue left, red right) |
+| M03 | [photos/M03_eye_toward_blue.png](photos/M03_eye_toward_blue.png) | Eye height (1.7 m) toward the blue gate, from (12, −15) m |
+| M04 | [photos/M04_eye_toward_red.png](photos/M04_eye_toward_red.png) | Eye height toward the red gate, mirror of M03 |
+| M05 | [photos/M05_side_elevation_from_south.png](photos/M05_side_elevation_from_south.png) | Orthographic side elevation from the south, 130 m wide |
+| M06 | [photos/M06_blue_relay_deck_to_ball.png](photos/M06_blue_relay_deck_to_ball.png) | From the blue relay deck (+9 m) back toward the ball and the red base |
+| M07 | [photos/M07_north_stone_across_court.png](photos/M07_north_stone_across_court.png) | From the middle north stepping stone across the court |
+| M08 | [photos/M08_relay_deck_slot.png](photos/M08_relay_deck_slot.png) | Straight down on the blue relay deck at the slot (finding 1). The art is continuous; the hole is only in the collision |
 
-Take them with the offscreen scene capture used for ConceptReference, so the viewport camera does not move, and only once Codex is done with the editor.
+ConceptReference's eye-height camera (33, −12) m now sits inside the court apron wall (`Court_ApronTall`), so M03 and M04 use new positions.
