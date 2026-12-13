@@ -339,7 +339,7 @@ def place():
     j.modify()
     j.set_actor_location(u.Vector(7163,0,362),False,False)
     j.text_render.modify()
-    j.text_render.set_text('<   SUMP      /      PUMP HALL   >')
+    j.text_render.set_text('<   CORE      /      PUMP HALL   >')
     j.text_render.set_world_size(22)
     t=labels['CX_RiserSign']
     t.modify()

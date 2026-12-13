@@ -11,6 +11,8 @@ db,ed,le,ue=[u.get_editor_subsystem(t) for t in
     (u.EditorAssetSubsystem,u.EditorActorSubsystem,u.LevelEditorSubsystem,u.UnrealEditorSubsystem)]
 lab='/Game/BombingRun/Maps/Induction_Studies/Lvl_BRInduction_Sump'
 live='/Game/BombingRun/Maps/Lvl_BRInduction_BlueFidelity'
+trial='/Game/BombingRun/Maps/Induction_Studies/Lvl_BRInduction_Fault'
+access='/Game/BombingRun/Maps/Induction_Studies/Lvl_BRInduction_CoreAccess'
 folder='/Game/BombingRun/Induction/Sump/'
 wet=folder+'MI_Z5_Condensate'
 def actors(baking=False):
@@ -19,15 +21,15 @@ def actors(baking=False):
     level=le.get_current_level()
     assert level.get_outer()==world
     path=world.get_outermost().get_name()
-    assert path==lab or (not baking and path==live)
+    assert path==lab or (not baking and path in (live,trial,access))
     d={a.get_actor_label():a for a in ed.get_all_level_actors() if a.get_level()==level}
     assert d['Blue_Goal'].get_actor_location().x==13200
     assert d['Blue_Stairs_Flight2'].get_actor_location().x==8500
     assert d['Z1_Decks'].static_mesh_component.static_mesh.get_name()=='SM_Long_decks'
     return d
 
-def materials():
-    d=actors(True)
+def materials(d=None):
+    if d is None:d=actors(True)
     result={}
     for n in ('CX_Spine','CX_Walls','CX_Pier','Z1_Decks','Z1_Observation','Z1_Manifolds'):
         c=d[n].static_mesh_component
@@ -50,22 +52,45 @@ def path(n):return folder+'SM_Z5_'+n
 def bake(n,update=False):
     m=materials()
     a=geo['shape'](n)
+    return write_mesh(n,a,m,path(n),update)
+
+def write_mesh(n,a,m,dest,update=False):
+    study=ue.get_editor_world().get_outermost().get_name()
+    assert ((study==lab and dest==path(n)) or (study==trial and dest==folder+'Fault/SM_Fault_'+n)
+            or (study==access and dest==folder+'Access/SM_Access_'+n))
     slots=[u.StaticMaterial(material_interface=m[key],material_slot_name=key) for key in a.parts]
     mesh=fit['buffers'](u,a)
-    if db.does_asset_exist(path(n)):
+    if db.does_asset_exist(dest):
         assert update,n
-        sm=u.load_asset(path(n))
-        assert list(a.parts)==[str(s.material_slot_name) for s in sm.get_editor_property('static_materials')]
+        sm=u.load_asset(dest)
+        if study==lab:
+            assert list(a.parts)==[str(s.material_slot_name) for s in sm.get_editor_property('static_materials')]
+        else:
+            if n!='Flight':
+                assert not any(actors()['Z5_'+n].static_mesh_component.get_editor_property('override_materials'))
+            sm.set_editor_property('static_materials',slots)
         _,ok=u.GeometryScript_AssetUtils.copy_mesh_to_static_mesh(mesh,sm,
             u.GeometryScriptCopyMeshToAssetOptions(enable_recompute_normals=False,enable_recompute_tangents=True),
             u.GeometryScriptMeshWriteLOD(),False)
     else:
         options=u.GeometryScriptCreateNewStaticMeshAssetOptions(enable_collision=False,enable_nanite=False,
             enable_recompute_normals=False,enable_recompute_tangents=True)
-        sm,ok=u.GeometryScript_NewAssetUtils.create_new_static_mesh_asset_from_mesh(mesh,path(n),options)
+        sm,ok=u.GeometryScript_NewAssetUtils.create_new_static_mesh_asset_from_mesh(mesh,dest,options)
     assert sm and ok==u.GeometryScriptOutcomePins.SUCCESS
     sm.set_editor_property('static_materials',slots)
-    if n not in ('Rim','Drain'):
+    if n=='Flight':
+        # The landing and the approach form a single convex prism. Build the
+        # exact hull, including the break in grade, from those same points.
+        opts=u.GeometryScriptCollisionFromMeshOptions(
+            method=u.GeometryScriptCollisionGenerationMethod.CONVEX_HULLS,
+            auto_detect_boxes=False,auto_detect_spheres=False,auto_detect_capsules=False,
+            simplify_hulls=False,max_convex_hulls_per_mesh=1)
+        # The render mesh has split normals. Join seams for collision generation
+        # so the solver sees one solid instead of seven disconnected faces.
+        u.GeometryScript_MeshRepair.weld_mesh_edges(mesh,u.GeometryScriptWeldEdgesOptions())
+        u.GeometryScript_Collision.set_static_mesh_collision_from_mesh(mesh,sm,opts)
+        assert u.get_editor_subsystem(u.StaticMeshEditorSubsystem).get_convex_collision_count(sm)==1
+    elif n not in ('Rim','Drain'):
         sm.get_editor_property('body_setup').set_editor_property('collision_trace_flag',
             u.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
     assert db.save_loaded_asset(sm,False)
@@ -100,6 +125,10 @@ for y,yaw in ((-3179,90),(3279,-90)):
         labels['Outlet'].append(('INTAKE   /   '+('S' if y<0 else 'N'),(x,y,-238),yaw,20))
 def apply(n):
     d=actors()
+    assert ue.get_editor_world().get_outermost().get_name() not in (trial,access)
+    if d['Blue_Stairs_Flight1'].static_mesh_component.static_mesh.get_name()=='SM_Access_Flight':
+        # Keep the new grade, matching finishes, route kit and light overrides together.
+        return runpy.run_path(str(here/'access.py'))['apply'](n)
     assert n in geo['centres']
     sm=u.load_asset(path(n))
     assert sm

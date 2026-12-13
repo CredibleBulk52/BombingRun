@@ -122,14 +122,7 @@ def Header(a):
         for h in range(9):
             a.panel('Struct','y',-3183,-3173,x-90,x+90,-112+h*16,-104+h*16,4)
         a.panel('Sea','y',-3186,-3178,x-123,x+123,128,176,8)
-    for z,r,m in ((66,25,'Teal'),(200,14,'Copper'),(244,10,'CopperDark')):
-        tube(a,m,(7798,-3154,z),(8702,-3154,z),r,24)
-        for x in (7840,8070,8130,8370,8430,8660):collar(a,(x,-3154,z),X,r)
-    for x in (7815,8100,8400,8685):
-        a.panel('Steel','y',-3198,-3166,x-14,x+14,-201,298,7)
-        for z in (66,200,244):
-            a.box('Light',x-8,x+8,-3172,-3151,z-13,z+13,3)
-        a.panel('Lamp','y',-3166,-3164,x-5,x+5,-117,-17,4)
+    header_lines(a)
     # Five-metre-high face seen straight across the drop.
     a.panel('Steel','x',8696,8701,-3199,-2701,-201,299)
     a.panel('Form','x',8693,8696,-3121,-2724,-148,257,28)
@@ -140,6 +133,19 @@ def Header(a):
     for z in (-120,171):
         for y in range(-3050,-2780,27):
             a.panel('Struct','x',8683,8689,y-6,y+6,z-18,z+17,4)
+    header_finish(a)
+
+def header_lines(a):
+    for z,r,m in ((66,25,'Teal'),(200,14,'Copper'),(244,10,'CopperDark')):
+        tube(a,m,(7798,-3154,z),(8702,-3154,z),r,24)
+        for x in (7840,8070,8130,8370,8430,8660):collar(a,(x,-3154,z),X,r)
+    for x in (7815,8100,8400,8685):
+        a.panel('Steel','y',-3198,-3166,x-14,x+14,-201,298,7)
+        for z in (66,200,244):
+            a.box('Light',x-8,x+8,-3172,-3151,z-13,z+13,3)
+        a.panel('Lamp','y',-3166,-3164,x-5,x+5,-117,-17,4)
+
+def header_finish(a,access=False):
     a.panel('Ink','x',7798,7803,-3199,-3001,0,297)
     for z in (24,240):
         a.panel('Copper','x',7803,7808,-3180,-3010,z-7,z+7,5)
@@ -148,11 +154,11 @@ def Header(a):
     a.panel('Teal','y',-2706,-2703,8206,8294,-159,263,10)
     a.panel('Ink','y',-2709,-2706,8224,8276,-121,182,10)
     for x in (8235,8265):
-        a.panel('LampAmber','y',-2711,-2709,x-4,x+4,-97,156,3)
+        a.panel('Alu' if access else 'LampAmber','y',-2711,-2709,x-4,x+4,-97,156,3)
     for x in (8000,8500):
         a.box('Steel',x-154,x+154,-3112,-3022,293,301,14)
         a.box('Lamp',x-115,x+115,-3088,-3047,291,293,8)
-    lip(a)
+    if not access:lip(a)
 
 def Race(a):
     # Exposed expansion joints and low return pipes follow the east descent.

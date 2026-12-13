@@ -481,8 +481,8 @@ def signs(labels):
         ('Junction','RETURN    /    L0',(7169,0,363),180,29),
         ('Exit','D1    /    COURT',(5635,0,763),0,33),
         ('North','PUMP HALL    >',(7774,373,143),180,16),
-        ('South','<    SUMP',(7774,-385,143),180,19),
-        ('Drop','SUMP    >',(7540,-2987,148),90,42),
+        ('South','<    CORE',(7774,-385,143),180,19),
+        ('Drop','CORE    >',(7540,-2987,148),90,42),
         ('Riser','COOLANT    EXCHANGE',(6440,575,82),-90,28)]
     for name,text,pos,yaw,size in marks:
         a=editor.spawn_actor_from_class(ue.TextRenderActor,ue.Vector(*pos),ue.Rotator(yaw=yaw))
