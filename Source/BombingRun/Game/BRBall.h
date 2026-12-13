@@ -135,6 +135,9 @@ protected:
 	/** Turns physics/collision on or off to match the current state, on any machine */
 	void UpdateStatePresentation();
 
+	// swaps the plain sphere for the energy ball effect (visual only)
+	void AttachEnergyEffect();
+
 	/** Server: make the ball loose with the given velocity */
 	void Release(const FVector& StartLocation, const FVector& Velocity, bool bIsThrow, ABRCharacter* Thrower);
 

@@ -11,6 +11,8 @@
 #include "Engine/DamageEvents.h"
 #include "UObject/ConstructorHelpers.h"
 #include "Net/UnrealNetwork.h"
+#include "FXSystemComponent.h"
+#include "FXSystemAsset.h"
 
 ABRBall::ABRBall()
 {
@@ -96,7 +98,37 @@ void ABRBall::BeginPlay()
 		}
 	}
 
+	AttachEnergyEffect();
 	UpdateStatePresentation();
+}
+
+namespace
+{
+	// The ball's look: our copy of the Energy Balls pack's fire ball, the same effect the transformer hall's containment
+	// unit holds. Loaded by path and created through the engine's generic effect classes, so this module needs no
+	// Niagara dependency. (A cooked build must cook /Game/BombingRun/Art/FX/Ball; the editor and PIE load it directly.)
+	const TCHAR* BallEffectPath = TEXT("/Game/BombingRun/Art/FX/Ball/NS_BR_Ball.NS_BR_Ball");
+	constexpr float BallEffectScale = 0.3f;		// tune the effect's size against the 28 cm collision here
+}
+
+void ABRBall::AttachEnergyEffect()
+{
+	UFXSystemAsset* Effect = LoadObject<UFXSystemAsset>(nullptr, BallEffectPath);
+	UClass* EffectClass = FindObject<UClass>(nullptr, TEXT("/Script/Niagara.NiagaraComponent"));
+	FObjectProperty* AssetProp = EffectClass ? FindFProperty<FObjectProperty>(EffectClass, TEXT("Asset")) : nullptr;
+	if (!Effect || !AssetProp || GetNetMode() == NM_DedicatedServer)
+	{
+		return;		// keep the plain sphere
+	}
+	UFXSystemComponent* Fx = NewObject<UFXSystemComponent>(this, EffectClass, TEXT("EnergyEffect"));
+	AssetProp->SetObjectPropertyValue_InContainer(Fx, Effect);
+	Fx->SetupAttachment(Collision);
+	Fx->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Fx->SetRelativeScale3D(FVector(BallEffectScale));
+	Fx->RegisterComponent();
+	Fx->Activate(true);
+	Mesh->SetVisibility(false);
+	Glow->SetLightColor(FLinearColor(1.0f, 0.42f, 0.08f));		// match the fire ball's orange
 }
 
 void ABRBall::EndPlay(const EEndPlayReason::Type EndPlayReason)

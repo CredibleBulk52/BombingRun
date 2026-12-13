@@ -1,7 +1,8 @@
 """Core feed 02 effects upgrade (test, 2026-12-13). Run inside Unreal Editor with the blue fidelity map open:
     STAGES = ['build']   puts the upgrade in (re-running rebuilds it)
     STAGES = ['orb']     variant B: a volumetric plasma sphere in the hole instead (see stage_orb)
-    STAGES = ['clear']   takes either out again: back to the plasma discs and static arcs of transformer_hall.py
+    STAGES = ['contain'] variant C: a containment unit holding the game ball's own effect (see stage_contain)
+    STAGES = ['clear']   takes any of them out again: back to the plasma discs and static arcs of transformer_hall.py
 
 What 'build' adds, all in /Game/BombingRun/Art/FX/CoreFeed (copies; the Free Stylized Laser Beam VFX pack is never
 edited, but its textures and materials are used, so the pack folder must be in the project):
@@ -387,6 +388,81 @@ def stage_orb():
         a.set_actor_enable_collision(False)
     les.save_current_level()
     return dict(centre=[round(x) for x in centre])
+
+
+# ---- variant C: containment unit (2026-12-13) -----------------------------------------------------------------
+# The chamber holds the same energy ball the players carry (NS_BR_Ball, also used by ABRBall), recessed inside the
+# ring tunnel: the wall behind the aperture is the transformer hall's 1 m shell with the Z1 observation room beyond it,
+# so the chamber works in the aperture's own depth (wall face h 0 .. collar front h 72) rather than cutting the wall.
+BALL = '/Game/BombingRun/Art/FX/Ball/NS_BR_Ball'
+BALL_MESH_R = 93.0             # the effect's ball radius at scale 1 (SM_NoiseSphere_2 72.5 cm x 1.3)
+CONTAIN_R = 40.0               # contained ball radius, cm (the carried ball is 28)
+CONTAIN_H = 40.0               # ball centre, cm out from the wall face: front at h 80, just behind the spoke tips
+FIELD_H = 62.0                 # containment field sheet, in front of the turning rings and behind the collar lip
+TETHER_R = 46.0                # where the four electrode tethers meet the ball's field
+
+
+def stage_contain():
+    """Variant C: dim the plasma to a deep red chamber glow, float the game ball's effect inside the ring tunnel,
+    hold it with four tethers from the copper electrodes (field emitters) and a crackling field ring, put a faint
+    refractive containment sheet across the opening and an amber light that stays in the chamber's corner of the hall.
+    Knobs: CONTAIN_R, CONTAIN_H, FIELD_H, TETHER_R, and the light below."""
+    ensure_level()
+    remove_actors()
+    act, comp, _ = aperture()
+    act.modify()
+    comp.set_material(slot_index(comp, 'PlasmaCore'), instance('MI_CF_SwirlDeep', mat_swirl(), dict(Gain=.3, Speed=.5)))
+    for slot in ('PlasmaVeilA', 'PlasmaVeilB'):
+        k = slot_index(comp, slot)
+        base = comp.static_mesh.static_materials[k].material_interface
+        if 'Gain' in [str(n) for n in MEL.get_scalar_parameter_names(base)]:
+            comp.set_material(k, instance('MI_CF_' + slot + 'Off', base, dict(Gain=0.0)))
+    centre = polar(C, AXIS, CONTAIN_H, 0, 0)
+    ball = eas.spawn_actor_from_object(ue.load_asset(BALL), ue.Vector(*centre))
+    ball.set_actor_label('TH_CoreBall')
+    ball.set_actor_scale3d(ue.Vector(*([CONTAIN_R / BALL_MESH_R] * 3)))
+    # field ring round the ball, facing out of the hole
+    ring_mat = ue.load_asset(DIR + '/M_CF_Ring')
+    ring = eas.spawn_actor_from_object(ue.load_asset('/Engine/BasicShapes/Plane'), ue.Vector(*polar(C, AXIS, CONTAIN_H + 2, 0, 0)),
+                                       ue.Rotator(0, 90, 0))
+    ring.set_actor_label('TH_CoreRing')
+    half = (CONTAIN_R + 14.0) / .85
+    ring.set_actor_scale3d(ue.Vector(half / 50.0, half / 50.0, 1.0))
+    ring.static_mesh_component.set_material(0, ring_mat)
+    ring.static_mesh_component.set_editor_property('cast_shadow', False)
+    # containment sheet across the opening
+    sh = eas.spawn_actor_from_object(ue.load_asset('/Engine/BasicShapes/Plane'), ue.Vector(*polar(C, AXIS, FIELD_H, 0, 0)),
+                                     ue.Rotator(0, 90, 0))
+    sh.set_actor_label('TH_CoreShimmer')
+    sh.set_actor_scale3d(ue.Vector(6.0, 6.0, 1.0))
+    sh.static_mesh_component.set_material(0, mat_shimmer())
+    sh.static_mesh_component.set_editor_property('cast_shadow', False)
+    # tethers: one from each copper electrode tip (h 80, r 288) to the ball's field
+    arc = copy(PACK + '/VFX/NS_Laser_03', 'NS_CF_Arc')
+    arcs = []
+    for k in range(4):
+        dm = 45 + 90 * k
+        tip = polar(C, AXIS, 80, 288, dm)
+        end = polar(C, AXIS, CONTAIN_H + 10, TETHER_R, dm)
+        a = eas.spawn_actor_from_object(arc, ue.Vector(*tip))
+        a.set_actor_label('TH_CoreArc%d' % k)
+        n = a.get_component_by_class(ue.NiagaraComponent)
+        n.set_variable_linear_color('Color_01', ue.LinearColor(40.0, 10.0, 1.0, 1.0))
+        n.set_variable_linear_color('Color_02', ue.LinearColor(3.0, .8, .05, 1.0))
+        n.set_variable_vec3('LaserEnd', ue.Vector(*end))
+        arcs.append(a)
+    light = eas.spawn_actor_from_class(ue.PointLight, ue.Vector(*polar(C, AXIS, CONTAIN_H + 120, 0, 0)))
+    light.set_actor_label('TH_CoreLight')
+    lc = light.get_component_by_class(ue.PointLightComponent)
+    lc.set_editor_property('intensity', 30.0)
+    lc.set_editor_property('attenuation_radius', 700.0)
+    lc.set_editor_property('light_color', ue.Color(255, 120, 40, 255))
+    lc.set_editor_property('cast_shadows', False)
+    for x in [ball, ring, sh, light] + arcs:
+        x.set_folder_path(FOLDER)
+        x.set_actor_enable_collision(False)
+    les.save_current_level()
+    return dict(centre=[round(v) for v in centre], scale=round(CONTAIN_R / BALL_MESH_R, 3))
 
 
 if __name__ == '__main__' or True:
