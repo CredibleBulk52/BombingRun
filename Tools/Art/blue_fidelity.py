@@ -652,6 +652,11 @@ def vents():
         else:
             a.box('FSteel', VENT_X - 6.0, VENT_X + 44.0, y0, y1, VENT_Z[0], VENT_Z[1])   # closers at the ends
     P.bake(a)
+    # 2026-12-13 (Claude): the side-hall intake building had no collision, so players walked through its front and
+    # fell through its sloped roof; it now collides as its own triangles (Collision/exterior_fit.py)
+    import runpy
+    runpy.run_path(os.path.join(os.path.dirname(__file__), 'Collision', 'exterior_fit.py'))['solidify'](
+        ['BF_Vents_IntakeKept', 'BF_Vents_IntakeLouvres'], save=False)
     REPORT['vents'] = (kept, total)
 
 
@@ -877,6 +882,17 @@ def towers():
             front_joints(a, T, ya, yb)
         core_panels(a, T)
         P.bake(a)
+    # 2026-12-13 (Claude): the old blockout only collides up to z 3000..3400, so the pointed pilaster crowns and the
+    # receiver masts on top had none. The pier meshes now collide as their own triangles (Collision/exterior_fit.py);
+    # the masts are a shared marketplace mesh that is already complex-as-simple, so only their actors change.
+    import runpy
+    runpy.run_path(os.path.join(os.path.dirname(__file__), 'Collision', 'exterior_fit.py'))['solidify'](
+        list(TOWERS), save=False)
+    for label in ('Induction_WestReceiver', 'Induction_EastReceiver'):
+        act = P.find(label)
+        act.modify()
+        act.set_actor_enable_collision(True)
+        act.static_mesh_component.set_collision_profile_name('BlockAll')
     REPORT['towers'] = len(TOWERS)
 
 
