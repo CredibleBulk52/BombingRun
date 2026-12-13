@@ -317,7 +317,8 @@ def portal_dress(a, key):
     acc = PORTAL_ACCENT[key]
     xa, xb = x0 - JW, x1 + JW
     a.xprism('Cast', xa, xb, [(YS, HEAD_Z), (YS + JD, HEAD_Z), (YS + JD + 30, HEAD_Z + 40), (YS + JD + 30, CEIL), (YS, CEIL)])
-    a.box('KitSteel', xa, xb, YS, YS + JD + 2, HEAD_Z - 4, HEAD_Z)
+    # 1 cm proud of the wall plane and past each end, where it used to share the first-pass header's faces (2026-12-13, Claude)
+    a.box('KitSteel', xa - 1, xb + 1, YS - 1, YS + JD + 2, HEAD_Z - 4, HEAD_Z)
     a.box('Ink', x0 + 20, x1 - 20, YS + 10, YS + 26, HEAD_Z - 5, HEAD_Z - 4)
     a.box(acc, x0 + 24, x1 - 24, YS + 14, YS + 22, HEAD_Z - 5.6, HEAD_Z - 5)
     a.box('Graphite', x0 + 40, x1 - 40, YS + JD + 30, YS + JD + 32, HEAD_Z + 52, CEIL - 12)          # sign panel
