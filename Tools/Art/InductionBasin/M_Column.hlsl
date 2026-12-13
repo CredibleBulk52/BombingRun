@@ -1,0 +1,41 @@
+// Ray integral in a unit box scaled to an individual fissure or crater.
+float3 extent=max(ScaleXYZ,.01);
+float3 delta=P-Camera;
+float range=max(.1,length(delta));
+float3 D=delta/range;
+float3 q=(P-Center)/extent;
+float3 ray=D/extent;
+float3 wall=(1.-sign(ray)*q)/max(abs(ray),.0000001);
+float ds=max(0.,min(min(wall.x,wall.y),min(wall.z,range*(SceneZ/max(.1,PixelZ)-1.))));
+float ash=step(8000.,extent.z);
+float3 rgb=0.;
+float trans=1.;
+float time=T*(.054-.040*ash)+dot(Center.xy,float2(.00034,.00047));
+int steps=ash>.5?38:20;
+float stride=ds/float(steps);
+[loop] for(int i=0;i<steps;i++){
+    float3 x=q+ray*((i+.5)*stride);
+    float h=(x.z+1.)*.5;
+    float3 s=x*float3(.81,.81,1.15)-float3(.043,.012,.29)*time;
+    float a=(Texture3DSampleLevel(Cloud,CloudSampler,s,0.).r-.888)*10.;
+    float b=(Texture3DSampleLevel(Cloud,CloudSampler,s.yzx*2.52+.09*a,0.).r-.888)*10.;
+    float c=(Texture3DSampleLevel(Cloud,CloudSampler,s.zxy*5.1+.087*b,0.).r-.888)*10.;
+    float2 d=x.xy-float2(.62*h*h-.27,.15*h)+float2(a,b)*(.063+.09*h);
+    float width=.132+.41*h+.056*sin(h*15.-time*2.)+ash*(.09+.042*cos(h*31.-time*3.));
+    float edge=1.-smoothstep(.69,1.,max(max(abs(x.x),abs(x.y)),abs(x.z)));
+    float thick=saturate(1.-length(d)/width+.29*a+.18*b+.14*c);
+    float opacity=1.-exp(-edge*thick*stride/extent.z*lerp(.92,16.8,ash));
+    float light=saturate(.45+a*.32+b*.28+c*.18-.43*d.y);
+    float3 col=lerp(float3(.36,.41,.51)*(.45+.74*light),lerp(float3(.046,.041,.059),float3(.205,.165,.17),light),ash);
+    float3 ember=float3(1.,.106,.018);
+    col*=lerp(float3(.8,.76,.88),float3(.46,.42,.53),ash);
+    float rim=pow(saturate(.64-.75*d.y+.35*b),3.);
+    col+=ember*exp(-h*5.1)*(.74+ash*2.5);
+    col+=ash*(float3(.47,.125,.046)*rim*exp(-h*1.74)+float3(.23,.04,.01)*exp(-h*2.6));
+    col+=float3(.33,.068,.018)*(1.-ash)*(1.-h)*(1.-h);
+    rgb+=col*opacity*trans;
+    trans*=1.-opacity;
+    if(trans<.035) break;
+}
+Opacity=(1.-trans)*smoothstep(0.,180.,range);
+return rgb/max(.001,1.-trans);

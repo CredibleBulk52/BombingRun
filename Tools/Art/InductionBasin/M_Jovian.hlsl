@@ -1,0 +1,31 @@
+// A sky-direction sample keeps the planetary horizon stable across the arena.
+// Atlas lower half is the equatorial belt. Fold the polar regions toward the poles.
+float3 v=-normalize(Eye);
+float3 axis=normalize(float3(.837,-.052,.545));
+float3 right=normalize(cross(float3(0.,0.,1.),axis));
+float3 up=cross(axis,right);
+float3 sky=SkyLightRGB.rgb;
+float2 p=float2(dot(v,right),dot(v,up))/Radius;
+if(dot(v,axis)<.89) return sky;
+float2 q=mul(float2x2(.9755,.2199,-.2199,.9755),p);
+q.y*=1.065;
+float d=length(q);
+float z=sqrt(saturate(1.-d*d));
+float3 n=float3(q,z);
+float lon=atan2(q.x,max(.0001,z))*.15915494;
+float lat=asin(clamp(q.y,-1.,1.))*.31831;
+float2 belt=float2(lon+Longitude,.747-lat*.815);
+belt.y=clamp(belt.y,.493,.994);
+float3 gas=Texture2DSampleLevel(Jove,JoveSampler,belt,.55).rgb;
+float polar=smoothstep(.245,.323,abs(lat));
+float2 cap=float2(q.y>0.?.249:.75,.246)+float2(q.x,z)*.298;
+float3 cloud=Texture2DSampleLevel(Jove,JoveSampler,cap,1.).rgb;
+gas=lerp(gas,cloud,polar);
+float3 light=normalize(float3(-.884,.256,.36));
+float mu=dot(n,light);
+float limb=pow(saturate(1.-z),2.3);
+float3 reflected=gas*float3(1.02,.897,.811)*pow(saturate(mu+.035),.68);
+float3 scatter=float3(.37,.53,.82)*(.058+.3*limb)*smoothstep(-.37,.56,mu);
+float3 aureole=float3(.46,.63,.95)*.14*exp(-abs(d-1.)*83.)*saturate(.55+mu);
+float3 disk=(reflected+scatter+.036*gas)*(1.-smoothstep(.996,1.003,d));
+return sky+Gain*(disk+aureole)*smoothstep(.05,.49,v.z);
