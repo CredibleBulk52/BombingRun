@@ -594,15 +594,17 @@ def aperture(a):
     for k in range(12):
         d0 = k * 30
         ring(a, 'RingB', c, ax, 40, 50, 300, 336, d0, d0 + 9, 2)
-        if k % 2 == 0:
-            ring(a, 'RingBGlow', c, ax, 50, 50.6, 308, 328, d0 + 1.5, d0 + 7.5, 2)
+        if k % 2 == 0:                      # a thin indicator slit set into the tooth, not a lit plate
+            ring(a, 'RingBGlow', c, ax, 49.7, 50.15, 316, 320, d0 + 2.5, d0 + 6.5, 2)
     # outer ring A: carrier ring with eight copper coil packs, each with a glowing front strip
     ring(a, 'RingA', c, ax, 6, 50, 344, 392, n=96)
     for k in range(8):
         d0 = k * 45 + 6
         ring(a, 'RingACu', c, ax, 12, 54, 342, 394, d0, d0 + 22, 4)
         ring(a, 'RingA', c, ax, 54, 56, 346, 390, d0 + 2, d0 + 20, 4)
-        ring(a, 'RingAGlow', c, ax, 56, 56.6, 354, 382, d0 + 4, d0 + 18, 4)
+        ring(a, 'RingA', c, ax, 56, 57, 346, 362, d0 + 2, d0 + 20, 4)     # raised edges either side of an inset
+        ring(a, 'RingA', c, ax, 56, 57, 374, 390, d0 + 2, d0 + 20, 4)     # light slit (2026-12-13, was a lit plate)
+        ring(a, 'RingAGlow', c, ax, 55.9, 56.4, 366, 370, d0 + 5, d0 + 17, 4)
     # static collar and lip
     ring(a, 'Steel', c, ax, 0, 64, 400, 440, n=96)
     ring(a, 'Light', c, ax, 64, 72, 398, 446, n=96)
@@ -640,7 +642,7 @@ def chamber(a, c, ax):
     ring(a, 'Steel', c, ax, hb, hb + 6, 220, 290, n=72)                     # back flange
     for h in (-24, -50, -76):                                               # containment hoops
         ring(a, 'Steel', c, ax, h - 4, h + 4, 268, 290, n=72)
-        ring(a, 'Amber', c, ax, h - 1.5, h + 1.5, 266, 268, n=72)
+        ring(a, 'RingBGlow', c, ax, h - .5, h + .5, 267.6, 268.1, n=72)   # faint inset line, not a neon tube
     for k in range(4):                                                      # field pins on the back plate
         dm = 45 + 90 * k
         base = polar(c, ax, hb + 6, 150, dm)
@@ -1244,7 +1246,8 @@ def stage_build():
 
 def stage_rebake():
     """Rebuild baked hall meshes in place (REBAKE, default the walls and the aperture): actors, transforms, collision
-    and per-actor material overrides stay; new material slots are appended, taking their material from MATS."""
+    and per-actor material overrides stay (slots keep their order; new ones are appended, taking their material from
+    MATS, and slots no longer used are dropped)."""
     ensure_level()
     mats = {k: ue.load_asset(p) for k, p in MATS.items()}
     mats['Amber'] = amber()
@@ -1257,8 +1260,7 @@ def stage_rebake():
         fn(a)
         sm = ue.load_asset(BAKE_DIR + '/SM_TH_' + name)
         old = {str(x.material_slot_name): x.material_interface for x in sm.get_editor_property('static_materials')}
-        order = list(old) + [k for k in a.parts if k not in old]
-        assert set(old) <= set(a.parts), set(old) - set(a.parts)
+        order = [k for k in old if k in a.parts] + [k for k in a.parts if k not in old]   # dropped slots go
         slot = {k: old.get(k) or mats[k] for k in order}
         mesh = ue.DynamicMesh()
         for k in order:

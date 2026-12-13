@@ -328,13 +328,15 @@ def mat_custom(name, hlsl, inputs, textures, scalars, colours, blend, local=Fals
     return m
 
 
-def instance(name, parent, scalars):
+def instance(name, parent, scalars, vectors=None):
     path = DIR + '/' + name
     mi = ue.load_asset(path) if db.does_asset_exist(path) else ue.AssetToolsHelpers.get_asset_tools().create_asset(
         name, DIR, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
     mi.set_editor_property('parent', parent)
     for k, v in scalars.items():
         MEL.set_material_instance_scalar_parameter_value(mi, k, v)
+    for k, v in (vectors or {}).items():
+        MEL.set_material_instance_vector_parameter_value(mi, k, ue.LinearColor(*v))
     assert db.save_loaded_asset(mi)
     return mi
 
@@ -422,7 +424,8 @@ def stage_contain():
     ball.set_actor_label('TH_CoreBall')
     ball.set_actor_scale3d(ue.Vector(*([CONTAIN_R / BALL_MESH_R] * 3)))
     # field ring round the ball, facing out of the hole
-    ring_mat = ue.load_asset(DIR + '/M_CF_Ring')
+    ring_mat = instance('MI_CF_FieldRing', ue.load_asset(DIR + '/M_CF_Ring'), dict(Gain=2.2, Width=.007),
+                        dict(Col=(1., .55, .25, 1)))     # thin and soft, not neon
     ring = eas.spawn_actor_from_object(ue.load_asset('/Engine/BasicShapes/Plane'), ue.Vector(*polar(C, AXIS, CONTAIN_H + 2, 0, 0)),
                                        ue.Rotator(0, 90, 0))
     ring.set_actor_label('TH_CoreRing')
@@ -437,20 +440,25 @@ def stage_contain():
     sh.set_actor_scale3d(ue.Vector(6.0, 6.0, 1.0))
     sh.static_mesh_component.set_material(0, mat_shimmer())
     sh.static_mesh_component.set_editor_property('cast_shadow', False)
-    # tethers: one from each copper electrode tip (h 80, r 288) to the ball's field
-    arc = copy(PACK + '/VFX/NS_Laser_03', 'NS_CF_Arc')
+    # tethers: one from each copper electrode tip (h 80, r 288) to the ball's field. Round beams rather than the
+    # laser pack's camera-facing ribbons (flat from the side): a white-hot core and a wider amber sheath, both
+    # cylinders whose brightness falls off towards their silhouette and carries the pack's noise flowing to the ball,
+    # with a hot spot at each end
+    core, sheath, spot = beam_materials()
     arcs = []
     for k in range(4):
         dm = 45 + 90 * k
-        tip = polar(C, AXIS, 80, 288, dm)
+        tip = polar(C, AXIS, 80, 286, dm)
         end = polar(C, AXIS, CONTAIN_H + 6, TETHER_R, dm)
-        a = eas.spawn_actor_from_object(arc, ue.Vector(*tip))
-        a.set_actor_label('TH_CoreArc%d' % k)
-        n = a.get_component_by_class(ue.NiagaraComponent)
-        n.set_variable_linear_color('Color_01', ue.LinearColor(40.0, 10.0, 1.0, 1.0))
-        n.set_variable_linear_color('Color_02', ue.LinearColor(3.0, .8, .05, 1.0))
-        n.set_variable_vec3('LaserEnd', ue.Vector(*end))
-        arcs.append(a)
+        for j, (mat, r) in enumerate(((core, 1.6), (sheath, 7.0))):
+            arcs.append(beam(tip, end, r, mat, 'TH_CoreArc%d_%s' % (k, 'core' if j == 0 else 'glow')))
+        for j, (p, r) in enumerate(((tip, 7.0), (end, 10.0))):
+            g = eas.spawn_actor_from_object(ue.load_asset('/Engine/BasicShapes/Sphere'), ue.Vector(*p))
+            g.set_actor_label('TH_CoreArc%d_spot%d' % (k, j))
+            g.set_actor_scale3d(ue.Vector(*([r / 50.0] * 3)))
+            g.static_mesh_component.set_material(0, spot)
+            g.static_mesh_component.set_editor_property('cast_shadow', False)
+            arcs.append(g)
     # lights: one in the chamber, shadowed so the wall stops it; one in the hall whose reach ends short of x 8800
     lights = []
     for label, h, inten, radius, shadows in (('TH_CoreLight', -20, 20.0, 330.0, True),
@@ -468,6 +476,62 @@ def stage_contain():
         x.set_actor_enable_collision(False)
     les.save_current_level()
     return dict(centre=[round(v) for v in centre], scale=round(CONTAIN_R / BALL_MESH_R, 3))
+
+
+# ---- volumetric beams (2026-12-13) ------------------------------------------------------------------------------
+BEAM_HLSL = r"""
+// A round beam on a cylinder (local z along the beam, -50..50): bright where the surface faces the camera, falling
+// off to the silhouette, so it reads as a glowing rod from any side; noise flows along it towards +z.
+float facing = saturate(abs(dot(normalize(N), normalize(V))));
+float ang = atan2(P.y, P.x) / 6.2831853;
+float along = P.z / 100.0 + 0.5;
+float t = T * Speed;
+float n1 = Texture2DSampleLevel(TexA, TexASampler, float2(ang + along * 0.37, along * Tile - t), 0).r;
+float n2 = Texture2DSampleLevel(TexB, TexBSampler, float2(ang * 2.0 - t * 0.21, along * Tile * 1.7 - t * 1.6), 0).r;
+float flick = 0.82 + 0.18 * Texture2DSampleLevel(TexA, TexASampler, float2(T * 1.7 + Seed, Seed * 0.37), 0).r;
+float body = pow(facing, Sharp);
+float noise = lerp(1.0, 0.35 + 1.3 * n1 * (0.6 + 0.8 * n2), NoiseMix);
+return Col.rgb * Gain * body * noise * flick;
+"""
+
+
+def beam_materials():
+    m = material('M_CF_Beam')
+    m.set_editor_property('shading_model', ue.MaterialShadingModel.MSM_UNLIT)
+    m.set_editor_property('blend_mode', ue.BlendMode.BLEND_ADDITIVE)
+    c = FD['_custom'](m, BEAM_HLSL, ['N', 'V', 'P', 'T', 'TexA', 'TexB', 'Speed', 'Tile', 'Sharp', 'NoiseMix', 'Gain',
+                                     'Seed', 'Col'], ue.CustomMaterialOutputType.CMOT_FLOAT3, 0, 0)
+    FD['_wire'](MEL.create_material_expression(m, ue.MaterialExpressionVertexNormalWS, -600, -500), c, 'N')
+    FD['_wire'](MEL.create_material_expression(m, ue.MaterialExpressionCameraVectorWS, -600, -440), c, 'V')
+    FD['_wire'](FD['_local_pos'](m, -900, -380), c, 'P')
+    FD['_wire'](MEL.create_material_expression(m, ue.MaterialExpressionTime, -600, -300), c, 'T')
+    FD['_wire'](tex_param(m, 'TexA', PACK + '/Textures/T_NoiseLight_03', -600, -200), c, 'TexA')
+    FD['_wire'](tex_param(m, 'TexB', PACK + '/Textures/T_CausticNoise_1', -600, -40), c, 'TexB')
+    for i, (k, v) in enumerate(dict(Speed=1.2, Tile=3., Sharp=2., NoiseMix=1., Gain=4., Seed=0.).items()):
+        FD['_wire'](FD['_scalar'](m, k, v, -600, 140 + 60 * i), c, k)
+    FD['_wire'](FD['_vector'](m, 'Col', (1., .4, .08, 1), -600, 520), c, 'Col')
+    MEL.connect_material_property(c, '', ue.MaterialProperty.MP_EMISSIVE_COLOR)
+    MEL.recompile_material(m)
+    assert db.save_loaded_asset(m)
+    core = instance('MI_CF_BeamCore', m, dict(Sharp=1.2, NoiseMix=.35, Gain=6., Speed=1.6), dict(Col=(1.3, .95, .6, 1)))
+    sheath = instance('MI_CF_BeamSheath', m, dict(Sharp=3.5, NoiseMix=1., Gain=1.6, Speed=1.1, Tile=2.2),
+                      dict(Col=(1., .34, .06, 1)))
+    spot = instance('MI_CF_BeamSpot', m, dict(Sharp=2.5, NoiseMix=.5, Gain=3., Speed=.6, Tile=1.), dict(Col=(1.2, .6, .2, 1)))
+    return core, sheath, spot
+
+
+def beam(p0, p1, r, mat, label):
+    """A cylinder from p0 to p1 (the engine cylinder: 100 cm tall on z, radius 50, pivot at its centre)."""
+    d = ue.Vector(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2])
+    length = d.length()
+    mid = ue.Vector((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, (p0[2] + p1[2]) / 2)
+    a = eas.spawn_actor_from_object(ue.load_asset('/Engine/BasicShapes/Cylinder'), mid,
+                                    ue.MathLibrary.make_rot_from_z(d.normal()))
+    a.set_actor_label(label)
+    a.set_actor_scale3d(ue.Vector(r / 50.0, r / 50.0, length / 100.0))
+    a.static_mesh_component.set_material(0, mat)
+    a.static_mesh_component.set_editor_property('cast_shadow', False)
+    return a
 
 
 if __name__ == '__main__' or True:

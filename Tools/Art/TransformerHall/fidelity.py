@@ -413,13 +413,14 @@ def materials(rebuild=False):
     out['PlasmaVeilB'] = _mi('MI_TH_PlasmaVeilB', veil, dict(Radius=292., Speed=-.31, Twist=-6., Scale=4.4, Seed=23.,
                                                               Gain=.5), dict(ColB=(1., .5, .1, 1), ColC=(1.2, .9, .5, 1)))
     # rotors: containment rings (x axis), cooling fans (y and z axes)
-    out['RingA'] = _mi('MI_TH_RingA', rotor, dict(Speed=.21, Metallic=1., Roughness=.32), dict(Axis=(1, 0, 0, 0), BaseColor=(.30, .31, .33, 1)))
-    out['RingACu'] = _mi('MI_TH_RingACu', rotor, dict(Speed=.21, Metallic=1., Roughness=.3), dict(Axis=(1, 0, 0, 0), BaseColor=(.72, .38, .24, 1)))
-    out['RingAGlow'] = _mi('MI_TH_RingAGlow', rotor, dict(Speed=.21, Metallic=0., Roughness=.5),
-                           dict(Axis=(1, 0, 0, 0), BaseColor=(.05, .02, .01, 1), Emissive=(2.2, .7, .12, 1)))
-    out['RingB'] = _mi('MI_TH_RingB', rotor, dict(Speed=-.14, Metallic=1., Roughness=.38), dict(Axis=(1, 0, 0, 0), BaseColor=(.14, .145, .155, 1)))
-    out['RingBGlow'] = _mi('MI_TH_RingBGlow', rotor, dict(Speed=-.14, Metallic=0., Roughness=.5),
-                           dict(Axis=(1, 0, 0, 0), BaseColor=(.05, .02, .01, 1), Emissive=(1.8, .5, .1, 1)))
+    # containment rings: slow, heavy machinery (2026-12-13: were .21 / -.14 with bright amber plates, read cartoony)
+    out['RingA'] = _mi('MI_TH_RingA', rotor, dict(Speed=.06, Metallic=1., Roughness=.32), dict(Axis=(1, 0, 0, 0), BaseColor=(.30, .31, .33, 1)))
+    out['RingACu'] = _mi('MI_TH_RingACu', rotor, dict(Speed=.06, Metallic=1., Roughness=.42), dict(Axis=(1, 0, 0, 0), BaseColor=(.42, .25, .17, 1)))
+    out['RingAGlow'] = _mi('MI_TH_RingAGlow', rotor, dict(Speed=.06, Metallic=0., Roughness=.5),
+                           dict(Axis=(1, 0, 0, 0), BaseColor=(.05, .02, .01, 1), Emissive=(.9, .42, .14, 1)))
+    out['RingB'] = _mi('MI_TH_RingB', rotor, dict(Speed=-.035, Metallic=1., Roughness=.38), dict(Axis=(1, 0, 0, 0), BaseColor=(.14, .145, .155, 1)))
+    out['RingBGlow'] = _mi('MI_TH_RingBGlow', rotor, dict(Speed=-.035, Metallic=0., Roughness=.5),
+                           dict(Axis=(1, 0, 0, 0), BaseColor=(.05, .02, .01, 1), Emissive=(.7, .3, .1, 1)))
     out['FanY'] = _mi('MI_TH_FanY', rotor, dict(Speed=7., Metallic=.6, Roughness=.45), dict(Axis=(0, 1, 0, 0), BaseColor=(.12, .13, .14, 1)))
     out['FanZ'] = _mi('MI_TH_FanZ', rotor, dict(Speed=-6., Metallic=.6, Roughness=.45), dict(Axis=(0, 0, 1, 0), BaseColor=(.12, .13, .14, 1)))
     # displays and signals
