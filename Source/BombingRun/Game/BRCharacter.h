@@ -58,6 +58,16 @@ protected:
 	UPROPERTY(EditAnywhere, Category="Input")
 	TObjectPtr<UInputAction> TeleportAction;
 
+	/** Who last hurt us and with what, so the kill feed can name them (server) */
+	TWeakObjectPtr<AController> LastHitBy;
+	TWeakObjectPtr<AActor> LastHitCauser;
+
+	/** Set once this body's death has been counted, so falling after dying doesn't count twice (server) */
+	bool bDeathReported = false;
+
+	/** Server: tell the game mode we died (once) */
+	void ReportDeath(AController* Killer, AActor* DamageCauser);
+
 	/** Set when the killing blow blows the body apart (instagib, teleport) */
 	UPROPERTY(Replicated)
 	bool bGibbed = false;
@@ -90,6 +100,34 @@ protected:
 	UFUNCTION(Server, Reliable)
 	void ServerTeleport();
 
+	/** Pass aim: while carrying, holding the teleport key locks onto a teammate you can see */
+	UPROPERTY(EditAnywhere, Category="Bombing Run|Pass", meta=(Units="deg"))
+	float PassLockAngle = 25.0f;
+
+	/** A locked teammate stays locked until they drift this far from your aim */
+	UPROPERTY(EditAnywhere, Category="Bombing Run|Pass", meta=(Units="deg"))
+	float PassKeepAngle = 35.0f;
+
+	UPROPERTY(EditAnywhere, Category="Bombing Run|Pass", meta=(Units="cm"))
+	float PassMaxRange = 6000.0f;
+
+	/** Owning client: pass aim held, and who it is locked onto */
+	bool bPassAiming = false;
+	TWeakObjectPtr<ABRCharacter> LocalPassTarget;
+
+	/** Server: who the owner has locked, used by the next throw */
+	TWeakObjectPtr<ABRCharacter> ServerPassTarget;
+
+	void UpdatePassAim();
+	bool IsPassKeyHeld() const;
+	ABRCharacter* FindPassTarget(ABRCharacter* Current) const;
+
+	/** Can this teammate be passed to from here (alive, in range, nothing in the way)? */
+	bool CanPassTo(const ABRCharacter* Target, const FVector& From) const;
+
+	UFUNCTION(Server, Reliable)
+	void ServerSetPassTarget(ABRCharacter* Target);
+
 	/** The disc this player has out, if any (owning client and server) */
 	ABRTeleportDisc* GetMyDisc() const;
 
@@ -98,6 +136,9 @@ protected:
 
 	/** Throws body pieces around (local effect) */
 	void SpawnGibs();
+
+	/** No shooting while the scoreboard has the mouse */
+	virtual bool CanStartFiring() const override;
 
 	/** While carrying the ball, the fire button throws instead of shooting */
 	virtual void HandleStartFiring() override;
@@ -110,6 +151,9 @@ protected:
 
 	/** Drop the ball when killed */
 	virtual void Die() override;
+
+	/** Falling off the map counts as a death */
+	virtual void FellOutOfWorld(const class UDamageType& DmgType) override;
 
 	UFUNCTION()
 	void OnRep_CarriedBall();
@@ -142,6 +186,10 @@ public:
 	bool CanPickUpBall() const;
 
 	ABRBall* GetCarriedBall() const { return CarriedBall; }
+
+	/** Owning client: holding pass aim while carrying, and the teammate locked (may be null) */
+	bool IsPassAiming() const { return bPassAiming; }
+	ABRCharacter* GetPassTarget() const { return LocalPassTarget.Get(); }
 	void SetCarriedBall(ABRBall* Ball);
 
 	/** Route timer (server): remember a route this player passed through since picking up the ball */

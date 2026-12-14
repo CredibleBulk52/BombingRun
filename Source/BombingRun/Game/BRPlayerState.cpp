@@ -7,6 +7,8 @@ void ABRPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 
 	DOREPLIFETIME(ABRPlayerState, TeamIndex);
 	DOREPLIFETIME(ABRPlayerState, GoalsScored);
+	DOREPLIFETIME(ABRPlayerState, Kills);
+	DOREPLIFETIME(ABRPlayerState, Deaths);
 	DOREPLIFETIME(ABRPlayerState, AccentColorIndex);
 	DOREPLIFETIME(ABRPlayerState, CharacterIndex);
 }

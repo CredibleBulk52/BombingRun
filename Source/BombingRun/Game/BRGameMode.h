@@ -111,6 +111,16 @@ public:
 	/** Playtest helper: show and record how long the scorer took since picking up the ball, and which route */
 	void LogRouteTime(ABRCharacter* Scorer, const TCHAR* How);
 
+	/** Server: a player died. Killer may be null (hazard, fall) or the victim's own controller (own goal). */
+	void OnPlayerKilled(ABRCharacter* Victim, AController* Killer, AActor* DamageCauser);
+
+	/** Server: move this player to the other team. Returns false with a reason if not allowed right now. */
+	bool SwitchTeam(APlayerController* Player, FString& OutReason);
+
+	/** Seconds a player must wait between team switches */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Bombing Run")
+	float TeamSwitchCooldown = 5.0f;
+
 	/** Change gameplay tuning mid-match (for mutators / admin) */
 	UFUNCTION(BlueprintCallable, Category="Bombing Run")
 	void SetTuning(const FBRGameplayTuning& NewTuning);
@@ -118,7 +128,7 @@ public:
 protected:
 
 	/** Adds points, announces it, checks for a winner */
-	void AwardPoints(uint8 Team, int32 Points, ABRPlayerState* Scorer, const FString& How);
+	void AwardPoints(uint8 Team, int32 Points, ABRPlayerState* Scorer, const FString& How, const FString& FeedTag);
 
 	/** Scores back to zero, ball home, everyone respawns */
 	void ResetMatch();
@@ -128,6 +138,9 @@ protected:
 
 	/** Picks the team with fewer players */
 	uint8 PickTeamForNewPlayer() const;
+
+	/** Players on a team right now */
+	int32 CountTeamPlayers(uint8 Team) const;
 
 	/** Returns true while goals count */
 	bool IsScoringAllowed() const;

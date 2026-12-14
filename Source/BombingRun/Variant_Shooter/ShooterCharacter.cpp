@@ -156,7 +156,7 @@ void AShooterCharacter::DoJumpEnd()
 
 void AShooterCharacter::DoStartFiring()
 {
-	if (IsDead())
+	if (IsDead() || !CanStartFiring())
 	{
 		return;
 	}

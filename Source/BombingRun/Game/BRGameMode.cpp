@@ -4,6 +4,9 @@
 #include "BRGameState.h"
 #include "BRGoal.h"
 #include "BRHUD.h"
+#include "BRArenaActors.h"
+#include "BRWeapons.h"
+#include "ShooterProjectile.h"
 #include "BRMutator.h"
 #include "ShooterWeapon.h"
 #include "BRPlayerController.h"
@@ -172,25 +175,139 @@ FString ABRGameMode::InitNewPlayer(APlayerController* NewPlayerController, const
 	return Result;
 }
 
-uint8 ABRGameMode::PickTeamForNewPlayer() const
+int32 ABRGameMode::CountTeamPlayers(uint8 Team) const
 {
-	int32 Counts[BRTeam::NumTeams] = { 0, 0 };
-
+	int32 Count = 0;
 	if (GameState)
 	{
 		for (APlayerState* Player : GameState->PlayerArray)
 		{
 			if (const ABRPlayerState* PS = Cast<ABRPlayerState>(Player))
 			{
-				if (PS->GetTeam() < BRTeam::NumTeams)
+				if (PS->GetTeam() == Team)
 				{
-					++Counts[PS->GetTeam()];
+					++Count;
 				}
 			}
 		}
 	}
+	return Count;
+}
 
-	return Counts[BRTeam::Blue] < Counts[BRTeam::Red] ? BRTeam::Blue : BRTeam::Red;
+uint8 ABRGameMode::PickTeamForNewPlayer() const
+{
+	return CountTeamPlayers(BRTeam::Blue) < CountTeamPlayers(BRTeam::Red) ? BRTeam::Blue : BRTeam::Red;
+}
+
+bool ABRGameMode::SwitchTeam(APlayerController* Player, FString& OutReason)
+{
+	ABRPlayerState* PS = Player ? Player->GetPlayerState<ABRPlayerState>() : nullptr;
+	ABRGameState* GS = GetGameState<ABRGameState>();
+	if (!PS || !GS)
+	{
+		return false;
+	}
+
+	const uint8 NewTeam = PS->GetTeam() == BRTeam::Red ? BRTeam::Blue : BRTeam::Red;
+	const float Now = GS->GetServerWorldTimeSeconds();
+
+	const float Wait = PS->GetLastTeamSwitchTime() + TeamSwitchCooldown - Now;
+	if (Wait > 0.0f)
+	{
+		OutReason = FString::Printf(TEXT("Wait %d s before switching again"), FMath::CeilToInt(Wait));
+		return false;
+	}
+	if (CountTeamPlayers(NewTeam) >= Rules.MaxPlayersPerTeam)
+	{
+		OutReason = FString::Printf(TEXT("%s team is full"), *BRTeam::GetName(NewTeam));
+		return false;
+	}
+
+	PS->SetTeam(NewTeam);
+	PS->SetLastTeamSwitchTime(Now);
+	if (AShooterPlayerController* ShooterPC = Cast<AShooterPlayerController>(Player))
+	{
+		ShooterPC->SetTeam(NewTeam);
+	}
+
+	// fresh body at the new team's base; destroying the old one drops the ball and makes the
+	// controller ask for a new body (see ABRCharacter::EndPlay and ABRPlayerController)
+	if (APawn* OldPawn = Player->GetPawn())
+	{
+		OldPawn->Destroy();
+	}
+	else
+	{
+		RestartPlayer(Player);
+	}
+
+	FBRFeedEntry Entry;
+	Entry.Kind = EBRFeedKind::Info;
+	Entry.Left = PS->GetPlayerName();
+	Entry.LeftTeam = NewTeam;
+	Entry.Tag = FString::Printf(TEXT("joined %s"), *BRTeam::GetName(NewTeam));
+	GS->AddFeedEntry(Entry);
+
+	UE_LOG(LogBombingRun, Log, TEXT("%s switched to %s"), *PS->GetPlayerName(), *BRTeam::GetName(NewTeam));
+	return true;
+}
+
+void ABRGameMode::OnPlayerKilled(ABRCharacter* Victim, AController* Killer, AActor* DamageCauser)
+{
+	ABRGameState* GS = GetGameState<ABRGameState>();
+	ABRPlayerState* VictimPS = Victim ? Victim->GetPlayerState<ABRPlayerState>() : nullptr;
+	if (!GS || !VictimPS)
+	{
+		return;
+	}
+
+	VictimPS->AddDeath();
+
+	ABRPlayerState* KillerPS = Killer ? Killer->GetPlayerState<ABRPlayerState>() : nullptr;
+	const bool bSelf = KillerPS == VictimPS;
+
+	FBRFeedEntry Entry;
+	Entry.Kind = EBRFeedKind::Kill;
+	Entry.Right = VictimPS->GetPlayerName();
+	Entry.RightTeam = VictimPS->GetTeam();
+
+	if (KillerPS && !bSelf)
+	{
+		// killing a teammate (friendly fire on) doesn't earn a kill
+		if (KillerPS->GetTeam() != VictimPS->GetTeam())
+		{
+			KillerPS->AddKill();
+		}
+		Entry.Left = KillerPS->GetPlayerName();
+		Entry.LeftTeam = KillerPS->GetTeam();
+	}
+
+	if (Cast<ABRBeamWeapon>(DamageCauser))
+	{
+		Entry.Tag = TEXT("BEAM");
+	}
+	else if (Cast<ABRDiscLauncher>(DamageCauser) || Cast<ABRTeleportDisc>(DamageCauser))
+	{
+		Entry.Tag = TEXT("TELEFRAG");
+	}
+	else if (Cast<ABRHazardVolume>(DamageCauser))
+	{
+		Entry.Tag = TEXT("MOLTEN");
+	}
+	else if (Cast<AShooterProjectile>(DamageCauser) || Cast<AShooterWeapon>(DamageCauser))
+	{
+		Entry.Tag = TEXT("RIFLE");
+	}
+	else if (!DamageCauser)
+	{
+		Entry.Tag = TEXT("FELL");
+	}
+	else
+	{
+		Entry.Tag = bSelf ? TEXT("SELF") : TEXT("KILLED");
+	}
+
+	GS->AddFeedEntry(Entry);
 }
 
 AActor* ABRGameMode::ChoosePlayerStart_Implementation(AController* Player)
@@ -308,7 +425,7 @@ void ABRGameMode::ScoreRunIn(ABRCharacter* Carrier, ABRGoal* Goal)
 		CarriedBall->ReturnHome();
 	}
 
-	AwardPoints(Team, Rules.RunInPoints, Scorer, TEXT("runs it in"));
+	AwardPoints(Team, Rules.RunInPoints, Scorer, TEXT("runs it in"), FString::Printf(TEXT("RUN-IN +%d"), Rules.RunInPoints));
 }
 
 void ABRGameMode::ScoreThrowIn(ABRBall* InBall, ABRGoal* Goal)
@@ -325,10 +442,10 @@ void ABRGameMode::ScoreThrowIn(ABRBall* InBall, ABRGoal* Goal)
 
 	InBall->ReturnHome();
 
-	AwardPoints(Team, Rules.ThrowInPoints, Scorer, TEXT("throws it in"));
+	AwardPoints(Team, Rules.ThrowInPoints, Scorer, TEXT("throws it in"), FString::Printf(TEXT("THROW-IN +%d"), Rules.ThrowInPoints));
 }
 
-void ABRGameMode::AwardPoints(uint8 Team, int32 Points, ABRPlayerState* Scorer, const FString& How)
+void ABRGameMode::AwardPoints(uint8 Team, int32 Points, ABRPlayerState* Scorer, const FString& How, const FString& FeedTag)
 {
 	ABRGameState* GS = GetGameState<ABRGameState>();
 	if (!GS || Team >= BRTeam::NumTeams)
@@ -344,6 +461,13 @@ void ABRGameMode::AwardPoints(uint8 Team, int32 Points, ABRPlayerState* Scorer, 
 	}
 
 	const FString Who = Scorer ? Scorer->GetPlayerName() : BRTeam::GetName(Team);
+
+	FBRFeedEntry Entry;
+	Entry.Kind = EBRFeedKind::Score;
+	Entry.Left = Who;
+	Entry.LeftTeam = Team;
+	Entry.Tag = FeedTag;
+	GS->AddFeedEntry(Entry);
 	UE_LOG(LogBombingRun, Log, TEXT("%s %s for %s (+%d). Red %d - Blue %d"), *Who, *How, *BRTeam::GetName(Team), Points,
 		GS->GetTeamScore(BRTeam::Red), GS->GetTeamScore(BRTeam::Blue));
 
@@ -375,6 +499,14 @@ void ABRGameMode::ResetMatch()
 	}
 	GS->SetWinningTeam(BRTeam::None);
 	GS->Announce(TEXT("New match! Get the ball!"), BRTeam::None);
+
+	for (APlayerState* Player : GS->PlayerArray)
+	{
+		if (ABRPlayerState* PS = Cast<ABRPlayerState>(Player))
+		{
+			PS->ResetStats();
+		}
+	}
 
 	if (Ball)
 	{

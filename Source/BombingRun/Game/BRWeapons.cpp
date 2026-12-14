@@ -25,6 +25,12 @@
 
 namespace
 {
+	float ServerTimeNow(const UWorld* World)
+	{
+		const AGameStateBase* GS = World ? World->GetGameState() : nullptr;
+		return GS ? GS->GetServerWorldTimeSeconds() : (World ? World->GetTimeSeconds() : 0.0f);
+	}
+
 	uint8 GetOwnerTeam(const AActor* Owner)
 	{
 		const ABRCharacter* Character = Cast<ABRCharacter>(Owner);
@@ -33,6 +39,26 @@ namespace
 }
 
 // ---------------------------------------------------------------- Beam rifle
+
+ABRBeamWeapon::ABRBeamWeapon()
+{
+}
+
+void ABRBeamWeapon::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+	DOREPLIFETIME_CONDITION(ABRBeamWeapon, LastShotServerTime, COND_OwnerOnly);
+}
+
+float ABRBeamWeapon::GetRechargeFraction() const
+{
+	if (RefireRate <= KINDA_SMALL_NUMBER)
+	{
+		return 1.0f;
+	}
+	return FMath::Clamp((ServerTimeNow(GetWorld()) - LastShotServerTime) / RefireRate, 0.0f, 1.0f);
+}
 
 void ABRBeamWeapon::FireProjectile(const FVector& TargetLocation)
 {
@@ -46,6 +72,8 @@ void ABRBeamWeapon::FireProjectile(const FVector& TargetLocation)
 	const FVector EyeLoc = Shooter->GetPawnViewLocation();
 	const FVector Dir = Shooter->GetBaseAimRotation().Vector();
 	const FVector TraceEnd = EyeLoc + Dir * BeamRange;
+
+	LastShotServerTime = ServerTimeNow(GetWorld());
 
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(BRBeam), true, Shooter);
 	Params.AddIgnoredActor(this);
@@ -178,6 +206,25 @@ void ABRDiscLauncher::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutL
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
 	DOREPLIFETIME_CONDITION(ABRDiscLauncher, ActiveDisc, COND_OwnerOnly);
+	DOREPLIFETIME_CONDITION(ABRDiscLauncher, ChargesAtStamp, COND_OwnerOnly);
+	DOREPLIFETIME_CONDITION(ABRDiscLauncher, ChargeStampTime, COND_OwnerOnly);
+}
+
+void ABRDiscLauncher::BeginPlay()
+{
+	Super::BeginPlay();
+
+	if (HasAuthority())
+	{
+		ChargesAtStamp = MaxCharges;
+		ChargeStampTime = ServerTimeNow(GetWorld());
+	}
+}
+
+float ABRDiscLauncher::GetCharges() const
+{
+	const float PerSecond = MaxCharges / FMath::Max(1.0f, FullRechargeTime);
+	return FMath::Min(static_cast<float>(MaxCharges), ChargesAtStamp + FMath::Max(0.0f, ServerTimeNow(GetWorld()) - ChargeStampTime) * PerSecond);
 }
 
 void ABRDiscLauncher::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -200,15 +247,22 @@ void ABRDiscLauncher::FireProjectile(const FVector& TargetLocation)
 		return;
 	}
 
-	// second press: recall (destroy) the disc that is out
+	// only one disc out at a time: firing again replaces it
 	if (IsValid(ActiveDisc))
 	{
 		ActiveDisc->Destroy();
 		ActiveDisc = nullptr;
-		return;
 	}
 
-	// first press: throw a disc
+	// throw a new disc, if one has charged
+	const float Charges = GetCharges();
+	if (Charges < 1.0f)
+	{
+		return;
+	}
+	ChargesAtStamp = Charges - 1.0f;
+	ChargeStampTime = ServerTimeNow(GetWorld());
+
 	FActorSpawnParameters SpawnParams;
 	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	SpawnParams.Owner = Shooter;
@@ -296,6 +350,15 @@ void ABRTeleportDisc::Tick(float DeltaSeconds)
 		if (Thrower->IsLocallyControlled() && Thrower->GetController())
 		{
 			Camera->SetWorldRotation(Thrower->GetControlRotation());
+
+			// while looking through the disc, hide its own glowing top: the camera sits 40 cm above it, so looking
+			// down filled the view with a big glowing circle (local only, everyone else still sees the disc)
+			const APlayerController* PC = Cast<APlayerController>(Thrower->GetController());
+			const bool bViewingThroughDisc = PC && PC->GetViewTarget() == this;
+			if (Mesh->IsVisible() == bViewingThroughDisc)
+			{
+				Mesh->SetVisibility(!bViewingThroughDisc);
+			}
 		}
 	}
 }

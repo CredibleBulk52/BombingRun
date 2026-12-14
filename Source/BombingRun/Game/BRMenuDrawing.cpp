@@ -205,71 +205,82 @@ private:
 
 	void DrawHud(const FBRCanvas& C, const FVector2f& Size) const
 	{
-		// a 16:9 "screen"
+		// a 16:9 "screen" with a sketch of the match HUD (ABRHUD draws the real one)
 		const float W = Size.X - 28;
 		const float H = W * 9.0f / 16.0f;
 		const float X0 = 14, Y0 = 50;
 		DrawScene(C, X0, Y0, W, H);
 
-		const float Mock = H / 1080.0f;                       // screen pixels to preview pixels
-		// text drawn 1.8x bigger than true scale so it can be read in the small preview
-		const float S = Mock * 1.8f * FMath::Clamp(Data.Hud.Scale, 0.5f, 2.0f);
+		const float Mock = H / 1080.0f;
+		const float S = Mock * 1.6f * FMath::Clamp(Data.Hud.Scale, 0.5f, 2.0f);
 		const float A = FMath::Clamp(Data.Hud.Opacity, 0.1f, 1.0f);
 		auto Fade = [A](FLinearColor Col) { Col.A *= A; return Col; };
 		auto Px = [S](float V) { return FMath::Max(5, FMath::RoundToInt(V * S)); };
-		const FLinearColor Grey(0.85f, 0.85f, 0.85f);
-		const float Margin = 20.0f * Mock;
+		const FLinearColor Blue = BRTeam::GetColor(BRTeam::Blue);
+		const FLinearColor Red = BRTeam::GetColor(BRTeam::Red);
+		const FLinearColor Gold(1.0f, 0.56f, 0.1f);
+		const FLinearColor Panel(0.006f, 0.011f, 0.022f, 0.8f);
+		const float CX = X0 + W * 0.5f;
 
-		const FString Score = TEXT("RED  3   :   5  BLUE");
-		switch (Data.Hud.Layout)
+		// score bar: two wings and the ball emblem
+		C.Box(CX - 30 * S - 150 * S, Y0 + 8 * S, 150 * S, 34 * S, Fade(Panel));
+		C.Box(CX - 30 * S - 150 * S, Y0 + 8 * S, 150 * S, 2 * S, Fade(Blue));
+		C.Box(CX + 30 * S, Y0 + 8 * S, 150 * S, 34 * S, Fade(Panel));
+		C.Box(CX + 30 * S, Y0 + 8 * S, 150 * S, 2 * S, Fade(Red));
+		C.Text(TEXT("5"), CX - 42 * S, Y0 + 10 * S, Px(26), Fade(FLinearColor::White), 1.0f, true);
+		C.Text(TEXT("3"), CX + 42 * S, Y0 + 10 * S, Px(26), Fade(FLinearColor::White), 0.0f, true);
+		C.Box(CX - 14 * S, Y0 + 11 * S, 28 * S, 28 * S, Fade(Panel));
+		C.Box(CX - 5 * S, Y0 + 20 * S, 10 * S, 10 * S, Fade(Gold));
+
+		// ball marker in the world
+		const FVector2f Ball(X0 + W * 0.66f, Y0 + H * 0.42f);
+		for (int32 i = 0; i < 4; ++i)
 		{
-		case EBRHudLayout::Classic:
-			C.Text(Score, X0 + W * 0.5f, Y0 + 20 * S, Px(48), Fade(FLinearColor::White), 0.5f, true);
-			C.Text(TEXT("First to 15"), X0 + W * 0.5f, Y0 + 75 * S, Px(28), Fade(Grey), 0.5f);
-			break;
-		case EBRHudLayout::Corners:
-			C.Text(Score, X0 + W - Margin, Y0 + Margin, Px(36), Fade(FLinearColor::White), 1.0f, true);
-			C.Text(TEXT("First to 15"), X0 + W - Margin, Y0 + Margin + 45 * S, Px(24), Fade(Grey), 1.0f);
-			break;
-		case EBRHudLayout::Minimal:
-			C.Text(Score, X0 + W * 0.5f, Y0 + 12 * S, Px(32), Fade(FLinearColor::White), 0.5f, true);
-			break;
+			const float A0 = i * PI * 0.5f + 0.25f;
+			const float A1 = A0 + PI * 0.5f - 0.5f;
+			C.Line(Ball + FVector2f(FMath::Sin(A0), -FMath::Cos(A0)) * 14 * S, Ball + FVector2f(FMath::Sin(A1), -FMath::Cos(A1)) * 14 * S, Fade(Gold), 2.0f);
 		}
-
-		if (Data.Hud.Layout != EBRHudLayout::Minimal)
-		{
-			TArray<TPair<FString, FLinearColor>> Lines;
-			if (Data.Hud.bShowTeamLine)
-			{
-				Lines.Add({ TEXT("You are on Red"), BRTeam::GetColor(BRTeam::Red) });
-			}
-			if (Data.Hud.bShowMutators)
-			{
-				Lines.Add({ TEXT("Mutators: LowGravity, Instagib"), Grey });
-			}
-			const float LineH = 34.0f * S;
-			float Y = Data.Hud.Layout == EBRHudLayout::Classic ? Y0 + 120.0f * S : Y0 + H - Margin - LineH * Lines.Num() - 60.0f * Mock;
-			for (const auto& Line : Lines)
-			{
-				C.Text(Line.Key, X0 + Margin, Y, Px(26), Fade(Line.Value), 0.0f);
-				Y += LineH;
-			}
-		}
-
+		C.Box(Ball.X - 3 * S, Ball.Y - 3 * S, 6 * S, 6 * S, Fade(Gold));
 		if (Data.Hud.bShowBallStatus)
 		{
-			C.Text(TEXT("Ball is loose!"), X0 + W * 0.5f, Y0 + H - 140 * Mock, Px(32), Fade(FLinearColor(1.0f, 0.85f, 0.3f)), 0.5f);
+			C.Text(TEXT("LOOSE BALL"), Ball.X, Ball.Y + 20 * S, Px(11), Fade(Gold), 0.5f, true);
+			C.Text(TEXT("24 m"), Ball.X, Ball.Y + 34 * S, Px(10), Fade(FLinearColor::White), 0.5f);
 		}
 
+		// off-screen arrow on the left edge (enemy carrier)
+		C.Box(X0 + 14 * S, Y0 + H * 0.5f - 8 * S, 16 * S, 16 * S, Fade(Panel));
+		C.Line(FVector2f(X0 + 12 * S, Y0 + H * 0.5f), FVector2f(X0 + 4 * S, Y0 + H * 0.5f), Fade(Red), 3.0f);
+
+		// kill feed
+		if (Data.Hud.bShowKillFeed)
+		{
+			C.Text(TEXT("Kai  [BEAM]  Vex"), X0 + W - 10 * S, Y0 + 10 * S, Px(10), Fade(FLinearColor(0.85f, 0.88f, 0.94f)), 1.0f);
+			C.Text(TEXT("Rho  [RUN-IN +7]"), X0 + W - 10 * S, Y0 + 26 * S, Px(10), Fade(Gold), 1.0f);
+		}
+
+		// player panel and weapon panel
+		const float PanelW = 130 * S, PanelH = 34 * S;
+		C.Box(X0 + 10 * S, Y0 + H - 10 * S - PanelH, PanelW, PanelH, Fade(Panel));
+		C.Box(X0 + 10 * S, Y0 + H - 10 * S - PanelH, 2 * S, PanelH, Fade(Blue));
+		C.Text(Data.Hud.bShowTeamLine ? TEXT("YOU  [BLUE]") : TEXT("YOU"), X0 + 18 * S, Y0 + H - 10 * S - PanelH + 3 * S, Px(9), Fade(FLinearColor::White), 0.0f, true);
+		C.Box(X0 + 18 * S, Y0 + H - 18 * S, 90 * S, 4 * S, Fade(FLinearColor(0.55f, 0.95f, 1.0f)));
+		if (Data.Hud.bShowMutators)
+		{
+			C.Text(TEXT("LOWGRAVITY  INSTAGIB"), X0 + 10 * S, Y0 + H - 22 * S - PanelH, Px(8), Fade(FLinearColor(0.55f, 0.62f, 0.72f)), 0.0f, true);
+		}
+		C.Box(X0 + W - 10 * S - 115 * S, Y0 + H - 10 * S - PanelH, 115 * S, PanelH, Fade(Panel));
+		C.Text(TEXT("BEAM RIFLE"), X0 + W - 16 * S, Y0 + H - 10 * S - PanelH + 3 * S, Px(10), Fade(FLinearColor::White), 1.0f, true);
+
 		DrawCrosshairAt(C, Data.Crosshair, FVector2f(X0 + W * 0.5f, Y0 + H * 0.5f), Mock * 3.0f);
-		C.Text(TEXT("Your crosshair and HUD in a match"), Size.X * 0.5f, Y0 + H + 14, 14, FLinearColor(0.6f, 0.65f, 0.75f), 0.5f);
+		C.Text(TEXT("Sketch of the match HUD"), Size.X * 0.5f, Y0 + H + 14, 14, FLinearColor(0.6f, 0.65f, 0.75f), 0.5f);
 	}
 
 	void DrawFieldOfView(const FBRCanvas& C, const FVector2f& Size) const
 	{
 		// seen from above: you at the bottom, the wedge is what fits on screen
 		const FVector2f Eye(Size.X * 0.5f, Size.Y - 70.0f);
-		const float Reach = Size.Y - 170.0f;
+		// as tall as the panel allows, but never wider than it (the side players sit at 0.8 of the reach)
+		const float Reach = FMath::Min(Size.Y - 170.0f, (Size.X * 0.5f - 24.0f) / 0.85f);
 		const float Half = FMath::DegreesToRadians(FMath::Clamp(Data.FieldOfView, 70.0f, 120.0f) * 0.5f);
 		const FLinearColor Edge(1.0f, 0.75f, 0.2f);
 
@@ -360,16 +371,43 @@ private:
 				continue;
 			}
 			const bool bHeading = Line.StartsWith(TEXT("#"));
-			C.Text(bHeading ? Line.Mid(1) : Line, 24, Y, bHeading ? 16 : 15,
-				bHeading ? FLinearColor(1.0f, 0.75f, 0.2f) : FLinearColor(0.85f, 0.87f, 0.92f), 0.0f, bHeading);
-			Y += bHeading ? 26.0f : 23.0f;
+			if (bHeading)
+			{
+				C.Text(Line.Mid(1), 24, Y, 16, FLinearColor(1.0f, 0.75f, 0.2f), 0.0f, true);
+				Y += 26.0f;
+				continue;
+			}
+
+			// wrap long lines at spaces so they stay inside the card; continuation lines are indented
+			const FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Regular", 15);
+			const float MaxWidth = Size.X - 48.0f;
+			FString Rest = Line;
+			float Indent = 0.0f;
+			while (!Rest.IsEmpty())
+			{
+				FString Piece = Rest;
+				while (C.Measure(Piece, Font).X > MaxWidth - Indent)
+				{
+					int32 Space = INDEX_NONE;
+					if (!Piece.FindLastChar(TEXT(' '), Space) || Space <= 0)
+					{
+						break;
+					}
+					Piece.LeftInline(Space);
+				}
+				C.Text(Piece, 24 + Indent, Y, 15, FLinearColor(0.85f, 0.87f, 0.92f));
+				Y += 23.0f;
+				Rest = Rest.Mid(Piece.Len()).TrimStart();
+				Indent = 16.0f;
+			}
 		}
 	}
 };
 
 TSharedRef<SWidget> UBRPreviewWidget::RebuildWidget()
 {
-	Preview = SNew(SBRPreview);
+	// clip so the drawings (field-of-view fan, crosshair sparks) stay inside the panel
+	Preview = SNew(SBRPreview).Clipping(EWidgetClipping::ClipToBounds);
 	Preview->Data = Data;
 	return Preview.ToSharedRef();
 }

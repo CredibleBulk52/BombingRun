@@ -1,4 +1,4 @@
-// Per-player data that everyone can see (team, goals scored).
+// Per-player data that everyone can see (team, goals, kills, deaths).
 
 #pragma once
 
@@ -22,6 +22,17 @@ protected:
 	UPROPERTY(Replicated, BlueprintReadOnly, Category="Score")
 	int32 GoalsScored = 0;
 
+	/** Enemies killed this match */
+	UPROPERTY(Replicated, BlueprintReadOnly, Category="Score")
+	int32 Kills = 0;
+
+	/** Times died this match */
+	UPROPERTY(Replicated, BlueprintReadOnly, Category="Score")
+	int32 Deaths = 0;
+
+	/** Server time of the last team switch, for the cooldown (server only) */
+	float LastTeamSwitchTime = -100.0f;
+
 	/** Personal accent colour (index into BRPalette), chosen in the Personalize menu */
 	UPROPERTY(Replicated, BlueprintReadOnly, Category="Look")
 	int32 AccentColorIndex = 1;
@@ -42,6 +53,17 @@ public:
 
 	int32 GetGoalsScored() const { return GoalsScored; }
 	void AddGoal() { ++GoalsScored; }
+
+	int32 GetKills() const { return Kills; }
+	void AddKill() { ++Kills; }
+	int32 GetDeaths() const { return Deaths; }
+	void AddDeath() { ++Deaths; }
+
+	/** Goals, kills and deaths back to zero (new match) */
+	void ResetStats() { GoalsScored = 0; Kills = 0; Deaths = 0; }
+
+	float GetLastTeamSwitchTime() const { return LastTeamSwitchTime; }
+	void SetLastTeamSwitchTime(float Time) { LastTeamSwitchTime = Time; }
 
 	int32 GetAccentColorIndex() const { return AccentColorIndex; }
 	int32 GetCharacterIndex() const { return CharacterIndex; }

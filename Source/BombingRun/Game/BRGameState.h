@@ -26,6 +26,49 @@ struct FBRAnnouncement
 	float ServerTime = -100.0f;
 };
 
+UENUM()
+enum class EBRFeedKind : uint8
+{
+	/** Left killed Right (Left empty = Right died on their own) */
+	Kill,
+	/** Left scored for their team */
+	Score,
+	/** Anything else, e.g. a team switch */
+	Info,
+};
+
+/** One line of the kill / score feed in the top-right corner */
+USTRUCT(BlueprintType)
+struct FBRFeedEntry
+{
+	GENERATED_BODY()
+
+	UPROPERTY()
+	EBRFeedKind Kind = EBRFeedKind::Info;
+
+	/** Killer, scorer, or the subject of an info line */
+	UPROPERTY()
+	FString Left;
+
+	UPROPERTY()
+	uint8 LeftTeam = BRTeam::None;
+
+	/** Victim (kills only) */
+	UPROPERTY()
+	FString Right;
+
+	UPROPERTY()
+	uint8 RightTeam = BRTeam::None;
+
+	/** How: weapon for kills ("BEAM", "TELEFRAG"), "RUN-IN +7" for scores, text for info */
+	UPROPERTY()
+	FString Tag;
+
+	/** Server time it happened, so the HUD can fade it out */
+	UPROPERTY()
+	float ServerTime = -100.0f;
+};
+
 UCLASS()
 class BOMBINGRUN_API ABRGameState : public AGameState
 {
@@ -61,6 +104,10 @@ protected:
 	UPROPERTY(Replicated, BlueprintReadOnly, Category="HUD")
 	FBRAnnouncement Announcement;
 
+	/** Recent kills, scores and team switches, newest last */
+	UPROPERTY(Replicated)
+	TArray<FBRFeedEntry> Feed;
+
 	UFUNCTION()
 	void OnRep_Tuning();
 
@@ -90,6 +137,11 @@ public:
 
 	const FBRAnnouncement& GetAnnouncement() const { return Announcement; }
 	void Announce(const FString& Text, uint8 Team);
+
+	const TArray<FBRFeedEntry>& GetFeed() const { return Feed; }
+
+	/** Server: add a line to everyone's feed (stamps the time, keeps the last few) */
+	void AddFeedEntry(FBRFeedEntry Entry);
 
 	/** Pushes the tuning values onto every character on this machine */
 	void ApplyTuningToCharacters();

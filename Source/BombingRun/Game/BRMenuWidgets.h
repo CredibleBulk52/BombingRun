@@ -139,12 +139,12 @@ protected:
 	UPROPERTY() TObjectPtr<USpinBox> CrosshairOpacityBox;
 
 	// HUD
-	UPROPERTY() TObjectPtr<UComboBoxString> HudLayoutChoice;
 	UPROPERTY() TObjectPtr<USpinBox> HudScaleBox;
 	UPROPERTY() TObjectPtr<USpinBox> HudOpacityBox;
 	UPROPERTY() TObjectPtr<UCheckBox> HudTeamLineBox;
 	UPROPERTY() TObjectPtr<UCheckBox> HudMutatorsBox;
 	UPROPERTY() TObjectPtr<UCheckBox> HudBallStatusBox;
+	UPROPERTY() TObjectPtr<UCheckBox> HudKillFeedBox;
 
 	// controls
 	UPROPERTY() TObjectPtr<USpinBox> SensitivityBox;

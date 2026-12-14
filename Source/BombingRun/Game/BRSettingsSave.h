@@ -87,6 +87,7 @@ struct FBRHudSettings
 {
 	GENERATED_BODY()
 
+	/** No longer used (the HUD has one layout now); kept so old saved settings still load */
 	UPROPERTY(BlueprintReadWrite)
 	EBRHudLayout Layout = EBRHudLayout::Classic;
 
@@ -105,6 +106,10 @@ struct FBRHudSettings
 
 	UPROPERTY(BlueprintReadWrite)
 	bool bShowTeamLine = true;
+
+	/** Kills and scores listed in the top-right corner */
+	UPROPERTY(BlueprintReadWrite)
+	bool bShowKillFeed = true;
 };
 
 USTRUCT(BlueprintType)

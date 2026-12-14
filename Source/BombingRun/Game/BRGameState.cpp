@@ -19,6 +19,7 @@ void ABRGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(ABRGameState, WinningTeam);
 	DOREPLIFETIME(ABRGameState, Announcement);
 	DOREPLIFETIME(ABRGameState, ActiveMutators);
+	DOREPLIFETIME(ABRGameState, Feed);
 }
 
 void ABRGameState::AddTeamScore(uint8 Team, int32 Points)
@@ -45,6 +46,18 @@ void ABRGameState::Announce(const FString& Text, uint8 Team)
 	Announcement.Text = Text;
 	Announcement.Team = Team;
 	Announcement.ServerTime = GetServerWorldTimeSeconds();
+}
+
+void ABRGameState::AddFeedEntry(FBRFeedEntry Entry)
+{
+	Entry.ServerTime = GetServerWorldTimeSeconds();
+	Feed.Add(Entry);
+
+	const int32 MaxEntries = 6;
+	if (Feed.Num() > MaxEntries)
+	{
+		Feed.RemoveAt(0, Feed.Num() - MaxEntries);
+	}
 }
 
 void ABRGameState::ApplyTuningToCharacters()

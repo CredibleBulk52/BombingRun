@@ -374,7 +374,7 @@ UWidget* UBRMainMenuWidget::BuildHub()
 
 	NavBox = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
 	USizeBox* NavSize = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass());
-	NavSize->SetWidthOverride(230.0f);
+	NavSize->SetWidthOverride(260.0f);
 	NavSize->AddChild(NavBox);
 	Body->AddChildToHorizontalBox(NavSize)->SetPadding(FMargin(0.0f, 0.0f, 30.0f, 0.0f));
 
@@ -398,7 +398,7 @@ UWidget* UBRMainMenuWidget::BuildHub()
 	Preview = WidgetTree->ConstructWidget<UBRPreviewWidget>(UBRPreviewWidget::StaticClass());
 	USizeBox* PreviewSize = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass());
 	PreviewSize->SetWidthOverride(480.0f);
-	PreviewSize->SetHeightOverride(400.0f);
+	PreviewSize->SetHeightOverride(520.0f);
 	PreviewSize->AddChild(Preview);
 	Body->AddChildToHorizontalBox(PreviewSize)->SetVerticalAlignment(VAlign_Top);
 
@@ -426,31 +426,43 @@ UWidget* UBRMainMenuWidget::BuildSetupPage()
 	MapChoice = MakeChoice(MapNames);
 	AddLabeledRow(Page, LOCTEXT("Map", "Map"), MapChoice);
 
-	AddCentered(Page, MakeText(LOCTEXT("MutatorsHeading", "Mutators"), 20, BRMenuStyle::Accent, true), 4.0f);
+	// mutators and rules scroll, so Start Match below them is always on screen
+	UScrollBox* Scroll = WidgetTree->ConstructWidget<UScrollBox>(UScrollBox::StaticClass());
+	Scroll->SetAlwaysShowScrollbar(true);
+	UVerticalBox* List = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+	Scroll->AddChild(List);
+
+	AddCentered(List, MakeText(LOCTEXT("MutatorsHeading", "Mutators"), 20, BRMenuStyle::Accent, true), 4.0f);
 	MutatorBoxes.Reset();
 	MutatorNames.Reset();
 	for (const TSubclassOf<UBRMutator>& MutatorClass : ABRGameMode::GetMutatorRegistry())
 	{
 		const UBRMutator* Mutator = MutatorClass->GetDefaultObject<UBRMutator>();
 		UCheckBox* Box = MakeCheckBox();
-		AddLabeledRow(Page, Mutator->GetDisplayName(), Box, Mutator->GetDescription());
+		AddLabeledRow(List, Mutator->GetDisplayName(), Box, Mutator->GetDescription());
 		MutatorBoxes.Add(Box);
 		MutatorNames.Add(Mutator->GetMutatorName());
 	}
 
-	AddCentered(Page, MakeText(LOCTEXT("RulesHeading", "Rules"), 20, BRMenuStyle::Accent, true), 4.0f);
+	AddCentered(List, MakeText(LOCTEXT("RulesHeading", "Rules"), 20, BRMenuStyle::Accent, true), 4.0f);
 	ScoreToWinBox = MakeNumberBox(1, 99, 1, 0);
-	AddLabeledRow(Page, LOCTEXT("ScoreToWin", "Score to win"), ScoreToWinBox);
+	AddLabeledRow(List, LOCTEXT("ScoreToWin", "Score to win"), ScoreToWinBox);
 	RunInBox = MakeNumberBox(0, 20, 1, 0);
-	AddLabeledRow(Page, LOCTEXT("RunIn", "Points for a run-in"), RunInBox, LOCTEXT("RunInTip", "Carry the ball into the goal"));
+	AddLabeledRow(List, LOCTEXT("RunIn", "Points for a run-in"), RunInBox, LOCTEXT("RunInTip", "Carry the ball into the goal"));
 	ThrowInBox = MakeNumberBox(0, 20, 1, 0);
-	AddLabeledRow(Page, LOCTEXT("ThrowIn", "Points for a throw-in"), ThrowInBox, LOCTEXT("ThrowInTip", "Throw the ball through the goal"));
+	AddLabeledRow(List, LOCTEXT("ThrowIn", "Points for a throw-in"), ThrowInBox, LOCTEXT("ThrowInTip", "Throw the ball through the goal"));
 	TeamSizeBox = MakeNumberBox(1, 4, 1, 0);
-	AddLabeledRow(Page, LOCTEXT("TeamSize", "Players per team"), TeamSizeBox);
+	AddLabeledRow(List, LOCTEXT("TeamSize", "Players per team"), TeamSizeBox);
 	JumpCountBox = MakeNumberBox(2, 6, 1, 0);
-	AddLabeledRow(Page, LOCTEXT("JumpCount", "Jumps with Multi Jump"), JumpCountBox, LOCTEXT("JumpCountTip", "2 = double jump, 3 = triple, 4 = quad"));
+	AddLabeledRow(List, LOCTEXT("JumpCount", "Jumps with Multi Jump"), JumpCountBox, LOCTEXT("JumpCountTip", "2 = double jump, 3 = triple, 4 = quad"));
 	FriendlyFireBox = MakeCheckBox();
-	AddLabeledRow(Page, LOCTEXT("FriendlyFire", "Friendly fire"), FriendlyFireBox, LOCTEXT("FriendlyFireTip", "Shots and teleports can kill teammates"));
+	AddLabeledRow(List, LOCTEXT("FriendlyFire", "Friendly fire"), FriendlyFireBox, LOCTEXT("FriendlyFireTip", "Shots and teleports can kill teammates"));
+
+	USizeBox* ScrollSize = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass());
+	ScrollSize->SetHeightOverride(400.0f);
+	ScrollSize->SetWidthOverride(BRMenuStyle::LabelWidth + BRMenuStyle::ControlWidth + 120.0f);
+	ScrollSize->AddChild(Scroll);
+	AddCentered(Page, ScrollSize, 0.0f);
 
 	AddButtonRow(Page, {
 		MakeButton(LOCTEXT("StartMatch", "Start Match"), [this]() { StartMatch(); }),
@@ -470,7 +482,7 @@ UWidget* UBRMainMenuWidget::BuildJoinPage()
 	Size->AddChild(AddressBox);
 	AddCentered(Page, MakeText(LOCTEXT("AddressLabel", "Host's IP address"), 18), 6.0f);
 	AddCentered(Page, Size, 8.0f);
-	AddCentered(Page, MakeText(LOCTEXT("AddressNote", "Same house: use the host's local IP. Over the internet the host needs UDP port 7777 forwarded."), 14, BRMenuStyle::Dim), 0.0f);
+	AddCentered(Page, MakeText(LOCTEXT("AddressNote", "Same house: the host's local IP. Online: their Tailscale address, or their public IP with UDP port 7777 forwarded."), 14, BRMenuStyle::Dim), 0.0f);
 
 	AddButtonRow(Page, {
 		MakeButton(LOCTEXT("Connect", "Join"), [this]() { ConnectToHost(); }),
@@ -546,24 +558,20 @@ UWidget* UBRMainMenuWidget::BuildHudPage()
 {
 	UVerticalBox* Page = MakePage(LOCTEXT("HudTitle", "HUD"));
 
-	HudLayoutChoice = MakeChoice({
-		LOCTEXT("LayoutClassic", "Classic"),
-		LOCTEXT("LayoutCorners", "Corners"),
-		LOCTEXT("LayoutMinimal", "Minimal"),
-	});
-	AddLabeledRow(Page, LOCTEXT("Layout", "Layout"), HudLayoutChoice);
-	AddCentered(Page, MakeText(LOCTEXT("LayoutNote", "Classic: big score at the top.  Corners: score top-right, info bottom-left.  Minimal: just a small score."), 14, BRMenuStyle::Dim), 8.0f);
+	AddCentered(Page, MakeText(LOCTEXT("HudNote", "Score bar on top, ball marker in the world, your panels in the bottom corners. Hold Tab in a match for the scoreboard."), 14, BRMenuStyle::Dim), 8.0f);
 
 	HudScaleBox = MakeNumberBox(0.5f, 2.0f, 0.1f, 1);
 	AddLabeledRow(Page, LOCTEXT("HudScale", "Text size"), HudScaleBox);
 	HudOpacityBox = MakeNumberBox(0.1f, 1.0f, 0.05f, 2);
 	AddLabeledRow(Page, LOCTEXT("HudOpacity", "Opacity"), HudOpacityBox);
 	HudTeamLineBox = MakeCheckBox();
-	AddLabeledRow(Page, LOCTEXT("ShowTeam", "Show your team"), HudTeamLineBox);
+	AddLabeledRow(Page, LOCTEXT("ShowTeam", "Show your team tag"), HudTeamLineBox);
 	HudMutatorsBox = MakeCheckBox();
 	AddLabeledRow(Page, LOCTEXT("ShowMutators", "Show mutator list"), HudMutatorsBox);
 	HudBallStatusBox = MakeCheckBox();
-	AddLabeledRow(Page, LOCTEXT("ShowBall", "Show ball status"), HudBallStatusBox);
+	AddLabeledRow(Page, LOCTEXT("ShowBall", "Show ball marker labels"), HudBallStatusBox);
+	HudKillFeedBox = MakeCheckBox();
+	AddLabeledRow(Page, LOCTEXT("ShowFeed", "Show kill feed"), HudKillFeedBox);
 
 	AddButtonRow(Page, {
 		MakeButton(LOCTEXT("Revert", "Undo Changes"), [this]() { LoadFromSettings(); }),
@@ -607,6 +615,9 @@ UWidget* UBRMainMenuWidget::BuildKeysPage()
 		Selector->SetAllowModifierKeys(false);
 		Selector->SetEscapeKeys({ EKeys::Escape });
 		Selector->SetKeySelectionText(LOCTEXT("PressKey", "Press a key..."));
+		// dark, smaller text so long names like "Right Mouse Button" fit and read on the grey button
+		FTextBlockStyle KeyStyle = FTextBlockStyle().SetFont(FCoreStyle::GetDefaultFontStyle("Bold", 13)).SetColorAndOpacity(FSlateColor(FLinearColor(0.02f, 0.02f, 0.03f)));
+		Selector->SetTextStyle(KeyStyle);
 		AddLabeledRow(List, Binding.Label, Selector);
 		KeySelectors.Add(Selector);
 	}
@@ -745,12 +756,12 @@ void UBRMainMenuWidget::LoadFromSettings()
 
 	// HUD
 	const FBRHudSettings& Hud = Settings->Hud;
-	HudLayoutChoice->SetSelectedIndex(static_cast<int32>(Hud.Layout));
 	HudScaleBox->SetValue(Hud.Scale);
 	HudOpacityBox->SetValue(Hud.Opacity);
 	HudTeamLineBox->SetIsChecked(Hud.bShowTeamLine);
 	HudMutatorsBox->SetIsChecked(Hud.bShowMutators);
 	HudBallStatusBox->SetIsChecked(Hud.bShowBallStatus);
+	HudKillFeedBox->SetIsChecked(Hud.bShowKillFeed);
 
 	// mouse & view
 	SensitivityBox->SetValue(Settings->Controls.MouseSensitivity);
@@ -964,11 +975,10 @@ void UBRMainMenuWidget::UpdatePreview()
 			Data.PlayerName,
 			FString(),
 			TEXT("#Finding the address"),
-			TEXT("Same house: the host's local IP,"),
-			TEXT("like 192.168.1.20 (from their network settings)."),
+			TEXT("Same house: the host's local IP, like 192.168.1.20."),
+			TEXT("Tailscale (easiest online): the host's 100.x.y.z address from the Tailscale icon."),
+			TEXT("Port forwarding: the host's public IP, with UDP port 7777 forwarded on their router."),
 			TEXT("Testing on one PC: 127.0.0.1"),
-			TEXT("Over the internet: the host's public IP, and"),
-			TEXT("they forward UDP port 7777 on their router."),
 			FString(),
 			TEXT("#Coming later"),
 			TEXT("A game browser that finds games for you."),
@@ -984,12 +994,12 @@ void UBRMainMenuWidget::UpdatePreview()
 		break;
 	case EPage::Hud:
 		Data.Mode = EBRPreviewMode::Hud;
-		Data.Hud.Layout = static_cast<EBRHudLayout>(FMath::Max(0, HudLayoutChoice->GetSelectedIndex()));
 		Data.Hud.Scale = HudScaleBox->GetValue();
 		Data.Hud.Opacity = HudOpacityBox->GetValue();
 		Data.Hud.bShowTeamLine = HudTeamLineBox->IsChecked();
 		Data.Hud.bShowMutators = HudMutatorsBox->IsChecked();
 		Data.Hud.bShowBallStatus = HudBallStatusBox->IsChecked();
+		Data.Hud.bShowKillFeed = HudKillFeedBox->IsChecked();
 		break;
 	case EPage::Controls:
 		Data.Mode = EBRPreviewMode::FieldOfView;
@@ -1108,12 +1118,12 @@ void UBRMainMenuWidget::SaveHud()
 	if (UBRGameInstance* GI = GetBRGameInstance(); GI && GI->GetSettings())
 	{
 		FBRHudSettings& Hud = GI->GetSettings()->Hud;
-		Hud.Layout = static_cast<EBRHudLayout>(FMath::Max(0, HudLayoutChoice->GetSelectedIndex()));
 		Hud.Scale = HudScaleBox->GetValue();
 		Hud.Opacity = HudOpacityBox->GetValue();
 		Hud.bShowTeamLine = HudTeamLineBox->IsChecked();
 		Hud.bShowMutators = HudMutatorsBox->IsChecked();
 		Hud.bShowBallStatus = HudBallStatusBox->IsChecked();
+		Hud.bShowKillFeed = HudKillFeedBox->IsChecked();
 		GI->SaveSettings();
 		GI->SetStatusText(LOCTEXT("Saved", "Saved."));
 	}
@@ -1264,6 +1274,14 @@ void UBRPauseMenuWidget::NativeOnInitialized()
 	const bool bHosting = GetWorld() && GetWorld()->GetNetMode() == NM_ListenServer;
 
 	AddMenuButton(Column, LOCTEXT("Resume", "Resume"), [this]() { Resume(); });
+	AddMenuButton(Column, LOCTEXT("SwitchTeam", "Switch Team"), [this]()
+	{
+		if (ABRPlayerController* PC = Cast<ABRPlayerController>(GetOwningPlayer()))
+		{
+			PC->RequestSwitchTeam();
+		}
+		Resume();
+	});
 	AddMenuButton(Column, bHosting ? LOCTEXT("StopHosting", "End Match") : LOCTEXT("Leave", "Leave Match"), [this]() { Leave(); });
 
 	if (bHosting)

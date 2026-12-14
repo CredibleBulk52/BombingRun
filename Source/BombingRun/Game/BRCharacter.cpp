@@ -3,6 +3,7 @@
 #include "BRGameMode.h"
 #include "BRGameState.h"
 #include "BRPlayerState.h"
+#include "BRPlayerController.h"
 #include "BRWeapons.h"
 #include "BRGib.h"
 #include "BRGameInstance.h"
@@ -22,6 +23,8 @@
 #include "Engine/World.h"
 #include "Net/UnrealNetwork.h"
 #include "InputAction.h"
+#include "EnhancedInputSubsystems.h"
+#include "EngineUtils.h"
 #include "UObject/ConstructorHelpers.h"
 
 ABRCharacter::ABRCharacter()
@@ -113,6 +116,11 @@ void ABRCharacter::Tick(float DeltaSeconds)
 	}
 
 	RefreshBodyColors();
+
+	if (IsLocallyControlled())
+	{
+		UpdatePassAim();
+	}
 
 	// leave the disc camera if the disc gun is no longer in hand
 	if (IsLocallyControlled())
@@ -271,12 +279,28 @@ void ABRCharacter::RefreshNameTag()
 	}
 }
 
+bool ABRCharacter::CanStartFiring() const
+{
+	const ABRPlayerController* PC = Cast<ABRPlayerController>(GetController());
+	return !(PC && PC->IsScoreboardOpen());
+}
+
 void ABRCharacter::HandleStartFiring()
 {
 	// runs on the server
 	if (CarriedBall)
 	{
-		CarriedBall->Throw();
+		// a locked pass goes to the teammate if they can still be reached from here
+		ABRCharacter* Target = ServerPassTarget.Get();
+		if (Target && CanPassTo(Target, GetPawnViewLocation()))
+		{
+			CarriedBall->Pass(Target);
+		}
+		else
+		{
+			CarriedBall->Throw();
+		}
+		ServerPassTarget.Reset();
 		return;
 	}
 
@@ -317,7 +341,36 @@ void ABRCharacter::Die()
 		CarriedBall->Drop();
 	}
 
+	if (HasAuthority())
+	{
+		ReportDeath(LastHitBy.Get(), LastHitCauser.Get());
+	}
+
 	Super::Die();
+}
+
+void ABRCharacter::FellOutOfWorld(const UDamageType& DmgType)
+{
+	if (HasAuthority() && !IsDead())
+	{
+		ReportDeath(nullptr, nullptr);
+	}
+
+	Super::FellOutOfWorld(DmgType);
+}
+
+void ABRCharacter::ReportDeath(AController* Killer, AActor* DamageCauser)
+{
+	if (bDeathReported)
+	{
+		return;
+	}
+	bDeathReported = true;
+
+	if (ABRGameMode* GM = GetWorld()->GetAuthGameMode<ABRGameMode>())
+	{
+		GM->OnPlayerKilled(this, Killer, DamageCauser);
+	}
 }
 
 float ABRCharacter::TakeDamage(float Damage, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
@@ -346,6 +399,13 @@ float ABRCharacter::TakeDamage(float Damage, FDamageEvent const& DamageEvent, AC
 	if (GS)
 	{
 		Damage *= GS->GetTuning().DamageScale;
+	}
+
+	// remember who hit us for the kill feed (only hits that can actually hurt)
+	if (!IsDead() && Damage > 0.0f)
+	{
+		LastHitBy = EventInstigator;
+		LastHitCauser = DamageCauser;
 	}
 
 	// a killing beam or teleport blows the body apart
@@ -530,4 +590,105 @@ void ABRCharacter::NotifyControllerChanged()
 	{
 		GetFirstPersonCameraComponent()->SetFieldOfView(FMath::Clamp(GI->GetSettings()->Controls.FieldOfView, 70.0f, 120.0f));
 	}
+}
+
+// ---------------------------------------------------------------- Passing
+
+bool ABRCharacter::IsPassKeyHeld() const
+{
+	const APlayerController* PC = Cast<APlayerController>(GetController());
+	if (!PC || !TeleportAction)
+	{
+		return false;
+	}
+	const ULocalPlayer* LP = PC->GetLocalPlayer();
+	const UEnhancedInputLocalPlayerSubsystem* Subsystem = LP ? LP->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>() : nullptr;
+	if (!Subsystem)
+	{
+		return false;
+	}
+	for (const FKey& Key : Subsystem->QueryKeysMappedToAction(TeleportAction))
+	{
+		if (PC->IsInputKeyDown(Key))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+bool ABRCharacter::CanPassTo(const ABRCharacter* Target, const FVector& From) const
+{
+	if (!Target || Target == this || Target->IsDead() || Target->GetTeam() != GetTeam() || GetTeam() == BRTeam::None)
+	{
+		return false;
+	}
+
+	const FVector To = Target->GetActorLocation() + FVector(0.0f, 0.0f, 30.0f);
+	if (FVector::DistSquared(From, To) > FMath::Square(PassMaxRange))
+	{
+		return false;
+	}
+
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(BRPassSight), false, this);
+	Params.AddIgnoredActor(Target);
+	if (CarriedBall)
+	{
+		Params.AddIgnoredActor(CarriedBall);
+	}
+	return !GetWorld()->LineTraceTestByChannel(From, To, ECC_Visibility, Params);
+}
+
+ABRCharacter* ABRCharacter::FindPassTarget(ABRCharacter* Current) const
+{
+	const FVector Eye = GetPawnViewLocation();
+	const FVector Aim = GetBaseAimRotation().Vector();
+
+	auto AngleTo = [&](const ABRCharacter* C)
+	{
+		const FVector Dir = (C->GetActorLocation() + FVector(0.0f, 0.0f, 30.0f) - Eye).GetSafeNormal();
+		return FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(FVector::DotProduct(Aim, Dir), -1.0f, 1.0f)));
+	};
+
+	// keep the current lock while it holds, so it doesn't flicker between teammates
+	if (Current && AngleTo(Current) <= PassKeepAngle && CanPassTo(Current, Eye))
+	{
+		return Current;
+	}
+
+	ABRCharacter* Best = nullptr;
+	float BestAngle = PassLockAngle;
+	for (TActorIterator<ABRCharacter> It(GetWorld()); It; ++It)
+	{
+		ABRCharacter* C = *It;
+		if (C == this || C->GetTeam() != GetTeam())
+		{
+			continue;
+		}
+		const float Angle = AngleTo(C);
+		if (Angle <= BestAngle && CanPassTo(C, Eye))
+		{
+			Best = C;
+			BestAngle = Angle;
+		}
+	}
+	return Best;
+}
+
+void ABRCharacter::UpdatePassAim()
+{
+	const bool bWant = CarriedBall && !IsDead() && IsPassKeyHeld();
+	ABRCharacter* NewTarget = bWant ? FindPassTarget(LocalPassTarget.Get()) : nullptr;
+	bPassAiming = bWant;
+
+	if (NewTarget != LocalPassTarget.Get())
+	{
+		LocalPassTarget = NewTarget;
+		ServerSetPassTarget(NewTarget);
+	}
+}
+
+void ABRCharacter::ServerSetPassTarget_Implementation(ABRCharacter* Target)
+{
+	ServerPassTarget = Target;
 }

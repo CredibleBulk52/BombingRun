@@ -16,7 +16,9 @@ ABRGoal::ABRGoal()
 	bReplicates = false;
 
 	ScoringZone = CreateDefaultSubobject<USphereComponent>(TEXT("ScoringZone"));
-	ScoringZone->InitSphereRadius(140.0f);
+	// 134 (was 140): the ball grew from 28 to 34 cm, so the zone shrinks by the same 6 cm and a thrown ball still
+	// first touches it at 168 cm from the centre, while the rim's opening for the bigger ball gets tighter
+	ScoringZone->InitSphereRadius(134.0f);
 	ScoringZone->SetCollisionProfileName(FName("Trigger"));
 	ScoringZone->SetGenerateOverlapEvents(true);
 	RootComponent = ScoringZone;

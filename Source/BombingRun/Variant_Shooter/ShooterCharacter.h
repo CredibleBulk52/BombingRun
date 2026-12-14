@@ -169,6 +169,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Input")
 	void DoStartFiring();
 
+	/** Local check before firing: false blocks the fire button (e.g. while clicking on the scoreboard) */
+	virtual bool CanStartFiring() const { return true; }
+
 	/** Handles stop firing input */
 	UFUNCTION(BlueprintCallable, Category="Input")
 	void DoStopFiring();
@@ -239,4 +242,7 @@ public:
 	/** Returns current and max HP */
 	float GetCurrentHP() const { return CurrentHP; }
 	float GetMaxHP() const { return MaxHP; }
+
+	/** The weapon in hand, if any (for the HUD) */
+	AShooterWeapon* GetCurrentWeapon() const { return CurrentWeapon; }
 };

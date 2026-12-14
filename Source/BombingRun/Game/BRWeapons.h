@@ -45,15 +45,27 @@ protected:
 	UPROPERTY(EditAnywhere, Category="Beam", meta=(Units="cm"))
 	float BeamRange = 20000.0f;
 
+	/** Server time of the last shot, so the owner's HUD can show the recharge */
+	UPROPERTY(Replicated)
+	float LastShotServerTime = -100.0f;
+
 	virtual void FireProjectile(const FVector& TargetLocation) override;
 
+public:
+	ABRBeamWeapon();
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+	/** 0 just after a shot, 1 when it can fire again */
+	float GetRechargeFraction() const;
+
+protected:
 	/** Everyone draws the beam */
 	UFUNCTION(NetMulticast, Unreliable)
 	void MulticastShowBeam(FVector_NetQuantize Start, FVector_NetQuantize End, uint8 Team);
 };
 
 /**
- *  Teleport-disc gun: fire to throw a disc, fire again to recall it.
+ *  Teleport-disc gun: fire to throw a disc; firing again replaces the one that is out.
  *  The teleport button (see ABRCharacter) moves you to the disc.
  */
 UCLASS(Abstract)
@@ -75,6 +87,21 @@ protected:
 	UPROPERTY(EditAnywhere, Category="Disc")
 	float TeleportKillDamage = 100000.0f;
 
+	/** Discs you can throw before waiting */
+	UPROPERTY(EditAnywhere, Category="Disc", meta=(ClampMin=1))
+	int32 MaxCharges = 10;
+
+	/** Time for an empty launcher to refill completely, at a steady rate */
+	UPROPERTY(EditAnywhere, Category="Disc", meta=(ClampMin=1, Units="s"))
+	float FullRechargeTime = 30.0f;
+
+	/** Charges at ChargeStampTime; the count since then grows at a steady rate (server writes, owner reads) */
+	UPROPERTY(Replicated)
+	float ChargesAtStamp = 10.0f;
+
+	UPROPERTY(Replicated)
+	float ChargeStampTime = 0.0f;
+
 public:
 	ABRDiscLauncher();
 
@@ -82,10 +109,15 @@ public:
 
 	ABRTeleportDisc* GetActiveDisc() const { return ActiveDisc; }
 
+	/** Charges right now, with the part-filled next one as the fraction */
+	float GetCharges() const;
+	int32 GetMaxCharges() const { return MaxCharges; }
+
 	/** Server: move the owner to the disc, killing enemies in the path. Does nothing if no disc is out. */
 	void TeleportToDisc();
 
 protected:
+	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void FireProjectile(const FVector& TargetLocation) override;
 };
